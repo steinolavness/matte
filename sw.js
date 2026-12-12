@@ -1,6 +1,6 @@
-// Offline-støtte for «Matematikk som gir meining», versjon 6.0.
+// Offline-støtte for «Matematikk som gir meining», versjon 6.1.
 // Auk VERSION ved kvar oppdatering, slik at telefonane hentar ny versjon.
-const VERSION = "matte-v10";
+const VERSION = "matte-v11";
 const FILES = [
   "./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png",
   "./js/main.js",

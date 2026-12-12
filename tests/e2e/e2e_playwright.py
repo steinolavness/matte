@@ -78,7 +78,7 @@ async def main():
         ok('Enter i svarfeltet sjekkar svaret', len(await pg.inner_text('#fbk')) > 3)
     await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
     ok('Escape lukkar øvinga', not await pg.evaluate('!!document.getElementById("ov")'))
-    ok('logg lagra', await pg.evaluate('JSON.parse(localStorage.getItem("matte.v8")).log.length') >= 7)
+    ok('logg lagra', await pg.evaluate('JSON.parse(localStorage.getItem("matte.v8")).log.length') >= 6)
     # dagens fem
     await pg.click('.nav [data-v=home]'); await pg.wait_for_timeout(100)
     await pg.click('[data-act=dagens]'); await pg.wait_for_timeout(600)

@@ -1,5 +1,5 @@
 import { gruppa, test, sann, lik } from "./rammeverk.js";
-import { kapInfo, rekkje, besteRekkje, score, dagRekkje, karakter, karakterSpenn, hoydepunkt, forslag } from "../js/state/analyse.js";
+import { kapInfo, rekkje, besteRekkje, score, dagRekkje, karakter, karakterSpenn, hoydepunkt, forslag, tittelTekst } from "../js/state/analyse.js";
 import { setNo, leggTilDagar, idag } from "../js/state/tid.js";
 import { standard } from "../js/state/lagring.js";
 
@@ -26,6 +26,18 @@ export function kjor() {
       for (let n of [12, 16]) for (let k = 0; k <= n; k++) { const sp = karakterSpenn(k, n), g = karakter(k / n); sann(sp.lo <= g && g <= sp.hi, "karakteren ligg i spennet " + k + "/" + n); sann(sp.hi - sp.lo <= 2, "spennet er høgst tre karakterar"); }
     });
     test("høgdepunkt og forslag kastar ikkje på tom tilstand", () => { const S = standard(); lik(hoydepunkt(S).length, 0); lik(forslag(S, () => 0.5).length, 3); });
+    test("framsidetittel: alle variantar nemner 10.-klassing og matematikk", () => {
+      const S = standard(), varianter = new Set();
+      const tilstandar = [[[], "haust", { today: false, cur: 0 }], [[{ t: 1, g: "1.1", c: "h1", r: 2 }], "haust", { today: false, cur: 0 }], [[{ t: 1, g: "1.1", c: "h1", r: 2 }], "eksamen", { today: false, cur: 1 }], [[{ t: 1, g: "1.1", c: "h1", r: 2 }], "haust", { today: true, cur: 1 }], [[{ t: 1, g: "1.1", c: "h1", r: 2 }], "haust", { today: true, cur: 5 }], [[{ t: 1, g: "1.1", c: "h1", r: 2 }], "var", { today: false, cur: 4 }]];
+      tilstandar.forEach(([log, prof, ds]) => { for (let h = 0; h < 24; h++) { S.log = log; S.profile = prof; const t = tittelTekst(S, ds, h), all = t.join(" "); sann(/10\.[-\u2011]klassing/.test(all), all); sann(/matematikk/.test(all), all); varianter.add(t[0]); } });
+      sann(varianter.size >= 8, "minst 8 ulike titlar (" + varianter.size + ")");
+    });
+    test("framsidetittel: rett prioritet", () => {
+      const S = standard(); S.log = [{ t: 1, g: "1.1", c: "h1", r: 2 }];
+      sann(/Bra jobba/.test(tittelTekst(S, { today: true, cur: 9 }, 8)[0])); sann(/7 dagar på rad/.test(tittelTekst(S, { today: false, cur: 7 }, 8)[0]));
+      sann(/God morgon/.test(tittelTekst(S, { today: false, cur: 0 }, 7)[0])); sann(/God kveld/.test(tittelTekst(S, { today: false, cur: 0 }, 20)[0])); sann(/Seint oppe/.test(tittelTekst(S, { today: false, cur: 0 }, 2)[0]));
+      S.log = []; sann(/Velkomen/.test(tittelTekst(S, { today: false, cur: 0 }, 12)[0]));
+    });
     test("forslag prioriterer svakt kapittel", () => { const S = standard(); S.log = logg([2, 2, 2, 2, 2, 2], "h1").concat(logg([0, 0, 0, 0, 0, 0], "h2")); const f = forslag(S, () => 0.5); lik(f[0].ch.id, "h2"); });
   });
 }

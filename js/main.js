@@ -3,13 +3,13 @@
 import { KAPITTEL, KAP, PROF, TESTS, namnAv, nivaAv, kalkAv } from "./content/kapittel.js";
 import { FIGURAR } from "./content/figurar.js";
 import { last, lagre, lastSett, lagreSett, eksport, importer, standard, NOKKEL, SETT } from "./state/lagring.js";
-import { kapInfo, typeInfo, niva, dagRekkje, profilKap, hoydepunkt, forslag } from "./state/analyse.js";
+import { kapInfo, typeInfo, niva, dagRekkje, profilKap, hoydepunkt, forslag, tittelTekst } from "./state/analyse.js";
 import { idag, nnDato, sidan, dstr } from "./state/tid.js";
 import { esc, $, $$, toast, handling, startHendingar } from "./ui/dom.js";
 import { vindauge, pille, maalar, kurve, stat, IKON } from "./ui/komponentar.js";
 import { opneOkt, opneTest, lukkOverlegg, harOverlegg } from "./ui/okt.js";
 
-const VERSJON = "6.0";
+const VERSJON = "6.1";
 const ROOT = $("#root"), NAV = $("#nav");
 
 /* ---------------------------------------------------------------- lager */
@@ -70,9 +70,13 @@ function profilVal() {
 }
 
 /* ---------------------------------------------------------------- sider */
+function framsidetittel(S, ds) {
+  const t = tittelTekst(S, ds, new Date().getHours());
+  return esc(t[0]) + ' <span aria-hidden="true">' + t[1] + '</span><span class="hello-sub">' + esc(t[2]) + "</span>";
+}
 function sHeim() {
   const S = APP.S, ds = dagRekkje(S), hl = hoydepunkt(S), sg = forslag(S), prof = PROF[S.profile];
-  let h = '<header class="top"><h1 class="hello">Hei! <span aria-hidden="true">👋</span></h1><button type="button" class="ib" data-act="gaa" data-v="settings" aria-label="Innstillingar">' + IKON.gear + "</button></header>" + profilVal();
+  let h = '<header class="top"><h1 class="hello">' + framsidetittel(S, ds) + '</h1><button type="button" class="ib" data-act="gaa" data-v="settings" aria-label="Innstillingar">' + IKON.gear + "</button></header>" + profilVal();
   if (hl.length) {
     const a = hl[0];
     h += '<section class="card hero" aria-label="Framgang"><div class="hi" aria-hidden="true">' + a.i + '</div><div class="grow"><h2>' + esc(a.t) + "</h2><p>" + esc(a.d) + "</p></div></section>";
