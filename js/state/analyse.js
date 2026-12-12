@@ -68,3 +68,19 @@ export function forslag(S, tilf) {
   });
   return out.sort((a, b) => b.s - a.s).slice(0, 3);
 }
+
+/* Dynamisk tittel på framsida. Kvar variant nemner både «10.-klassing» og «matematikk».
+ * Rekkjefølgja avgjer kva som vinn: gjort i dag > lang rekkje > første gong > eksamen > tid på døgnet. */
+export function tittelTekst(S, ds, time) {
+  return tittelRaa(S, ds, time).map((x, i) => (i === 0 ? x.replace("10.-klassing", "10.\u2011klassing") : x));
+}
+function tittelRaa(S, ds, time) {
+  if (ds.today) return ["Bra jobba, 10.-klassing!", "✅", "Dagens matematikk er gjort" + (ds.cur > 1 ? " – " + ds.cur + " dagar på rad." : ".")];
+  if (ds.cur >= 3) return [ds.cur + " dagar på rad, 10.-klassing!", "🔥", "Ta dagens fem i matematikk og hald rekkja."];
+  if (!S.log.length) return ["Velkomen, 10.-klassing!", "👋", "Klar for å øve på matematikk?"];
+  if (S.profile === "eksamen") return ["Eksamenstrening, 10.-klassing!", "🎓", "Kvar økt i matematikk gjer deg betre budd."];
+  if (time >= 5 && time < 10) return ["God morgon, 10.-klassing!", "☀️", "Klar for litt matematikk?"];
+  if (time >= 10 && time < 17) return ["Hei, 10.-klassing!", "👋", "Klar for å øve på matematikk?"];
+  if (time >= 17 && time < 23) return ["God kveld, 10.-klassing!", "🌙", "Litt matematikk før dagen er over?"];
+  return ["Seint oppe, 10.-klassing?", "🦉", "Éi kort økt matematikk, så er det sengetid."];
+}
