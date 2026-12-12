@@ -1,10 +1,18 @@
-// Offline-støtte for «Matematikk som gir meining», versjon 8.
+// Offline-støtte for «Matematikk som gir meining», versjon 6.0.
 // Auk VERSION ved kvar oppdatering, slik at telefonane hentar ny versjon.
-const VERSION = "matte-v9";
-const FILES = ["./", "./index.html", "./app.js", "./oppgaver.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
+const VERSION = "matte-v10";
+const FILES = [
+  "./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png",
+  "./js/main.js",
+  "./js/core/rng.js", "./js/core/uttrykk.js", "./js/core/retting.js", "./js/core/diagnose.js",
+  "./js/content/kapittel.js", "./js/content/oppgavemeta.js", "./js/content/figurar.js",
+  "./js/state/tid.js", "./js/state/lagring.js", "./js/state/analyse.js", "./js/state/utval.js",
+  "./js/ui/dom.js", "./js/ui/komponentar.js", "./js/ui/kladd.js", "./js/ui/okt.js",
+  "./js/tasks/hjelp.js", "./js/tasks/haust.js", "./js/tasks/pensum.js", "./js/tasks/nye.js", "./js/tasks/register.js"
+];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(VERSION).then(c => Promise.all(FILES.map(f => c.add(f).catch(() => {})))));
+  e.waitUntil(caches.open(VERSION).then(c => Promise.all(FILES.map(f => c.add(new Request(f, { cache: "reload" })).catch(() => {})))));
   self.skipWaiting();
 });
 
