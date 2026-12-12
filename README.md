@@ -1,6 +1,6 @@
 # Matematikk som gir meining
 
-Interaktivt seksvekers læreverk i matematikk (16 kapittel, 128 oppgåver med retting, hint, fasit og kladdeark).
+Interaktivt læreverk i grunnskulematematikk.
 
 Opne appen: https://steinolavness.github.io/matte/
 
