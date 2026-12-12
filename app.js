@@ -74,9 +74,9 @@
     eksamen: { n: "Eksamen i 10. klasse", k: "Eksamen", ch: ["h1", "h2", "h3", "h4", "h8", "h5", "h6", "h7", "v7", "v1", "v2", "v3", "v4", "v5", "v6", "v8"], d: "Heile pensumet på ungdomstrinnet etter læreplanen (LK20), samla til eksamen." }
   };
   var TESTS = {
-    haust: { n: "Mini-hausttentamen", i: "🍂", d: "8 tilfeldige oppgåver frå haustpensumet, éi frå kvart kapittel." },
-    var: { n: "Mini-vårtentamen", i: "🌱", d: "8 tilfeldige oppgåver: 6 frå vårpensumet og 2 frå hausten." },
-    eksamen: { n: "Mini-eksamen", i: "🎓", d: "8 tilfeldige oppgåver frå heile pensumet. Del 1 (4 oppgåver) utan hjelpemiddel, del 2 (4 oppgåver) med kalkulator." }
+    haust: { n: "Mini-hausttentamen", i: "🍂", d: "12 tilfeldige oppgåver frå haustpensumet: éi frå kvart kapittel og 4 ekstra frå kapittel der du står svakast." },
+    var: { n: "Mini-vårtentamen", i: "🌱", d: "12 tilfeldige oppgåver: 9 frå vårpensumet (éi frå kvart kapittel og éi ekstra) og 3 frå hausten." },
+    eksamen: { n: "Mini-eksamen", i: "🎓", d: "16 tilfeldige oppgåver, éi frå kvart kapittel. Del 1 (8 oppgåver) utan hjelpemiddel, del 2 (8 oppgåver) med kalkulator." }
   };
 
   /* ================================================================ generatorar */
@@ -329,15 +329,15 @@
 
   /* ================================================================ TEST DEG */
   function vTests() {
-    var h = top("Test deg", "Mini-tentamen") + '<p class="small mut">Åtte tilfeldige oppgåver kvar gong. Du får ikkje vite om svara er rette før du leverer. Etterpå får du ein rapport, forslag til øving og eit karakteranslag.</p>';
+    var h = top("Test deg", "Mini-tentamen") + '<p class="small mut">Nye, tilfeldige oppgåver kvar gong. Du får ikkje vite om svara er rette før du leverer. Etterpå får du ein rapport, forslag til øving og eit karakteranslag.</p>';
     Object.keys(TESTS).forEach(function (k) {
       var T = TESTS[k], hist = S.tests.filter(function (x) { return x.type === k; }), last = hist[hist.length - 1];
       h += '<div class="card"><div class="row"><span class="ic big">' + T.i + '</span><div class="grow"><h2>' + T.n + '</h2><p class="small mut">' + T.d + "</p></div></div>";
       if (hist.length) h += '<div class="hist">' + hist.slice(-8).map(function (x) { return '<span class="hb" style="--h:' + x.grade * 15 + 'px" title="' + nnDate(x.date) + '"><i></i><b>' + x.grade + "</b></span>"; }).join("") + "</div>" +
-        '<p class="small mut">Sist: karakter ' + last.grade + " (" + last.ok + "/" + last.n + " rett) " + ago(last.ts || Date.now()) + ".</p>";
+        '<p class="small mut">Sist: karakter ' + last.grade + (last.lo !== undefined && last.lo !== last.hi ? " (sannsynleg " + last.lo + "–" + last.hi + ")" : "") + " (" + last.ok + "/" + last.n + " rett) " + ago(last.ts || Date.now()) + ".</p>";
       h += '<button type="button" class="btn full" data-test="' + k + '">Start ' + T.n.toLowerCase() + "</button></div>";
     });
-    h += '<p class="small mut">Karakteren er eit grovt anslag basert på 8 oppgåver. På ei ekte prøve tel òg framgangsmåte, forklaringar og fleire oppgåvetypar.</p>';
+    h += '<p class="small mut">Karakteren blir vist som eit anslag med eit sannsynleg spenn. På ei ekte prøve tel òg framgangsmåte, forklaringar og fleire oppgåvetypar.</p>';
     ROOT.innerHTML = h;
     $$("[data-test]").forEach(function (b) { b.addEventListener("click", function () { startTest(b.dataset.test); }); });
   }
@@ -473,19 +473,28 @@
     return out.sort(function () { return Math.random() - 0.5; });
   }
   function pickTest(type) {
-    function one(ch, noKalk, preferKalk) {
-      var ids = ch.g.filter(function (g) { return noKalk ? !kalk(g) : true; }); if (!ids.length) ids = ch.g;
-      if (preferKalk) { var k = ids.filter(kalk); if (k.length && Math.random() < 0.7) ids = k; }
-      return ids[Math.floor(Math.random() * ids.length)];
-    }
     function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+    var used = {};
+    function one(ch, noKalk, preferKalk) {
+      var ids = ch.g.filter(function (g) { return (noKalk ? !kalk(g) : true) && !used[g]; });
+      if (!ids.length) ids = ch.g.filter(function (g) { return !used[g]; }); if (!ids.length) ids = ch.g;
+      if (preferKalk) { var k = ids.filter(kalk); if (k.length && Math.random() < 0.7) ids = k; }
+      var g = ids[Math.floor(Math.random() * ids.length)]; used[g] = 1; return g;
+    }
+    function weakest(chs, k) { // kapittel med lågast kunnskap; ikkje starta tel som middels
+      return chs.map(function (c) { var I = chInfo(c.id); return { c: c, s: (I.score === null ? 0.55 : I.score) + Math.random() * 0.15 }; })
+        .sort(function (a, b) { return a.s - b.s; }).slice(0, k).map(function (x) { return x.c; });
+    }
     var hs = PROF.haust.ch.map(function (i) { return CHB[i]; }), vs = PROF["var"].ch.map(function (i) { return CHB[i]; });
-    if (type === "haust") return shuffle(hs).map(function (c) { return { g: one(c), part: 0 }; });
-    if (type === "var") return shuffle(shuffle(vs).slice(0, 6).concat(shuffle(hs).slice(0, 2))).map(function (c) { return { g: one(c), part: 0 }; });
-    var all = shuffle(hs.concat(vs)), d1 = all.slice(0, 4), d2 = all.slice(4, 8);
-    return d1.map(function (c) { return { g: one(c, true), part: 1 }; }).concat(d2.map(function (c) { return { g: one(c, false, true), part: 2 }; }));
+    function items(chs) { return shuffle(chs).map(function (c) { return { g: one(c), part: 0 }; }); }
+    if (type === "haust") return items(hs.concat(weakest(hs, 4)));
+    if (type === "var") return items(vs.concat(weakest(vs, 1), shuffle(hs).slice(0, 3)));
+    // Eksamen: alle 16 kapittel. Kapittel med kalkulatoroppgåver blir prioriterte til del 2.
+    var all = hs.concat(vs), withK = shuffle(all.filter(function (c) { return c.g.some(kalk); })), rest = shuffle(all.filter(function (c) { return !c.g.some(kalk); }));
+    var d2 = withK.slice(0, 8), pool = withK.slice(8).concat(rest); d2 = d2.concat(pool.slice(0, 8 - d2.length));
+    var d1 = all.filter(function (c) { return d2.indexOf(c) < 0; });
+    return shuffle(d1).map(function (c) { return { g: one(c, true), part: 1 }; }).concat(shuffle(d2).map(function (c) { return { g: one(c, false, true), part: 2 }; }));
   }
-
   /* ---------------- øving (kapittel / oppgåvetype / dagens fem) */
   function practice(chId, g) { SES = { kind: g ? "skill" : "kap", ch: chId, g: g || null, items: [], i: 0 }; nextItem(); openOv(); drawP(); }
   function startDagens() { var ids = chooseFive(); if (!ids.length) return; SES = { kind: "dagens", items: [], i: 0, list: ids }; nextItem(); openOv(); drawP(); }
@@ -594,7 +603,7 @@
     var T = SES, it = T.items[T.i], n = T.items.length, eks = T.type === "eksamen";
     var h = '<div class="in"><div class="hd"><button type="button" class="ib" data-t="close" aria-label="Avbryt">✕</button><h1>' + TESTS[T.type].n + '</h1><span class="tmr" id="tmr">⏱ ' + mmss((Date.now() - T.start) / 1000) + "</span></div>";
     h += '<div class="tdots">' + T.items.map(function (x, j) { return '<button type="button" data-j="' + j + '" class="' + (j === T.i ? "cur " : "") + (emptyAns(x.a) ? "" : "ans") + '">' + (j + 1) + "</button>"; }).join("") + "</div>";
-    if (eks && (T.i === 0 || T.i === 4)) h += '<div class="callout ' + (it.part === 1 ? "warn" : "") + '"><b>' + (it.part === 1 ? "Del 1 – utan hjelpemiddel" : "Del 2 – med hjelpemiddel") + "</b>" + (it.part === 1 ? "Rekn i hovudet eller på papir." : "No kan du bruke kalkulator. Skriv utrekningane på papir slik du gjer på eksamen.") + "</div>";
+    if (eks && (T.i === 0 || T.items[T.i - 1].part !== it.part)) h += '<div class="callout ' + (it.part === 1 ? "warn" : "") + '"><b>' + (it.part === 1 ? "Del 1 – utan hjelpemiddel" : "Del 2 – med hjelpemiddel") + "</b>" + (it.part === 1 ? "Rekn i hovudet eller på papir." : "No kan du bruke kalkulator. Skriv utrekningane på papir slik du gjer på eksamen.") + "</div>";
     h += '<div class="card qcard"><span class="badge">Oppgåve ' + (T.i + 1) + " av " + n + (eks ? " · del " + it.part : "") + "</span>" + qHtml(it.v) + inputHtml(it.v.c, it.a, it.a) +
       '<div class="actions"><button type="button" class="btn ghost" data-t="pad">✏️ Kladd</button></div><div id="padw"></div></div>';
     h += '<div class="row tnav"><button type="button" class="btn sec grow" data-t="prev"' + (T.i ? "" : " disabled") + ">← Førre</button>" + (T.i < n - 1 ? '<button type="button" class="btn grow" data-t="next">Neste →</button>' : '<button type="button" class="btn acc grow" data-t="done">Lever</button>') + "</div>";
@@ -620,6 +629,13 @@
     });
   }
   var GRADE_MIN = [0, 0, 0.2, 0.35, 0.55, 0.75, 0.9];
+  // Sannsynleg karakterspenn: ±1 standardfeil rundt delen rette (med litt utjamning for små tal).
+  function gradeSpan(ok, n) {
+    var p = (ok + 1) / (n + 2), se = Math.sqrt(p * (1 - p) / n), f = ok / n;
+    var lo = gradeOf(Math.max(0, f - se)), hi = gradeOf(Math.min(1, f + se));
+    return { lo: Math.min(lo, gradeOf(f)), hi: Math.max(hi, gradeOf(f)) };
+  }
+  function spanTxt(r0) { return r0.lo === r0.hi ? "" : r0.lo + "–" + r0.hi; }
   function gradeOf(frac) { var g = 1; for (var k = 2; k <= 6; k++) if (frac >= GRADE_MIN[k] - 1e-9) g = k; return g; }
   function finishTest() {
     var T = SES; clearInterval(T.timer);
@@ -627,7 +643,8 @@
     T.items.forEach(function (x) { x.ok = isRight(x.v.c, x.a); x.dm = x.ok || emptyAns(x.a) ? "" : diag(x.v, x.a); logAnswer(x.g, x.ok ? 2 : 0, "t"); });
     var ok = T.items.filter(function (x) { return x.ok; }).length, grade = gradeOf(ok / n);
     var prevT = S.tests.filter(function (x) { return x.type === T.type; }).slice(-1)[0];
-    var rec = { type: T.type, date: today(), ts: Date.now(), ok: ok, n: n, grade: grade, sec: Math.round(totSec), items: T.items.map(function (x) { return { g: x.g, c: CHOF[x.g], ok: x.ok }; }) };
+    var sp = gradeSpan(ok, n);
+    var rec = { type: T.type, date: today(), ts: Date.now(), ok: ok, n: n, grade: grade, lo: sp.lo, hi: sp.hi, sec: Math.round(totSec), items: T.items.map(function (x) { return { g: x.g, c: CHOF[x.g], ok: x.ok }; }) };
     S.tests.push(rec); if (S.tests.length > 200) S.tests = S.tests.slice(-200); save();
     reportT(T, rec, prevT);
   }
@@ -638,13 +655,19 @@
     var fastest = right.slice().sort(function (a, b) { return a.sec - b.sec; })[0], slowest = T.items.slice().sort(function (a, b) { return b.sec - a.sec; })[0];
     var hist = S.tests.filter(function (x) { return x.type === T.type; });
     var h = '<div class="in"><div class="hd"><button type="button" class="ib" data-r="close" aria-label="Lukk">✕</button><h1>Rapport</h1></div>';
-    h += '<div class="card gradec"><div class="grade g' + g + '"><small>Karakter</small><b>' + g + '</b></div><div class="grow"><h2>' + ok + " av " + n + " rett</h2><p class=\"small\">" + TESTS[T.type].n + " · " + mmss(rec.sec) + " min · " + mmss(rec.sec / n) + " per oppgåve</p>" +
+    h += '<div class="card gradec"><div class="grade g' + g + '"><small>Karakter</small><b>' + g + '</b>' + (spanTxt(rec) ? '<small class="span">sannsynleg ' + spanTxt(rec) + "</small>" : "") + '</div><div class="grow"><h2>' + ok + " av " + n + " rett</h2><p class=\"small\">" + TESTS[T.type].n + " · " + mmss(rec.sec) + " min · " + mmss(rec.sec / n) + " per oppgåve</p>" +
       (prevT ? '<p class="small"><b>' + (g > prevT.grade ? "📈 Opp frå " + prevT.grade + " sist gong!" : g === prevT.grade ? "Same karakter som sist (" + prevT.grade + ")." : "Sist fekk du " + prevT.grade + ". Ein dårleg dag skjer – sjå kva du kan øve på under.") + "</b></p>" : "") +
+      '<p class="small">' + (spanTxt(rec) ? "Sannsynleg karakter: <b>" + spanTxt(rec) + "</b>. Med " + n + " oppgåver kan tilfeldige feil eller heldige svar flytte resultatet litt, så karakteren ligg truleg i dette spennet." : "Resultatet er så tydeleg at spennet er éin karakter.") + "</p>" +
       (needNext ? '<p class="small mut">' + needNext + " rett til hadde gitt karakter " + gradeOf((ok + needNext) / n) + ".</p>" : '<p class="small mut">Toppkarakter! Prøv ein ny test for å sjå om det held seg.</p>') + "</div></div>";
     if (hist.length > 1) h += '<div class="card"><h2>Utvikling</h2><div class="hist big">' + hist.slice(-10).map(function (x) { return '<span class="hb" style="--h:' + x.grade * 15 + 'px"><i></i><b>' + x.grade + "</b><small>" + nnDate(x.date) + "</small></span>"; }).join("") + "</div></div>";
     var hl = [];
     if (eks) { var d1 = T.items.filter(function (x) { return x.part === 1; }), d2 = T.items.filter(function (x) { return x.part === 2; }); hl.push("📝 Del 1 (utan hjelpemiddel): " + d1.filter(function (x) { return x.ok; }).length + "/" + d1.length + " · Del 2 (med kalkulator): " + d2.filter(function (x) { return x.ok; }).length + "/" + d2.length); }
-    if (right.length) hl.push("💪 Sterkast: " + uniq(right.map(function (x) { return CHB[CHOF[x.g]].n; })).join(", "));
+    if (right.length) {
+      var cnt = {}; T.items.forEach(function (x) { var c = CHOF[x.g]; cnt[c] = cnt[c] || [0, 0]; cnt[c][1]++; if (x.ok) cnt[c][0]++; });
+      var best = Object.keys(cnt).filter(function (c) { return cnt[c][0] === cnt[c][1]; }).sort(function (a, b) { return cnt[b][0] - cnt[a][0]; });
+      var nm = best.slice(0, 3).map(function (c) { return CHB[c].n; });
+      hl.push("💪 Alt rett i " + best.length + " av " + Object.keys(cnt).length + " kapittel" + (nm.length ? ", mellom anna " + nm.join(", ") : ""));
+    }
     if (fastest) hl.push("⚡ Raskaste rette svar: " + mmss(fastest.sec) + " på «" + sname(fastest.g).toLowerCase() + "»");
     if (slowest && slowest.sec > 20) hl.push("⏳ Brukte lengst tid på «" + sname(slowest.g).toLowerCase() + "» (" + mmss(slowest.sec) + ")" + (slowest.ok ? " – og fekk det til!" : "."));
     var blank = T.items.filter(function (x) { return emptyAns(x.a); }).length; if (blank) hl.push("⏭️ " + blank + " oppgåve" + (blank > 1 ? "r" : "") + " stod utan svar. På ei ekte prøve lønner det seg å skrive noko.");
@@ -661,13 +684,13 @@
         qHtml(x.v) + '<p class="small">Ditt svar: <b>' + shownAns(x.v.c, x.a) + "</b></p>" + (x.dm ? '<div class="fb bad">' + x.dm + "</div>" : "") +
         '<div class="fasit"><b>Fasit</b><div class="big">' + x.v.a + '</div><p class="small"><b>Metode:</b> ' + x.v.how + "</p></div></details>";
     }).join("") + "</div>";
-    h += '<p class="small mut c">Karakteren er eit grovt anslag ut frå 8 oppgåver (grenser: 2 ≥ 20 %, 3 ≥ 35 %, 4 ≥ 55 %, 5 ≥ 75 %, 6 ≥ 90 %). Ei ekte prøve har fleire oppgåver og vurderer òg framgangsmåte og forklaringar, så karakteren kan fort vere éin opp eller ned.</p></div>';
+    h += '<p class="small mut c">Karakteren er eit anslag ut frå ' + n + ' oppgåver (grenser: 2 ≥ 20 %, 3 ≥ 35 %, 4 ≥ 55 %, 5 ≥ 75 %, 6 ≥ 90 %). Spennet viser kor mykje resultatet kan variere med tilfeldige feil og heldige svar. Ei ekte prøve vurderer òg framgangsmåte og forklaringar.</p></div>';
     OV.innerHTML = h; OV.scrollTop = 0;
     $$("[data-r]", OV).forEach(function (b) { b.addEventListener("click", function () { if (b.dataset.r === "close") closeOv(false); else { var t = T.type; startTest(t); } }); });
     $$("[data-rch]", OV).forEach(function (b) { b.addEventListener("click", function () { practice(b.dataset.rch, b.dataset.rg); }); });
   }
   function uniq(a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); }
 
-  window.MX = { S: function () { return S; }, CH: CH, PROF: PROF, chInfo: chInfo, chooseFive: chooseFive, pickTest: pickTest, gradeOf: gradeOf, make: make, practice: practice, startTest: startTest, go: go, dayStreak: dayStreak };
+  window.MX = { gradeSpan: gradeSpan, S: function () { return S; }, CH: CH, PROF: PROF, chInfo: chInfo, chooseFive: chooseFive, pickTest: pickTest, gradeOf: gradeOf, make: make, practice: practice, startTest: startTest, go: go, dayStreak: dayStreak };
   render();
 })();
