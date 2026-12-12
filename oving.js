@@ -51,13 +51,13 @@
   // Kapittel 1 – Talforståing og negative tal
   G["1.1"] = function () { var a = R(3, 14), b = R(2, 16); return mk("Rekn ut uttrykket.", "−" + a + " + " + b, n(b - a), num(b - a), ty(b - a), "Start på −" + a + " og gå " + b + " steg mot høgre."); };
   G["1.2"] = function () { var a = R(2, 12), b = R(2, 12); return mk("Rekn ut uttrykket.", "−" + a + " − " + b, n(-a - b), num(-a - b), ty(-a - b), "Start på −" + a + " og gå " + b + " steg mot venstre."); };
-  G["1.3"] = function () { var a = R(2, 12), b = R(2, 12); return mk("Rekn ut uttrykket.", a + " − (−" + b + ")", n(a + b), num(a + b), ty(a + b), "Å trekkje frå −" + b + " er det same som å leggje til " + b + "."); };
+  G["1.3"] = function () { var a = R(2, 12), b = R(2, 12); return mk("Rekn ut uttrykket.", a + " − (−" + b + ")", n(a + b), num(a + b), ty(a + b), "Å trekkje frå −" + b + " er det same som å leggje til " + b + ".", { w: [[a - b, "To minusteikn etter kvarandre gir pluss: å trekkje frå eit negativt tal er det same som å leggje til."]] }); };
   G["1.4"] = function () { var a = R(1, 8), b = a + R(1, 7), ch = choice(["−" + a, "−" + b], 0);
     return mk("Kva tal er størst?", "−" + a + "  eller  −" + b, ch.a, ch.c, ch.ty, "−" + a + " ligg lengre til høgre på tallinja enn −" + b + "."); };
   G["1.5"] = function () { var a = R(8, 30), b = R(2, 6), c = R(2, 6), r = a - b * c;
-    return mk("Bruk reknerekkjefølgja.", a + " − " + b + " · " + c, n(r), num(r), ty(r), "Rekn " + b + " · " + c + " = " + b * c + " først, deretter " + a + " − " + b * c + "."); };
+    return mk("Bruk reknerekkjefølgja.", a + " − " + b + " · " + c, n(r), num(r), ty(r), "Rekn " + b + " · " + c + " = " + b * c + " først, deretter " + a + " − " + b * c + ".", { w: [[(a - b) * c, "Du har rekna minus før gonging. Gonging kjem først."]] }); };
   G["1.6"] = function () { var a = R(8, 20), b = R(2, 7), c = R(2, 6), r = (a - b) * c;
-    return mk("Bruk reknerekkjefølgja.", "(" + a + " − " + b + ") · " + c, n(r), num(r), ty(r), "Rekn parentesen først: " + a + " − " + b + " = " + (a - b) + ", og gong med " + c + "."); };
+    return mk("Bruk reknerekkjefølgja.", "(" + a + " − " + b + ") · " + c, n(r), num(r), ty(r), "Rekn parentesen først: " + a + " − " + b + " = " + (a - b) + ", og gong med " + c + ".", { w: [[a - b * c, "Parentesen skal reknast først."]] }); };
   G["1.7"] = function () { var a = R(2, 14), b = R(3, 18), r = b - a;
     return mk("Temperaturen er −" + a + " °C og stig med " + b + " gradar. Finn ny temperatur.", "−" + a + " + " + b, n(r) + " °C", num(r), ty(r), "Temperaturen aukar: −" + a + " + " + b + " = " + n(r) + "."); };
 
@@ -120,13 +120,13 @@
   G["5.3"] = function () { var p = pick([5, 10, 15, 20, 25, 30, 40, 60, 75]), N = 20 * R(2, 30), r = p * N / 100;
     return mk("Finn " + p + " % av " + N + ".", p + " % · " + N, n(r), num(r), ty(r), "Rekn " + dec(p) + " · " + N + ". Kontroll: 10 % av " + N + " er " + n(N / 10) + "."); };
   G["5.4"] = function () { var N = 100 * R(2, 15), p = pick([10, 15, 20, 25, 30, 40, 50]), r = N * (100 - p) / 100;
-    return mk("Ei vare kostar " + N + " kr. Finn ny pris etter " + p + " % rabatt.", N + " kr,  −" + p + " %", n(r) + " kr", num(r), ty(r), "Rabatten er " + n(N * p / 100) + " kr. " + N + " − " + n(N * p / 100) + " = " + n(r) + "."); };
+    return mk("Ei vare kostar " + N + " kr. Finn ny pris etter " + p + " % rabatt.", N + " kr,  −" + p + " %", n(r) + " kr", num(r), ty(r), "Rabatten er " + n(N * p / 100) + " kr. " + N + " − " + n(N * p / 100) + " = " + n(r) + ".", { w: [[N * p / 100, "Det du fann, er rabatten. Spørsmålet er kva vara kostar etter rabatten."], [N * (100 + p) / 100, "Rabatt skal trekkjast frå, ikkje leggjast til."]] }); };
   G["5.5"] = function () { var b, a, r; do { b = pick([20, 25, 40, 50]); a = R(1, b - 1); r = a * 100 / b; } while (r % 1);
     return mk(a + " av " + b + " elevar. Finn delen som prosent.", fr(a, b) + " · 100 %", r + " %", num(r), String(r), "Del " + a + " på " + b + " og gong med 100."); };
   G["5.6"] = function () { var p1 = R(5, 40), p2 = p1 + R(2, 15);
-    return mk("Ein del auka frå " + p1 + " % til " + p2 + " %. Finn endringa i prosentpoeng.", p2 + " % − " + p1 + " %", (p2 - p1) + " prosentpoeng", num(p2 - p1), String(p2 - p1), "Prosentpoeng er differansen mellom prosenttala."); };
+    return mk("Ein del auka frå " + p1 + " % til " + p2 + " %. Finn endringa i prosentpoeng.", p2 + " % − " + p1 + " %", (p2 - p1) + " prosentpoeng", num(p2 - p1), String(p2 - p1), "Prosentpoeng er differansen mellom prosenttala.", { w: [[(p2 - p1) * 100 / p1, "Det er prosentvis auke. Prosentpoeng er berre differansen mellom prosenttala."]] }); };
   G["5.7"] = function () { var A, q; do { A = pick([50, 80, 100, 200, 250, 400, 500]); q = pick([5, 10, 20, 25, 40, 50]); } while ((A * q) % 100);
-    var B = A * (100 + q) / 100; return mk("Prisen auka frå " + A + " kr til " + B + " kr. Finn prosentvis auke.", fr(B + " − " + A, A) + " · 100 %", q + " %", num(q), String(q), "Auken er " + (B - A) + " kr. Del på startverdien " + A + "."); };
+    var B = A * (100 + q) / 100; return mk("Prisen auka frå " + A + " kr til " + B + " kr. Finn prosentvis auke.", fr(B + " − " + A, A) + " · 100 %", q + " %", num(q), String(q), "Auken er " + (B - A) + " kr. Del på startverdien " + A + ".", { w: [[(B - A) * 100 / B, "Du har delt på den nye prisen. Prosentvis endring skal reknast av startverdien."]] }); };
 
   // Kapittel 6 – Forhold, fart og einingar
   G["6.1"] = function () { var a = R(1, 5), b; do { b = R(1, 5); } while (b === a); var k = R(2, 8), T = (a + b) * k;
@@ -137,7 +137,7 @@
     return mk("Gjer om til timar.", m + " min", n(m / 60) + " t", num(m / 60), ty(m / 60), "Del på 60, sidan ein time har 60 minutt."); };
   G["6.4"] = function () { var h = R(11, 99); return mk("Gjer om til meter.", n(h / 10) + " km", h * 100 + " m", num(h * 100), String(h * 100), "Gong med 1000."); };
   G["6.5"] = function () { var v, m; do { v = pick([6, 8, 9, 10, 12, 15, 18]); m = pick([10, 20, 30, 40, 60]); } while ((v * m) % 60 || v * m / 60 < 2);
-    var d = v * m / 60; return mk("Du spring " + d + " km på " + m + " minutt. Finn farten i km/t.", fr(d + " km", m + " min"), v + " km/t", num(v), String(v), m + " minutt er " + fr(m, 60) + " time. " + d + " : " + fr(m, 60) + " = " + v + "."); };
+    var d = v * m / 60; return mk("Du spring " + d + " km på " + m + " minutt. Finn farten i km/t.", fr(d + " km", m + " min"), v + " km/t", num(v), String(v), m + " minutt er " + fr(m, 60) + " time. " + d + " : " + fr(m, 60) + " = " + v + ".", { w: [[d / m, "Det er kilometer per minutt. Gjer om tida til timar før du deler."], [m / d, "Det er tempo i minutt per kilometer, ikkje fart i km/t."]] }); };
   G["6.6"] = function () { var p = pick([2, 4, 5]), q; do { q = pick([3, 6, 8, 10]); } while (q === p); var per = 5 * R(5, 20);
     return mk("Ei oppskrift for " + p + " personar brukar " + per * p + " g mjøl. Kor mykje treng du til " + q + " personar?", per * p + " g · " + fr(q, p), per * q + " g", num(per * q), String(per * q), "Éin person treng " + per + " g. Gong med " + q + "."); };
   G["6.7"] = function () { var v, m; do { v = pick([12, 15, 18, 20, 24, 30]); m = pick([10, 15, 20, 30, 40, 45]); } while ((v * m) % 60);
@@ -199,14 +199,14 @@
     return mk("Finn stigingstalet mellom punkta.", "(" + x1 + ", " + n(y1) + ")  og  (" + x2 + ", " + n(y2) + ")", n(a), num(a), String(a), "Endring i y (" + n(y2 - y1) + ") delt på endring i x (" + dx + ")."); };
 
   // Kapittel 10 – Geometri
-  G["10.1"] = function () { var l = R(3, 12), b = R(2, l); return mk("Eit rektangel er " + l + " cm langt og " + b + " cm breitt. Finn arealet.", "l = " + l + " cm,  b = " + b + " cm", l * b + " cm²", num(l * b), String(l * b), "Areal = lengd · breidd."); };
-  G["10.2"] = function () { var l = R(3, 12), b = R(2, l); return mk("Eit rektangel er " + l + " cm langt og " + b + " cm breitt. Finn omkrinsen.", "l = " + l + " cm,  b = " + b + " cm", 2 * (l + b) + " cm", num(2 * (l + b)), String(2 * (l + b)), "Legg saman alle fire sidene: 2 · (" + l + " + " + b + ")."); };
+  G["10.1"] = function () { var l = R(3, 12), b = R(2, l); return mk("Eit rektangel er " + l + " cm langt og " + b + " cm breitt. Finn arealet.", "l = " + l + " cm,  b = " + b + " cm", l * b + " cm²", num(l * b), String(l * b), "Areal = lengd · breidd.", { w: [[2 * (l + b), "Det er omkrinsen. Areal er lengd gonger breidd."]] }); };
+  G["10.2"] = function () { var l = R(3, 12), b = R(2, l); return mk("Eit rektangel er " + l + " cm langt og " + b + " cm breitt. Finn omkrinsen.", "l = " + l + " cm,  b = " + b + " cm", 2 * (l + b) + " cm", num(2 * (l + b)), String(2 * (l + b)), "Legg saman alle fire sidene: 2 · (" + l + " + " + b + ").", { w: [[l * b, "Det er arealet. Omkrins er lengda rundt: alle fire sidene."], [l + b, "Du har berre teke to av sidene. Omkrinsen er alle fire."]] }); };
   G["10.3"] = function () { var g, h; do { g = R(3, 14); h = R(2, 12); } while ((g * h) % 2);
-    return mk("Ein trekant har grunnlinje " + g + " cm og høgd " + h + " cm. Finn arealet.", "g = " + g + " cm,  h = " + h + " cm", g * h / 2 + " cm²", num(g * h / 2), String(g * h / 2), "Gong grunnlinje med høgd og del på 2."); };
+    return mk("Ein trekant har grunnlinje " + g + " cm og høgd " + h + " cm. Finn arealet.", "g = " + g + " cm,  h = " + h + " cm", g * h / 2 + " cm²", num(g * h / 2), String(g * h / 2), "Gong grunnlinje med høgd og del på 2.", { w: [[g * h, "Hugs å dele på 2: ein trekant er halvparten av eit rektangel."]] }); };
   G["10.4"] = function () { var a = R(2, 9), b = R(2, 9), c = R(2, 9); return mk("Eit rett prisme er " + a + " cm × " + b + " cm × " + c + " cm. Finn volumet.", a + " cm,  " + b + " cm,  " + c + " cm", a * b * c + " cm³", num(a * b * c), String(a * b * c), "Gong alle tre dimensjonane."); };
   function triple() { var t = pick([[3, 4, 5], [3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25]]), k = t[0] === 3 ? R(1, 4) : 1; return [t[0] * k, t[1] * k, t[2] * k]; }
   G["10.5"] = function () { var t = triple(); return mk("Ein rettvinkla trekant har katetar " + t[0] + " cm og " + t[1] + " cm. Finn hypotenusen.", sq(t[0]) + " + " + sq(t[1]) + " = " + sq(V("c")), t[2] + " cm", num(t[2]), String(t[2]),
-    sq(t[0]) + " + " + sq(t[1]) + " = " + (t[0] * t[0] + t[1] * t[1]) + ". Kvadratrota er " + t[2] + "."); };
+    sq(t[0]) + " + " + sq(t[1]) + " = " + (t[0] * t[0] + t[1] * t[1]) + ". Kvadratrota er " + t[2] + ".", { w: [[t[0] + t[1], "Du har lagt saman katetane. Bruk Pytagoras: kvadrer sidene først."], [t[2] * t[2], "Det er c². Ta kvadratrota."]] }); };
   G["10.6"] = function () { var t = triple(), i = R(0, 1), known = t[1 - i], miss = t[i];
     return mk("Hypotenusen er " + t[2] + " cm og den eine kateten " + known + " cm. Finn den manglande kateten.", sq(V("a")) + " + " + sq(known) + " = " + sq(t[2]), miss + " cm", num(miss), String(miss),
       sq(t[2]) + " − " + sq(known) + " = " + miss * miss + ". Kvadratrota er " + miss + "."); };
@@ -217,7 +217,7 @@
   G["11.1"] = function () { var k = R(3, 5), a = [], s = 0; for (var i = 0; i < k; i++) { a.push(R(1, 15)); s += a[i]; } a[k - 1] += (k - s % k) % k; s = a.reduce(function (x, y) { return x + y; }, 0);
     return mk("Finn gjennomsnittet.", a.join(",  "), String(s / k), num(s / k), String(s / k), "Summen er " + s + ". Del på " + k + "."); };
   G["11.2"] = function () { var a = []; for (var i = 0; i < 5; i++) a.push(R(1, 20)); var s = a.slice().sort(function (x, y) { return x - y; });
-    return mk("Finn medianen.", a.join(",  "), String(s[2]), num(s[2]), String(s[2]), "Sorter: " + s.join(", ") + ". Midten er " + s[2] + "."); };
+    return mk("Finn medianen.", a.join(",  "), String(s[2]), num(s[2]), String(s[2]), "Sorter: " + s.join(", ") + ". Midten er " + s[2] + ".", { w: [[a[2], "Du har teke det midtarste talet utan å sortere først."]] }); };
   G["11.3"] = function () { var v = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 3), a = shuffle([v[0], v[0], v[0], v[1], v[1], v[2]]);
     return mk("Finn typetalet.", a.join(",  "), String(v[0]), num(v[0]), String(v[0]), v[0] + " kjem tre gonger og er vanlegast."); };
   G["11.4"] = function () { var a = []; for (var i = 0; i < R(4, 6); i++) a.push(R(1, 25)); var mx = Math.max.apply(null, a), mn = Math.min.apply(null, a);
@@ -237,12 +237,12 @@
   G["12.4"] = function () { var N = 100 * R(2, 20), p = R(5, 40), r = N * (100 - p) / 100;
     return mk(N + " kr minkar med " + p + " %. Finn ny verdi.", N + " · " + n(1 - p / 100), n(r) + " kr", num(r), ty(r), "Gong " + N + " med vekstfaktoren " + n(1 - p / 100) + "."); };
   G["12.5"] = function () { var N = 1000 * R(1, 5), p = pick([5, 10, 20]), r = N * (100 + p) * (100 + p) / 10000;
-    return mk(N + " kr aukar med " + p + " % to år på rad. Finn ny verdi.", N + " · " + sq(n(1 + p / 100)), n(r) + " kr", num(r), ty(r), "Gong med " + n(1 + p / 100) + " to gonger. Andre auke blir rekna av den nye verdien."); };
+    return mk(N + " kr aukar med " + p + " % to år på rad. Finn ny verdi.", N + " · " + sq(n(1 + p / 100)), n(r) + " kr", num(r), ty(r), "Gong med " + n(1 + p / 100) + " to gonger. Andre auke blir rekna av den nye verdien.", { w: [[N * (100 + 2 * p) / 100, "Du har lagt til " + p + " % av startverdien to gonger. Andre året blir rekna av den nye verdien."]] }); };
   G["12.6"] = function () { var A = pick([200, 400, 500, 800, 1000]), q = pick([10, 20, 25, 40, 50]), B = A * (100 - q) / 100;
     return mk("Ein pris går frå " + A + " kr til " + B + " kr. Finn prosentvis nedgang.", fr(A + " − " + B, A) + " · 100 %", q + " %", num(q), String(q), "Fallet er " + (A - B) + " kr. Del på opphavleg pris " + A + "."); };
   G["12.8"] = function () { var p = pick([10, 20, 25, 30, 40, 50]), r = (100 + p) * (100 - p) / 10000;
     return mk("Ein pris aukar med " + p + " % og minkar så med " + p + " %. Finn samla vekstfaktor.", "+" + p + " %,  −" + p + " %", n(r), num(r, { nopct: true }), ty(r),
-      n(1 + p / 100) + " · " + n(1 - p / 100) + " = " + n(r) + ". Prisen endar " + n(p * p / 100) + " % lågare."); };
+      n(1 + p / 100) + " · " + n(1 - p / 100) + " = " + n(r) + ". Prisen endar " + n(p * p / 100) + " % lågare.", { w: [[1, "Endringane nullar ikkje ut kvarandre. Gong faktorane saman."]] }); };
 
   // Kapittel 13 – Kvadratsetningar og faktorisering
   G["13.1"] = function () { var a = R(1, 9); return mk("Utvid kvadratet.", sq("(" + X + " + " + a + ")"), sq(X) + " + " + 2 * a + X + " + " + a * a,
@@ -264,7 +264,7 @@
 
   // Kapittel 14 – Skalering
   G["14.1"] = function () { var k = R(2, 5); return mk("Alle lengdene i eit kvadrat blir gonga med " + k + ". Kor mange gonger større blir arealet?", "k = " + k, String(k * k), num(k * k), String(k * k), "To lengder blir skalerte: " + k + " · " + k + " = " + k * k + "."); };
-  G["14.2"] = function () { var k = R(2, 5); return mk("Alle lengdene i ein kube blir gonga med " + k + ". Kor mange gonger større blir volumet?", "k = " + k, String(k * k * k), num(k * k * k), String(k * k * k), "Tre lengder blir skalerte: " + k + "³ = " + k * k * k + "."); };
+  G["14.2"] = function () { var k = R(2, 5); return mk("Alle lengdene i ein kube blir gonga med " + k + ". Kor mange gonger større blir volumet?", "k = " + k, String(k * k * k), num(k * k * k), String(k * k * k), "Tre lengder blir skalerte: " + k + "³ = " + k * k * k + ".", { w: [[k, "Volumet blir ikkje berre " + k + " gonger større. Alle tre lengdene blir skalerte."], [k * k, "Det er arealfaktoren. Volum har tre dimensjonar: k³."]] }); };
   G["14.3"] = function () { var s = R(2, 12); return mk("Ein kube har side " + s + " cm. Finn overflatearealet.", "s = " + s + " cm", 6 * s * s + " cm²", num(6 * s * s), String(6 * s * s), "Seks sideflater, kvar med areal " + s + "² = " + s * s + "."); };
   G["14.5"] = function () { var a = R(1, 6), b = R(1, 6), s = a + b;
     return mk("Ein kube har side a + b. Bruk a = " + a + " cm og b = " + b + " cm. Finn overflatearealet.", "6" + sq("(" + V("a") + " + " + V("b") + ")"), 6 * s * s + " cm²", num(6 * s * s), String(6 * s * s), "Sida er " + s + " cm. 6 · " + s + "² = " + 6 * s * s + "."); };
@@ -287,7 +287,7 @@
   G["15.4"] = function () { var t = R(6, 12), k = R(2, t - 2); return mk("Ei eske har " + t + " kuler, og " + k + " av dei er svarte. Finn sannsynet for å trekkje ei svart kule.", "P(svart)", frv(k, t), frac(k, t), fty(k, t), k + " av " + t + " kuler er svarte."); };
   G["15.5"] = function () { var t = R(5, 10), k = R(2, t - 2); return mk("Du har to esker, kvar med " + t + " kuler der " + k + " er svarte. Du trekkjer éi kule frå kvar. Finn sannsynet for to svarte.", fr(k, t) + " · " + fr(k, t), frv(k * k, t * t), frac(k * k, t * t), fty(k * k, t * t), "Trekka er uavhengige: " + fr(k, t) + " · " + fr(k, t) + "."); };
   G["15.6"] = function () { var t = R(5, 10), k = R(2, t - 2); return mk("Ei eske har " + t + " kuler, og " + k + " er svarte. Du trekkjer to kuler utan tilbakelegging. Finn sannsynet for to svarte.", "P(svart, svart)", frv(k * (k - 1), t * (t - 1)), frac(k * (k - 1), t * (t - 1)), fty(k * (k - 1), t * (t - 1)),
-    "Først " + fr(k, t) + ", deretter " + fr(k - 1, t - 1) + ". Gong saman."); };
+    "Først " + fr(k, t) + ", deretter " + fr(k - 1, t - 1) + ". Gong saman.", { w: [[k * k / (t * t), "Det er svaret med tilbakelegging. Etter første svarte kule er det éi svart og éi kule mindre i eska."]] }); };
   G["15.8"] = function () { var t = R(4, 8), b = R(2, t - 1); return mk("Ein pose har " + t + " kuler, og " + b + " er blå. Du trekkjer to kuler utan tilbakelegging. Finn sannsynet for to blå.", "P(blå, blå)", frv(b * (b - 1), t * (t - 1)), frac(b * (b - 1), t * (t - 1)), fty(b * (b - 1), t * (t - 1)),
     "Først " + fr(b, t) + ", så " + fr(b - 1, t - 1) + ". Gong saman."); };
 
@@ -443,9 +443,10 @@
       if (c.t !== "list" && !String(ans).trim()) return fb("info", "Skriv eit svar først.");
       var r = window.__check(c, ans);
       if (r.ok) return finish(true);
+      var dm = r.msg ? "" : (typeof window.__diagnose === "function" ? window.__diagnose(c, ans, it.v.w, TASK[it.id]._ch, /%/.test(it.v.a)) || "" : "");
       it.tries++;
-      if (it.tries >= 2) return finish(false);
-      fb("bad", (r.msg || "Ikkje heilt. Sjekk eitt steg om gongen og prøv igjen.") + (it.hint ? "" : " Du kan få eit hint."));
+      if (it.tries >= 2) return finish(false, false, dm);
+      fb("bad", (r.msg || dm || "Ikkje heilt. Sjekk eitt steg om gongen og prøv igjen.") + (it.hint ? "" : " Du kan få eit hint."));
       if (!ov.querySelector("[data-ov=reveal]")) ov.querySelector(".actions").insertAdjacentHTML("beforeend", '<button type="button" class="btn ghost" data-ov="reveal">Vis svaret</button>'), bind2("reveal");
     }
   }
@@ -457,11 +458,11 @@
     it.tries++; if (it.tries >= 2) return finish(false);
     fb("bad", "Ikkje heilt. Rekn etter og prøv ein gong til.");
   }
-  function finish(ok, gaveUp) {
+  function finish(ok, gaveUp, dm) {
     var S = SES, it = S.items[S.i]; it.done = true; it.ok = ok;
     var first = ok && it.tries === 0 && !it.hint;
     record(it.id, first, ok);
-    fb(ok ? "ok" : "bad", ok ? PRAISE[R(0, PRAISE.length - 1)] + (first ? " Første forsøk, utan hint." : "") : (gaveUp ? "Her er svaret." : "Ikkje rett denne gongen. Sjå korleis det kan gjerast:"));
+    fb(ok ? "ok" : "bad", ok ? PRAISE[R(0, PRAISE.length - 1)] + (first ? " Første forsøk, utan hint." : "") : (gaveUp ? "Her er svaret." : (dm ? dm + " " : "") + "Sjå korleis det kan gjerast:"));
     ov.querySelector("#ovs").innerHTML = '<div class="fasit"><b style="display:block">Fasit</b><div class="big ova">' + it.v.a + '</div><p class="small"><b>Metode:</b> ' + it.v.how + "</p></div>";
     var last = S.i === S.items.length - 1;
     ov.querySelector(".actions").innerHTML = S.single
