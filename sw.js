@@ -1,7 +1,7 @@
 // Offline-støtte for «Matematikk som gir meining».
 // Auk VERSION ved kvar endring, slik at telefonane hentar ny versjon.
-const VERSION = "matte-v3";
-const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
+const VERSION = "matte-v4";
+const FILES = ["./", "./index.html", "./figurar.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 // Rettingar som blir lagde inn i index.html før sida blir vist.
 // Kvar retting er [frå, til]. Finst ikkje «frå»-teksten, skjer ingenting.
@@ -40,6 +40,9 @@ function taskLabel(x){var q=plainText(x.q).textContent.replace(/\\s+/g," ").trim
   if(!m||m.length>32)return f.replace(/\\.$/,"");
   return /\\?$/.test(f)?f+" "+m:f.replace(/\\.$/,"")+": "+m;}
 function tLog(t,c){`],
+
+  // v4: Figurar i «Lær»-fana («Sjå det for deg»). Sjå figurar.js.
+  ['</body>', '<script src="figurar.js"></script></body>'],
 ];
 
 function isHtml(req) {
@@ -52,7 +55,10 @@ async function patch(resp) {
   const ct = resp.headers.get("content-type") || "";
   if (!ct.includes("text/html")) return resp;
   let text = await resp.text();
-  for (const [from, to] of FIXES) text = text.split(from).join(to);
+  for (const [from, to] of FIXES) {
+    if (to && text.includes(to)) continue;   // allereie retta i index.html
+    text = text.split(from).join(to);
+  }
   return new Response(text, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } });
 }
 
@@ -66,7 +72,7 @@ self.addEventListener("activate", e => {
     const keys = await caches.keys();
     await Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)));
     await self.clients.claim();
-    // Last opne faner på nytt éin gong, slik at rettinga gjeld med ein gong.
+    // Last opne faner på nytt éin gong, slik at rettingane gjeld med ein gong.
     const wins = await self.clients.matchAll({ type: "window" });
     wins.forEach(w => w.navigate(w.url).catch(() => {}));
   })());
