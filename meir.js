@@ -7,6 +7,7 @@
  *  5. Steg for steg – kvar linje i utrekninga blir kontrollert
  *  6. Sikkerheitskopi – eksport og import av framgang
  *
+ * Versjon 7: prøvemodus følgjer valt pensum (haust eller eksamen 10. klasse).
  * Bruker DATA og window.__check frå index.html og generatorane i oving.js.
  * Eigne data blir lagra lokalt i «matte.meir.v1».
  */
@@ -19,6 +20,9 @@
   var TASK = {}, CHN = {};
   DATA.ch.forEach(function (c) { CHN[c.n] = c; c.tasks.forEach(function (t) { TASK[t.id] = t; t._ch = c.n; }); });
   function G() { return (window.__oving && window.__oving.G) || {}; }
+  function MK(id) { var o = window.__oving; if (o && o.make) return o.make(id); return G()[id](); }
+  function codeHtml(v) { return v && v.code ? '<pre class="code">' + esc(v.code) + "</pre>" : ""; }
+  function mathHtml(v, st) { return v.m ? '<div class="mathbox mxm"' + (st ? ' style="' + st + '"' : "") + ">" + v.m + "</div>" : ""; }
   function chk(c, a) { return typeof window.__check === "function" ? window.__check(c, a) : { ok: false, msg: "" }; }
 
   /* ================================================================ hjelparar */
@@ -306,6 +310,7 @@
 
   /* felles svarfelt */
   function keys(c) {
+    var pk = window.__pensum && window.__pensum.keys ? window.__pensum.keys(c) : null; if (pk) return pk;
     if (c.t === "expr") return c.vars === "R" ? ["R", "π", "²", "/", "(", ")", "·", "−", "+"] : ["x", "a", "b", "²", "³", "(", ")", "/", "·", "−", "+"];
     if (c.t === "frac") return ["/", "−", ","];
     if (c.t === "assign") return Object.keys(c.v).concat(["=", ",", "−"]);
@@ -356,7 +361,7 @@
   }
   function startTest(ch) {
     var ids = testIds(ch); if (!ids) return;
-    var T = { ch: ch, items: ids.map(function (id) { return { id: id, v: G()[id]() }; }), i: 0 };
+    var T = { ch: ch, items: ids.map(function (id) { return { id: id, v: MK(id) }; }), i: 0 };
     drawTest(T);
   }
   function drawTest(T) {
@@ -364,7 +369,7 @@
     if (!it) return testResult(T, b);
     var v = it.v, h = '<div class="bar"><i style="width:' + (T.i / 3 * 100) + '%"></i></div>';
     h += '<div class="card"><span class="badge">' + (T.i + 1) + " av 3 · Kapittel " + T.ch + "</span>";
-    h += '<p class="tq">' + v.q + "</p>" + (v.shops ? shopTable() : "") + '<div class="mathbox mxm">' + v.m + "</div>" + inputHtml(v.c, "t");
+    h += '<p class="tq">' + v.q + "</p>" + (v.shops ? shopTable() : "") + codeHtml(v) + mathHtml(v) + inputHtml(v.c, "t");
     h += '<p class="small mut">Ingen hint her. Svar så godt du kan – det er heilt greitt å bomme.</p>';
     h += '<button type="button" class="btn full" id="mxnext">' + (T.i === 2 ? "Sjå resultatet" : "Neste →") + "</button></div>";
     b.innerHTML = h; bindInputs(b); top0();
@@ -382,7 +387,7 @@
     T.items.forEach(function (x) {
       var dm = x.ok ? "" : diagnose(x.v.c, x.a, x.v.w, T.ch, /%/.test(x.v.a));
       h += '<div class="card"><div class="res" style="border:0;padding:0"><span>' + (x.ok ? "✅" : "🔁") + " Som oppgåve " + x.id + '</span><span class="small mut">Ditt svar: ' + shown(x.v.c, x.a) + "</span></div>";
-      h += '<div class="mathbox mxm" style="font-size:1.15rem">' + x.v.m + "</div>" + (dm ? '<div class="fb bad">' + dm + "</div>" : "");
+      h += codeHtml(x.v) + mathHtml(x.v, "font-size:1.15rem") + (dm ? '<div class="fb bad">' + dm + "</div>" : "");
       h += '<div class="fasit"><div class="big mxa">' + x.v.a + '</div><p class="small"><b>Metode:</b> ' + x.v.how + "</p></div></div>";
     });
     h += all ? '<button type="button" class="btn full" id="mxdone">Merk kapittelet som meistra</button>' : '<button type="button" class="btn full" id="mxdone">Gå til kapittelet</button>';
@@ -524,11 +529,18 @@
     return Object.keys(set).map(Number);
   }
   function makeProve() {
+    var O = window.__oving, P0 = window.__pensum, eks = O && O.mode && O.mode().pensum === "eksamen" && P0;
+    if (eks) {
+      var ids = O.pool("eksamen").filter(function (id) { var inf = O.info(id); return !inf.kalk && !/^16\./.test(id); }), groups = O.byEmne(ids), es = shuffle(Object.keys(groups)), d1x = [];
+      for (var i = 0; d1x.length < 10 && i < 40; i++) { var e = es[i % es.length], c = groups[e].filter(function (x) { return d1x.indexOf(x) < 0; }); if (c.length) d1x.push(c[R(0, c.length - 1)]); }
+      var d2s = shuffle(D2.concat(P0.d2 || [])).slice(0, 4).map(function (f) { return f(); });
+      return { start: Date.now(), eks: true, d1: d1x.map(function (id) { return { id: id, v: MK(id), p: 1 }; }), d2: d2s, stage: 1 };
+    }
     var g = G(), all = Object.keys(g).filter(function (id) { return TASK[id] && !/^16\./.test(id); });
     var tc = touchedChapters(), prio = shuffle(all.filter(function (id) { return tc.indexOf(TASK[id]._ch) >= 0; })), rest = shuffle(all.filter(function (id) { return tc.indexOf(TASK[id]._ch) < 0; }));
     var d1 = [], per = {};
     prio.concat(rest).forEach(function (id) { var c = TASK[id]._ch; if (d1.length < 6 && !per[c]) { d1.push(id); per[c] = 1; } });
-    return { start: Date.now(), d1: d1.map(function (id) { return { id: id, v: g[id](), p: 1 }; }), d2: shuffle(D2.slice()).slice(0, 3).map(function (f) { return f(); }), stage: 1 };
+    return { start: Date.now(), d1: d1.map(function (id) { return { id: id, v: MK(id), p: 1 }; }), d2: shuffle(D2.slice()).slice(0, 3).map(function (f) { return f(); }), stage: 1 };
   }
   function fmtTime(ms) { var s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2); }
   function drawProve(P) {
@@ -539,13 +551,13 @@
     if (P.stage === 1) {
       h += '<div class="callout warn"><b>Del 1 – utan hjelpemiddel</b>Rekn i hovudet eller på papir. Du får ikkje vite om svara er rette før du leverer. 1 poeng per oppgåve.</div>';
       P.d1.forEach(function (it, i) {
-        h += '<div class="card"><span class="badge">' + (i + 1) + '</span><span class="pt">1 p</span><p class="tq">' + it.v.q + "</p>" + (it.v.shops ? shopTable() : "") + '<div class="mathbox mxm">' + it.v.m + "</div>" + inputHtml(it.v.c, "a" + i) + "</div>";
+        h += '<div class="card"><span class="badge">' + (i + 1) + '</span><span class="pt">1 p</span><p class="tq">' + it.v.q + "</p>" + (it.v.shops ? shopTable() : "") + codeHtml(it.v) + mathHtml(it.v) + inputHtml(it.v.c, "a" + i) + "</div>";
       });
       h += '<button type="button" class="btn full" id="mxgo">Gå til del 2 →</button>';
     } else if (P.stage === 2) {
-      h += '<div class="callout tip"><b>Del 2 – med hjelpemiddel</b>Du kan bruke kalkulator. Oppgåvene har fleire steg. Les heile teksten før du startar.</div>';
+      h += '<div class="callout tip"><b>Del 2 – med hjelpemiddel</b>Bruk kalkulator, og skriv utrekningane på papir slik du gjer på eksamen. Oppgåvene har fleire steg. Les heile teksten før du startar.</div>';
       P.d2.forEach(function (o, i) {
-        h += '<div class="card"><span class="badge">Oppgåve ' + (i + 1) + " · " + o.t + '</span><span class="pt">' + o.parts.reduce(function (s, p) { return s + p.p; }, 0) + " p</span><p>" + o.ctx + "</p>" + (o.shops ? shopTable() : "");
+        h += '<div class="card"><span class="badge">Oppgåve ' + (i + 1) + " · " + o.t + '</span><span class="pt">' + o.parts.reduce(function (s, p) { return s + p.p; }, 0) + " p</span><p>" + o.ctx + "</p>" + (o.code ? '<pre class="code">' + esc(o.code) + "</pre>" : "") + (o.shops ? shopTable() : "");
         o.parts.forEach(function (pt, j) { h += '<div class="part"><span class="pt">' + pt.p + " p</span><p class=\"tq\">" + "abcd"[j] + ") " + pt.q + "</p>" + inputHtml(pt.c, "b" + i + "_" + j) + "</div>"; });
         h += "</div>";
       });
@@ -569,9 +581,9 @@
     var h = '<div class="card row">' + ring(tot / max, tot + "/" + max) + '<div class="grow"><h2>' + Math.round(tot / max * 100) + " % av poenga</h2><p class='small mut'>Del 1: " + p1 + " av " + m1 + " · Del 2: " + p2 + " av " + m2 + " · Tid: " + fmtTime(P.end - P.start) + "</p><p class='small mut'>Sjå gjennom kvar oppgåve under. Feila viser kva du bør øve meir på.</p></div></div>";
     h += "<h3 style='margin:16px 4px 4px'>Del 1</h3>";
     P.d1.forEach(function (it, i) {
-      var dm = it.ok || empty(it.a) ? "" : diagnose(it.v.c, it.a, it.v.w, TASK[it.id]._ch, /%/.test(it.v.a));
+      var dm = it.ok || empty(it.a) ? "" : diagnose(it.v.c, it.a, it.v.w, TASK[it.id] ? TASK[it.id]._ch : 0, /%/.test(it.v.a));
       h += '<div class="card"><div class="res" style="border:0;padding:0"><span>' + (it.ok ? "✅" : "❌") + " " + (i + 1) + ". " + it.v.q + '</span><span class="small mut">' + (it.ok ? 1 : 0) + "/1 p</span></div>";
-      h += '<div class="mathbox mxm" style="font-size:1.1rem">' + it.v.m + '</div><p class="small">Ditt svar: <b>' + shown(it.v.c, it.a) + "</b></p>" + (dm ? '<div class="fb bad">' + dm + "</div>" : "");
+      h += codeHtml(it.v) + mathHtml(it.v, "font-size:1.1rem") + '<p class="small">Ditt svar: <b>' + shown(it.v.c, it.a) + "</b></p>" + (dm ? '<div class="fb bad">' + dm + "</div>" : "");
       h += '<div class="fasit"><div class="big mxa">' + it.v.a + '</div><p class="small"><b>Metode:</b> ' + it.v.how + "</p></div></div>";
     });
     h += "<h3 style='margin:16px 4px 4px'>Del 2</h3>";
@@ -751,7 +763,7 @@
   function inMixed() {
     var go = app.querySelector("#startMT"); if (!go || app.querySelector(".mxprove")) return;
     css(); var st = load(), last = st.prover.slice(-3).reverse();
-    var h = '<div class="card mxcard mxprove"><h2>📝 Prøvemodus</h2><p class="small mut">Som på ei prøve: del 1 utan hjelpemiddel og del 2 med oppgåver i fleire steg og poeng. Ingen fasit før du leverer. Om lag 30–45 minutt.</p>';
+    var h = '<div class="card mxcard mxprove"><h2>📝 Prøvemodus</h2><p class="small mut">' + (window.__oving && window.__oving.mode && window.__oving.mode().pensum === "eksamen" ? "Eksamenstrening frå heile pensumet: del 1 utan hjelpemiddel (10 oppgåver) og del 2 med kalkulator (4 samansette oppgåver med poeng). Ingen fasit før du leverer. Om lag 60–90 minutt." : "Som på ei prøve: del 1 utan hjelpemiddel og del 2 med oppgåver i fleire steg og poeng. Ingen fasit før du leverer. Om lag 30–45 minutt.") + '</p>';
     if (last.length) h += last.map(function (p) { return '<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span class="small">' + nnDate(p.date) + " · " + p.min + ' min</span><b>' + p.p + " / " + p.max + " p</b></div>"; }).join("");
     h += '<button type="button" class="btn full" id="mxprove">Start prøva</button></div>';
     go.closest(".card").insertAdjacentHTML("beforebegin", h);

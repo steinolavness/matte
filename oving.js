@@ -1,12 +1,15 @@
-/* «Dagens fem» og nye variantar av oppgåvene – «Matematikk som gir meining».
+/* «Dagens fem», emneøving og nye variantar av oppgåvene – «Matematikk som gir meining», versjon 7.
  *
- * - Kvar oppgåve med tal får ein generator som lagar same type oppgåve med nye tal.
- * - «Dagens fem» vel fem variantar frå kapittel eleven har jobba med. Oppgåver som
- *   var vanskelege, kjem fort tilbake; det som sit, kjem sjeldnare (Leitner-boksar).
- * - Knappen «Ny variant» i kvar oppgåve gir ekstra øving på akkurat den oppgåvetypen.
+ * - Kvar oppgåvetype har ein generator som lagar nye tal kvar gong. Ei oppgåve som er
+ *   vist før, blir ikkje vist att (eit fingeravtrykk av dei siste 3000 blir lagra).
+ * - Pensum: «Haustsemesteret» (dei 16 kapitla) eller «Eksamen 10. klasse» (heile
+ *   ungdomstrinnet, frå pensum.js).
+ * - «Dagens fem»: målretta mot det eleven slit med, eller fritt frå heile pensumet.
+ *   Streak: tal på dagar på rad med fullført dagens fem.
+ * - «Øv på emne»: uendeleg øving i eitt emne.
  *
- * Fila bruker retteverket i appen (window.__check) og les framgangen i «matte.v1».
- * Repetisjonsdata blir lagra i «matte.oving.v1». Ingenting blir sendt nokon stad.
+ * Lagring (berre lokalt): matte.oving.v1 (repetisjon og streak), matte.modus.v1
+ * (innstillingar), matte.sett.v1 (fingeravtrykk av viste oppgåver).
  */
 (function () {
   "use strict";
@@ -303,64 +306,142 @@
   G["16.1"] = G["16.2"] = G["16.3"] = G["16.4"] = shopPrice;
   G["16.5"] = G["16.6"] = shopBest;
 
-  window.__oving = { G: G };   // for testing
-
-  /* ------------------------------------------------------------ data og lagring */
+  /* ================================================================ register og lagring */
   var TASK = {}, CHN = {};
   DATA.ch.forEach(function (c) { CHN[c.n] = c; c.tasks.forEach(function (t) { TASK[t.id] = t; t._ch = c.n; }); });
-  var IDS = Object.keys(G).filter(function (id) { return TASK[id]; });
-  var KEY = "matte.oving.v1", MAIN = "matte.v1", INT = [1, 2, 4, 7, 14, 30];
-  function today() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
-  function addDays(k) { var d = new Date(); d.setDate(d.getDate() + k); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
-  function load() { try { var s = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { s = {}; } s.items = s.items || {}; return s; }
+  var HAUST = Object.keys(G).filter(function (id) { return TASK[id]; });
+  function PN() { return window.__pensum || null; }
+  function gen(id) { if (G[id]) return G[id]; var p = PN(); return p && p.byId[id] ? p.byId[id].gen : null; }
+  function info(id) {
+    var p = PN(), s = p && p.byId[id];
+    if (s) return { emne: s.emne, namn: s.namn, hint: s.hint, kalk: s.kalk, ch: 0 };
+    var t = TASK[id];
+    return { emne: p ? p.emneForTask(id) : "k" + (t ? t._ch : 0), namn: "Som oppgåve " + id, hint: t && t.hint, kalk: false, ch: t ? t._ch : 0 };
+  }
+  function emneObj(e) { var p = PN(); return (p && p.emneById[e]) || { id: e, namn: "Kapittel " + String(e).replace(/^k/, ""), ikon: "📘" }; }
+
+  var KEY = "matte.oving.v1", MAIN = "matte.v1", MODE = "matte.modus.v1", SEEN = "matte.sett.v1", INT = [1, 2, 4, 7, 14, 30];
+  function dstr(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function today() { return dstr(new Date()); }
+  function addDays(k, from) { var d = from ? new Date(from + "T12:00:00") : new Date(); d.setDate(d.getDate() + k); return dstr(d); }
+  function daysBetween(a, b) { return Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 864e5); }
+  function load() { var s; try { s = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { s = {}; } s.items = s.items || {}; s.days = s.days || []; return s; }
   function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
   function mainState() { try { return JSON.parse(localStorage.getItem(MAIN) || "{}"); } catch (e) { return {}; } }
-
-  function pool() {
-    var M = mainState(), T = M.tasks || {}, st = load(), chs = {};
-    Object.keys(T).forEach(function (id) { if (T[id] && T[id].s && TASK[id]) chs[TASK[id]._ch] = 1; });
-    Object.keys(st.items).forEach(function (id) { if (TASK[id]) chs[TASK[id]._ch] = 1; });
-    if (!Object.keys(chs).length) {
-      var w = 1; if (M.start) { var d = Math.floor((Date.now() - new Date(M.start + "T00:00:00").getTime()) / 864e5); w = Math.max(1, Math.min(6, Math.floor(d / 7) + 1)); }
-      (DATA.front.weeks || []).forEach(function (wk) { if (wk.n <= w) wk.ch.forEach(function (c) { chs[c] = 1; }); });
-    }
-    return { ids: IDS.filter(function (id) { return chs[TASK[id]._ch]; }), main: T, st: st };
+  function mode() {
+    var m; try { m = JSON.parse(localStorage.getItem(MODE) || "{}"); } catch (e) { m = {}; }
+    m.pensum = m.pensum === "eksamen" && PN() ? "eksamen" : "haust"; m.dagens = m.dagens === "fritt" ? "fritt" : "malretta"; return m;
   }
-  function dueCount() { var p = pool(), t = today(); return p.ids.filter(function (id) { var it = p.st.items[id]; return it && it.due <= t; }).length; }
+  function setMode(k, v) { var m = mode(); m[k] = v; try { localStorage.setItem(MODE, JSON.stringify(m)); } catch (e) {} }
 
-  function chooseFive() {
-    var p = pool(), t = today(), sc = p.ids.map(function (id) {
-      var it = p.st.items[id], m = p.main[id] || {}, s;
-      if (it) s = it.due <= t ? 4 + (it.box === 0 ? 1 : 0) : 0;
-      else if (m.s === "self-no" || m.s === "shown" || m.first === false) s = 3;
-      else if (m.s) s = 2; else s = 1;
-      return { id: id, s: s + Math.random() * 0.9 };
-    }).sort(function (a, b) { return b.s - a.s; });
-    var out = [], per = {};
+  /* ------------------------------------------------------------ utval */
+  function pool(pensum) {
+    var ids = HAUST.slice(), p = PN();
+    if ((pensum || mode().pensum) === "eksamen" && p) ids = ids.concat(p.skills.map(function (s) { return s.id; }));
+    return ids;
+  }
+  function byEmne(ids) { var o = {}; ids.forEach(function (id) { var e = info(id).emne; (o[e] = o[e] || []).push(id); }); return o; }
+  function emneOrder(keys) { var p = PN(), ord = p ? p.emne.map(function (e) { return e.id; }) : [], ix = function (k) { var i = ord.indexOf(k); return i < 0 ? 999 : i; }; return keys.sort(function (a, b) { return ix(a) - ix(b); }); }
+  function emneStats(st) {
+    var o = {};
+    Object.keys(st.items).forEach(function (id) { var it = st.items[id], e = info(id).emne; o[e] = o[e] || { n: 0, ok: 0 }; o[e].n += it.n || 0; o[e].ok += it.ok || 0; });
+    return o;
+  }
+  function chooseFive(kind) {
+    var ids = pool(), groups = byEmne(ids), st = load(), M = mainState().tasks || {}, t = today(), out = [], per = {};
+    if (kind === "fritt") {
+      var es = shuffle(Object.keys(groups));
+      for (var i = 0; out.length < 5 && i < 60; i++) {
+        var e = es[i % es.length], cand = groups[e].filter(function (id) { return out.indexOf(id) < 0; });
+        if (cand.length) out.push(pick(cand));
+      }
+      return shuffle(out);
+    }
+    var ew = emneStats(st);
+    var sc = ids.map(function (id) {
+      var it = st.items[id], m = M[id] || {}, s = 0, e = info(id).emne, a = ew[e];
+      if (it) {
+        var wr = it.n ? (it.n - it.ok) / it.n : 0; s += 3 * wr;
+        if (it.due <= t) s += 2 + (it.box === 0 ? 1 : 0);
+        if (it.lw && daysBetween(it.lw, t) <= 7) s += 1.5;
+        if (it.box >= 3 && it.due > t) s -= 2;
+      } else if (m.s === "self-no" || m.s === "shown" || m.first === false) s += 3;
+      else if (m.s === "ok" || m.s === "self-ok") s += 0.3;
+      else s += 0.9;
+      if (a && a.n >= 3) s += 2.5 * (a.n - a.ok) / a.n;
+      return { id: id, e: e, s: s + Math.random() * 1.2 };
+    }).sort(function (x, y) { return y.s - x.s; });
     for (var lim = 2; lim <= 5 && out.length < 5; lim++)
-      sc.forEach(function (x) { var c = TASK[x.id]._ch; if (out.length < 5 && out.indexOf(x.id) < 0 && (per[c] || 0) < lim) { out.push(x.id); per[c] = (per[c] || 0) + 1; } });
+      sc.forEach(function (x) { if (out.length < 5 && out.indexOf(x.id) < 0 && (per[x.e] || 0) < lim) { out.push(x.id); per[x.e] = (per[x.e] || 0) + 1; } });
     return shuffle(out);
+  }
+  function weakest(n0) {
+    var st = load(), ew = emneStats(st), list = Object.keys(ew).filter(function (e) { return ew[e].n >= 3 && ew[e].ok < ew[e].n; })
+      .sort(function (a, b) { return (ew[b].n - ew[b].ok) / ew[b].n - (ew[a].n - ew[a].ok) / ew[a].n; });
+    return list.slice(0, n0 || 2);
+  }
+
+  /* ------------------------------------------------------------ nye oppgåver utan gjentaking */
+  function hash(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+  function plain(s) { return String(s || "").replace(/<[^>]+>/g, "").replace(/\s+/g, ""); }
+  function make(id) {
+    var g = gen(id); if (!g) return null;
+    var seen; try { seen = JSON.parse(localStorage.getItem(SEEN) || "[]"); } catch (e) { seen = []; }
+    var set = {}; seen.forEach(function (x) { set[x] = 1; });
+    var v, h;
+    for (var i = 0; i < 40; i++) { v = g(); h = hash(id + "|" + plain(v.q) + "|" + plain(v.m) + "|" + (v.code || "")); if (!set[h]) break; }
+    seen.push(h); if (seen.length > 3000) seen = seen.slice(-3000);
+    try { localStorage.setItem(SEEN, JSON.stringify(seen)); } catch (e) {}
+    return v;
   }
   function record(id, firstTry, ok) {
     var st = load(), it = st.items[id] || { box: 0, n: 0, ok: 0 };
     it.n++; if (ok) it.ok++;
-    if (ok && firstTry) it.box = Math.min(it.box + 1, INT.length - 1); else if (!ok) it.box = 0;
+    if (ok && firstTry) it.box = Math.min(it.box + 1, INT.length - 1); else if (!ok) { it.box = 0; it.lw = today(); }
     it.due = addDays(ok ? INT[it.box] : 1); it.last = today();
     st.items[id] = it; save(st);
   }
+
+  /* ------------------------------------------------------------ streak */
+  function streakInfo() {
+    var st = load(), set = {}; st.days.forEach(function (d) { set[d] = 1; });
+    var t = today(), d = set[t] ? t : addDays(-1), cur = 0;
+    while (set[d]) { cur++; d = addDays(-1, d); }
+    var sorted = st.days.slice().sort(), best = 0, run = 0, prev = null;
+    sorted.forEach(function (x) { run = prev && daysBetween(prev, x) === 1 ? run + 1 : 1; best = Math.max(best, run); prev = x; });
+    return { cur: cur, best: Math.max(best, cur), today: !!set[t] };
+  }
+  function markDay() { var st = load(), t = today(); if (st.days.indexOf(t) < 0) st.days.push(t); if (st.days.length > 800) st.days = st.days.slice(-800); save(st); }
 
   /* ------------------------------------------------------------ CSS */
   var CSS = [
     ".ovf{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em;font-size:.9em;line-height:1.15}",
     ".ovf>span:first-child{border-bottom:1.5px solid currentColor;padding:0 .2em}",
     ".ovm{font-family:'Times New Roman',Georgia,serif;font-size:1.45rem}.ovm i,.ova i{font-family:'Times New Roman',Georgia,serif}",
+    ".ovm table.pt-t,.ovm table.t{font-family:inherit;font-size:1rem;margin:0 auto;width:auto;min-width:60%}.ovm table td,.ovm table th{text-align:center}",
     "#ov{position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}",
     "#ov .in{max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 8px) 16px calc(32px + env(safe-area-inset-bottom))}",
     "#ov .hd{display:flex;align-items:center;gap:10px;min-height:56px}#ov .hd h1{flex:1;font-size:1.1rem;margin:0}",
     "#ov .x{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);font-size:1.2rem;font-weight:800;color:var(--ink)}",
     "#ov .bar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:0 0 6px}#ov .bar i{display:block;height:100%;background:var(--pri)}",
     "#ov .res{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);gap:10px}",
-    ".ovcard .btn{margin-top:8px}.ovcard p{margin:4px 0}"
+    "#ov pre.code,.ovcode{background:#10232b;color:#d7f2f3;border-radius:14px;padding:14px;overflow-x:auto;font-size:.95rem;margin:10px 0;text-align:left;font-family:ui-monospace,Menlo,Consolas,monospace}",
+    ".ovchip{display:inline-block;margin-left:6px;font-size:.72rem;font-weight:800;color:var(--acc)}",
+    ".ovcard .btn{margin-top:8px}.ovcard p{margin:4px 0}",
+    ".ovtop{display:flex;align-items:center;gap:10px}.ovtop h2{flex:1;margin:0}",
+    ".ovfire{display:flex;align-items:center;gap:6px;font-weight:800;font-size:1.05rem;padding:6px 12px;border-radius:999px;background:var(--accl);color:var(--acc)}",
+    ".ovfire.off{background:var(--line);color:var(--mut)}",
+    ".ovseg{display:flex;background:var(--bg);border-radius:999px;padding:4px;margin:10px 0 4px;box-shadow:inset 0 0 0 1.5px var(--line)}",
+    ".ovseg button{flex:1;border:0;background:transparent;border-radius:999px;padding:9px 6px;font-weight:700;font-size:.9rem;color:var(--mut);min-height:42px}",
+    ".ovseg button.on{background:var(--pri);color:#fff}[data-theme=dark] .ovseg button.on{color:#06262a}",
+    ".ovgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}",
+    ".ovem{border:0;background:var(--bg);border-radius:14px;padding:10px 12px;text-align:left;box-shadow:inset 0 0 0 1.5px var(--line);min-height:64px}",
+    ".ovem b{display:block;font-size:.88rem;line-height:1.25}.ovem small{color:var(--mut);font-size:.75rem}",
+    ".ovem .bar{height:5px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:6px}.ovem .bar i{display:block;height:100%;background:var(--ok)}",
+    ".ovmode{display:grid;gap:10px}.ovmode label{display:flex;gap:12px;align-items:flex-start;border:2px solid var(--line);border-radius:16px;padding:12px 14px;cursor:pointer}",
+    ".ovmode label.on{border-color:var(--pri);background:var(--pril)}.ovmode input{width:22px;height:22px;margin-top:2px;accent-color:var(--pri);flex:none}",
+    ".ovmode b{display:block}.ovmode small{color:var(--mut)}",
+    ".ovpill{display:inline-block;font-size:.75rem;font-weight:800;padding:3px 10px;border-radius:999px;background:var(--pril);color:var(--pri2)}"
   ].join("");
   function css() { if (document.getElementById("ov-css")) return; var s = document.createElement("style"); s.id = "ov-css"; s.textContent = CSS; document.head.appendChild(s); }
 
@@ -368,7 +449,8 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function shopTable() { var sh = (CHN[16] || {}).shops || []; return '<table class="t"><tr><th>Butikk</th><th>Pris</th><th>Tilbod</th></tr>' + sh.map(function (s) { return "<tr><td><b>" + s[0] + "</b></td><td>" + s[1] + "</td><td>" + s[2] + "</td></tr>"; }).join("") + "</table>"; }
   function keys(c) {
-    if (c.t === "expr") return c.vars === "R" ? ["R", "π", "²", "/", "(", ")", "·", "−", "+"] : ["x", "a", "b", "²", "(", ")", "/", "·", "−", "+"];
+    var p = PN(); if (p && p.keys) { var k = p.keys(c); if (k) return k; }
+    if (c.t === "expr") return c.vars === "R" ? ["R", "π", "²", "/", "(", ")", "·", "−", "+"] : c.vars === "n" ? ["n", "−", "+", "·"] : ["x", "a", "b", "²", "(", ")", "/", "·", "−", "+"];
     if (c.t === "frac") return ["/", "−", ","];
     if (c.t === "assign") return Object.keys(c.v).concat(["=", ",", "−"]);
     if (c.t === "ineq") return ["x", "<", ">", "−"];
@@ -379,9 +461,11 @@
   var SES = null, ov = null;
   var PRAISE = ["Rett! 🎉", "Heilt rett! 💪", "Ja, det stemmer! ⭐", "Rett – godt jobba!", "Rett! Du har metoden."];
 
-  function open(ids, single) {
-    css();
-    SES = { items: ids.map(function (id) { return { id: id, v: G[id](), tries: 0, hint: false, done: false, ok: false }; }), i: 0, single: single };
+  function item(id) { return { id: id, v: make(id), tries: 0, hint: false, done: false, ok: false }; }
+  function open(ids, opt) {
+    css(); opt = opt || {};
+    SES = { items: ids.map(item).filter(function (x) { return x.v; }), i: 0, kind: opt.kind || "dagens", emne: opt.emne, sub: opt.sub };
+    if (!SES.items.length) { SES = null; return; }
     if (!ov) {
       ov = document.createElement("div"); ov.id = "ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
       document.body.appendChild(ov); document.body.style.overflow = "hidden";
@@ -392,34 +476,45 @@
   function close(fromPop) {
     if (!ov) return; ov.remove(); ov = null; SES = null; document.body.style.overflow = "";
     if (!fromPop) history.back();
-    run();
+    setTimeout(run, 0);
   }
   window.addEventListener("popstate", function () { if (ov) close(true); });
 
+  function badge(it) {
+    var S = SES, inf = info(it.id), e = emneObj(inf.emne), parts = [];
+    if (S.kind === "dagens") parts.push((S.i + 1) + " av " + S.items.length);
+    if (S.kind === "emne") parts.push("Oppgåve " + (S.i + 1));
+    parts.push(e.ikon ? e.ikon + " " + e.namn : e.namn);
+    if (TASK[it.id]) parts.push("som oppgåve " + it.id);
+    return parts.join(" · ") + (inf.kalk ? '<span class="ovchip">🖩 kalkulator er lov</span>' : "");
+  }
   function draw() {
     var S = SES, it = S.items[S.i];
-    var title = S.single ? "Ny variant" : "Dagens fem";
-    var h = '<div class="in"><div class="hd"><h1>' + title + '</h1><button type="button" class="x" data-ov="close" aria-label="Lukk">✕</button></div>';
+    var title = S.kind === "single" ? "Ny variant" : S.kind === "emne" ? emneObj(S.emne).namn : "Dagens fem";
+    var right = S.kind === "emne" ? '<span class="ovpill">✅ ' + S.items.filter(function (x) { return x.ok && !x.tries && !x.hint; }).length + " / " + S.items.filter(function (x) { return x.done; }).length + "</span>" : "";
+    var h = '<div class="in"><div class="hd"><h1>' + title + "</h1>" + right + '<button type="button" class="x" data-ov="close" aria-label="Lukk">✕</button></div>';
     if (!it) { ov.innerHTML = h + summary() + "</div>"; bind(); return; }
-    var v = it.v, c = v.c, t = TASK[it.id];
-    if (!S.single) h += '<div class="bar"><i style="width:' + (S.i / S.items.length * 100) + '%"></i></div>';
-    h += '<div class="card"><span class="badge">' + (S.single ? "" : (S.i + 1) + " av " + S.items.length + " · ") + "Kapittel " + t._ch + " · som oppgåve " + it.id + "</span>";
-    h += '<p class="tq">' + v.q + "</p>" + (v.shops ? shopTable() : "") + '<div class="mathbox ovm">' + v.m + "</div>";
+    var v = it.v, c = v.c;
+    if (S.kind === "dagens") h += '<div class="bar"><i style="width:' + (S.i / S.items.length * 100) + '%"></i></div>';
+    h += '<div class="card"><span class="badge">' + badge(it) + "</span>";
+    h += '<p class="tq">' + v.q + "</p>" + (v.shops ? shopTable() : "") + (v.code ? '<pre class="code">' + esc(v.code) + "</pre>" : "") + (v.m ? '<div class="mathbox ovm">' + v.m + "</div>" : "");
     h += '<div id="ovh"></div><div id="ova">';
     if (c.t === "choice") h += '<div class="choice">' + c.oh.map(function (o, j) { return '<button type="button" data-c="' + j + '">' + o + "</button>"; }).join("") + "</div>";
-    else if (c.t === "list") h += c.labels.map(function (l, j) { return '<div class="row" style="margin:6px 0"><span style="width:80px;font-weight:700">' + l + '</span><input class="inp" data-l="' + j + '" inputmode="decimal" autocomplete="off"></div>'; }).join("") + '<div class="keys">' + ["−", ","].map(kb).join("") + "</div>";
+    else if (c.t === "list") h += c.labels.map(function (l, j) { return '<div class="row" style="margin:6px 0"><span style="width:110px;font-weight:700">' + l + '</span><input class="inp" data-l="' + j + '" inputmode="decimal" autocomplete="off"></div>'; }).join("") + '<div class="keys">' + ["−", ","].map(kb).join("") + "</div>";
     else h += '<input class="inp" id="ovi" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="' + (c.t === "num" && !c.var && !/pi/.test(c.v) ? "decimal" : "text") + '" placeholder="Skriv svaret"><div class="keys">' + keys(c).map(kb).join("") + "</div>";
     h += '</div><div id="ovf"></div><div id="ovs"></div>';
     h += '<div class="actions"><button type="button" class="btn ghost" data-ov="hint">💡 Hint</button>' + (c.t !== "choice" ? '<button type="button" class="btn" data-ov="check">Sjekk svaret</button>' : "") + "</div></div>";
     ov.innerHTML = h + "</div>"; ov.scrollTop = 0; bind();
   }
-  function kb(k) { return '<button type="button" data-k="' + k + '">' + k + "</button>"; }
+  function kb(k) { return '<button type="button" data-k="' + esc(k) + '">' + esc(k) + "</button>"; }
+  var lastInp = null;
   function bind() {
+    ov.querySelectorAll("input").forEach(function (i) { i.addEventListener("focus", function () { lastInp = i; }); });
     ov.querySelectorAll("[data-k]").forEach(function (b) {
       b.addEventListener("mousedown", function (e) { e.preventDefault(); });
       b.addEventListener("click", function () {
-        var i = ov.querySelector("#ovi") || (document.activeElement && document.activeElement.getAttribute && document.activeElement.hasAttribute("data-l") ? document.activeElement : ov.querySelector("[data-l]"));
-        if (!i) return; var v = b.getAttribute("data-k"), p = i.selectionStart == null ? i.value.length : i.selectionStart, q = i.selectionEnd == null ? p : i.selectionEnd;
+        var i = ov.querySelector("#ovi") || (lastInp && ov.contains(lastInp) ? lastInp : ov.querySelector("[data-l]"));
+        if (!i || i.disabled) return; var v = b.getAttribute("data-k"), p = i.selectionStart == null ? i.value.length : i.selectionStart, q = i.selectionEnd == null ? p : i.selectionEnd;
         i.value = i.value.slice(0, p) + v + i.value.slice(q); i.focus(); try { i.setSelectionRange(p + v.length, p + v.length); } catch (e) {}
       });
     });
@@ -428,29 +523,34 @@
     var i = ov.querySelector("#ovi"); if (i) i.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); act("check"); } });
   }
   function fb(cls, msg) { ov.querySelector("#ovf").innerHTML = '<div class="fb ' + cls + '" aria-live="polite">' + msg + "</div>"; }
+  function nextInEmne() {
+    var S = SES, ids = byEmne(pool())[S.emne] || [], last = S.items[S.items.length - 1].id, cand = ids.filter(function (x) { return x !== last; });
+    if (!cand.length) cand = ids;
+    var st = load(), w = cand.map(function (id) { var it = st.items[id]; return { id: id, s: (it ? (it.n - it.ok) / Math.max(1, it.n) * 2 + (it.box === 0 ? 0.5 : 0) : 1) + Math.random() * 1.5 }; }).sort(function (a, b) { return b.s - a.s; });
+    return w[0].id;
+  }
   function act(a) {
     var S = SES, it = S && S.items[S.i];
     if (a === "close") return close(false);
-    if (a === "again") return open(S.items.map(function (x) { return x.id; }), S.single);
-    if (a === "more") return open(chooseFive(), false);
-    if (a === "next") { S.i++; return draw(); }
+    if (a === "again") return open([S.items[0].id], { kind: "single" });
+    if (a === "more") return open(chooseFive(mode().dagens), { kind: "dagens" });
+    if (a === "next") { if (S.kind === "emne") { S.items.push(item(nextInEmne())); } S.i++; return draw(); }
     if (a === "reveal") return finish(false, true);
     if (!it) return;
-    if (a === "hint") { it.hint = true; var t = TASK[it.id]; ov.querySelector("#ovh").innerHTML = '<div class="callout tip"><b>Hint</b>' + (it.v.h || t.hint) + "</div>"; return; }
+    if (a === "hint") { it.hint = true; var inf = info(it.id); ov.querySelector("#ovh").innerHTML = '<div class="callout tip"><b>Hint</b>' + (it.v.h || inf.hint || "Skriv opp kva du veit og kva du skal finne. Kva for metode passar?") + "</div>"; return; }
     if (a === "check") {
       if (it.done) return;
       var c = it.v.c, ans = c.t === "list" ? Array.prototype.map.call(ov.querySelectorAll("[data-l]"), function (i) { return i.value; }) : ov.querySelector("#ovi").value;
       if (c.t !== "list" && !String(ans).trim()) return fb("info", "Skriv eit svar først.");
       var r = window.__check(c, ans);
       if (r.ok) return finish(true);
-      var dm = r.msg ? "" : (typeof window.__diagnose === "function" ? window.__diagnose(c, ans, it.v.w, TASK[it.id]._ch, /%/.test(it.v.a)) || "" : "");
+      var dm = r.msg ? "" : (typeof window.__diagnose === "function" ? window.__diagnose(c, ans, it.v.w, info(it.id).ch, /%/.test(it.v.a)) || "" : "");
       it.tries++;
-      if (it.tries >= 2) return finish(false, false, dm);
+      if (it.tries >= 2) return finish(false, false, dm || r.msg);
       fb("bad", (r.msg || dm || "Ikkje heilt. Sjekk eitt steg om gongen og prøv igjen.") + (it.hint ? "" : " Du kan få eit hint."));
-      if (!ov.querySelector("[data-ov=reveal]")) ov.querySelector(".actions").insertAdjacentHTML("beforeend", '<button type="button" class="btn ghost" data-ov="reveal">Vis svaret</button>'), bind2("reveal");
+      if (!ov.querySelector("[data-ov=reveal]")) { ov.querySelector(".actions").insertAdjacentHTML("beforeend", '<button type="button" class="btn ghost" data-ov="reveal">Vis svaret</button>'); ov.querySelector("[data-ov=reveal]").addEventListener("click", function () { act("reveal"); }); }
     }
   }
-  function bind2(k) { var b = ov.querySelector("[data-ov=" + k + "]"); if (b) b.addEventListener("click", function () { act(k); }); }
   function choose(j, btn) {
     var it = SES.items[SES.i]; if (it.done) return;
     var ok = j === it.v.c.k; btn.classList.add(ok ? "right" : "wrong");
@@ -464,43 +564,94 @@
     record(it.id, first, ok);
     fb(ok ? "ok" : "bad", ok ? PRAISE[R(0, PRAISE.length - 1)] + (first ? " Første forsøk, utan hint." : "") : (gaveUp ? "Her er svaret." : (dm ? dm + " " : "") + "Sjå korleis det kan gjerast:"));
     ov.querySelector("#ovs").innerHTML = '<div class="fasit"><b style="display:block">Fasit</b><div class="big ova">' + it.v.a + '</div><p class="small"><b>Metode:</b> ' + it.v.how + "</p></div>";
-    var last = S.i === S.items.length - 1;
-    ov.querySelector(".actions").innerHTML = S.single
-      ? '<button type="button" class="btn sec" data-ov="close">Ferdig</button><button type="button" class="btn" data-ov="again">🔁 Ein variant til</button>'
-      : '<button type="button" class="btn full" data-ov="next">' + (last ? "Sjå resultatet" : "Neste →") + "</button>";
+    var last = S.i === S.items.length - 1, acts;
+    if (S.kind === "single") acts = '<button type="button" class="btn sec" data-ov="close">Ferdig</button><button type="button" class="btn" data-ov="again">🔁 Ein variant til</button>';
+    else if (S.kind === "emne") acts = '<button type="button" class="btn sec" data-ov="close">Ferdig</button><button type="button" class="btn" data-ov="next">Neste oppgåve →</button>';
+    else acts = '<button type="button" class="btn full" data-ov="next">' + (last ? "Sjå resultatet" : "Neste →") + "</button>";
+    ov.querySelector(".actions").innerHTML = acts;
     ov.querySelectorAll(".actions [data-ov]").forEach(function (b) { b.addEventListener("click", function () { act(b.getAttribute("data-ov")); }); });
     ov.querySelectorAll("input").forEach(function (i) { i.disabled = true; });
+    if (S.kind === "emne") { var pill = ov.querySelector(".hd .ovpill"); if (pill) pill.textContent = "✅ " + S.items.filter(function (x) { return x.ok && !x.tries && !x.hint; }).length + " / " + S.items.filter(function (x) { return x.done; }).length; }
   }
   function summary() {
-    var S = SES, ok = S.items.filter(function (x) { return x.ok && x.tries === 0 && !x.hint; }).length, any = S.items.filter(function (x) { return x.ok; }).length;
+    var S = SES, ok = S.items.filter(function (x) { return x.ok && x.tries === 0 && !x.hint; }).length;
+    var before = streakInfo(); markDay(); var si = streakInfo();
     var st = load(); st.last = today(); st.lastScore = ok + "/" + S.items.length; save(st);
     var msg = ok === S.items.length ? "Alt rett på første forsøk. Desse kjem tilbake om ei stund." : ok >= 3 ? "Godt jobba! Det som var vanskeleg, kjem tilbake i morgon." : "Bra at du øvde. Det som var vanskeleg, kjem tilbake i morgon – det er slik det sit.";
-    var h = '<div class="card"><h2>' + ok + " av " + S.items.length + " rett på første forsøk</h2><p class='small mut'>" + msg + "</p>";
-    S.items.forEach(function (x) { var it = st.items[x.id] || {}; h += '<div class="res"><span>' + (x.ok ? (x.tries === 0 && !x.hint ? "✅" : "🟡") : "🔁") + " Kapittel " + TASK[x.id]._ch + " · " + x.id + '</span><span class="small mut">' + (it.due ? "neste gong " + when(it.due) : "") + "</span></div>"; });
+    var h = '<div class="card" style="text-align:center"><div style="font-size:2.6rem;line-height:1">🔥</div><h2 style="margin:6px 0 2px">' + si.cur + (si.cur === 1 ? " dag" : " dagar") + " på rad</h2>" +
+      '<p class="small mut">' + (si.cur > before.cur ? "Streaken auka i dag! " : "Dagens fem er allereie gjort i dag – ekstra øving tel like mykje for læringa. ") + (si.best > si.cur ? "Rekorden din er " + si.best + " dagar." : si.cur > 1 ? "Det er ny rekord!" : "") + "</p></div>";
+    h += '<div class="card"><h2>' + ok + " av " + S.items.length + " rett på første forsøk</h2><p class='small mut'>" + msg + "</p>";
+    S.items.forEach(function (x) { var it = st.items[x.id] || {}, e = emneObj(info(x.id).emne); h += '<div class="res"><span>' + (x.ok ? (x.tries === 0 && !x.hint ? "✅" : "🟡") : "🔁") + " " + e.namn + '</span><span class="small mut">' + (it.due ? "neste gong " + when(it.due) : "") + "</span></div>"; });
     h += '</div><div class="actions"><button type="button" class="btn sec" data-ov="close">Ferdig for i dag</button><button type="button" class="btn" data-ov="more">Ta fem til</button></div>';
     return h;
   }
-  function when(d) { var a = new Date(today() + "T00:00:00"), b = new Date(d + "T00:00:00"), k = Math.round((b - a) / 864e5); return k <= 0 ? "i dag" : k === 1 ? "i morgon" : "om " + k + " dagar"; }
+  function when(d) { var k = daysBetween(today(), d); return k <= 0 ? "i dag" : k === 1 ? "i morgon" : "om " + k + " dagar"; }
 
-  /* ------------------------------------------------------------ inngangar i appen */
+  /* ------------------------------------------------------------ framsida */
   var app = document.getElementById("app");
   if (!app) return;
+  function modeLabel(m) { return m.pensum === "eksamen" ? "Eksamen 10. klasse" : "Haustsemesteret"; }
   function homeCard() {
     var hero = app.querySelector(".hero"); if (!hero || app.querySelector(".ovcard")) return;
-    css(); var st = load(), done = st.last === today(), due = dueCount();
-    var txt = done ? "Ferdig for i dag ✓ (" + st.lastScore + " på første forsøk). Vil du ta fem til?" :
-      due ? due + " oppgåve" + (due === 1 ? "" : "r") + " er klar" + (due === 1 ? "" : "e") + " for repetisjon." : "Fem korte oppgåver med nye tal frå kapittel du har jobba med. Om lag 5–10 minutt.";
-    hero.insertAdjacentHTML("afterend", '<div class="card ovcard"><h2>🔁 Dagens fem</h2><p class="small mut">' + txt + '</p><button type="button" class="btn full' + (done ? " sec" : " acc") + '" id="ovstart">' + (done ? "Ta fem til" : "Start dagens fem") + "</button></div>");
-    app.querySelector("#ovstart").addEventListener("click", function () { open(chooseFive(), false); });
+    css(); var m = mode(), si = streakInfo(), st = load(), wk = weakest(2);
+    var fire = '<span class="ovfire' + (si.cur ? "" : " off") + '" title="Dagar på rad med dagens fem">🔥 ' + si.cur + "</span>";
+    var stxt = si.today ? "Dagens fem er gjort ✓ (" + (st.lastScore || "") + " på første forsøk). " + (si.cur > 1 ? si.cur + " dagar på rad!" : "Kom tilbake i morgon for å byggje streak.") :
+      si.cur ? "Du har " + si.cur + (si.cur === 1 ? " dag" : " dagar") + " på rad. Gjer dagens fem for å halde streaken." : "Gjer dagens fem kvar dag og byggj ein streak.";
+    var desc = m.dagens === "fritt" ? "Fem oppgåver plukka fritt frå heile pensumet (" + modeLabel(m).toLowerCase() + "), éi frå kvart emne." :
+      "Fem oppgåver retta mot det du slit med" + (wk.length ? ": mest " + wk.map(function (e) { return emneObj(e).namn.toLowerCase(); }).join(" og ") : "") + ". Det du kan godt, kjem sjeldnare.";
+    var h = '<div class="card ovcard"><div class="ovtop"><h2>🔁 Dagens fem</h2>' + fire + '</div><p class="small">' + stxt + "</p>" +
+      '<div class="ovseg" role="radiogroup" aria-label="Type oppgåver"><button type="button" data-dm="malretta" class="' + (m.dagens === "malretta" ? "on" : "") + '" aria-pressed="' + (m.dagens === "malretta") + '">🎯 Målretta</button><button type="button" data-dm="fritt" class="' + (m.dagens === "fritt" ? "on" : "") + '" aria-pressed="' + (m.dagens === "fritt") + '">🎲 Fritt frå pensum</button></div>' +
+      '<p class="small mut">' + desc + '</p><button type="button" class="btn full' + (si.today ? " sec" : " acc") + '" id="ovstart">' + (si.today ? "Ta fem til" : "Start dagens fem") + "</button>" +
+      '<p class="small mut" style="margin-top:10px">Pensum: <b>' + modeLabel(m) + '</b> · <a href="#" id="ovswap" style="color:var(--pri);font-weight:700">byt til ' + (m.pensum === "eksamen" ? "haustsemesteret" : "eksamen") + "</a></p></div>";
+    h += emneCard(m);
+    hero.insertAdjacentHTML("afterend", h);
+    app.querySelector("#ovstart").addEventListener("click", function () { open(chooseFive(mode().dagens), { kind: "dagens" }); });
+    app.querySelectorAll("[data-dm]").forEach(function (b) { b.addEventListener("click", function () { setMode("dagens", b.getAttribute("data-dm")); refresh(); }); });
+    var sw = app.querySelector("#ovswap"); if (sw) sw.addEventListener("click", function (e) { e.preventDefault(); setMode("pensum", mode().pensum === "eksamen" ? "haust" : "eksamen"); refresh(); });
+    bindEmne(app);
+  }
+  function refresh() { app.querySelectorAll(".ovcard, .ovemcard").forEach(function (x) { x.remove(); }); homeCard(); }
+  function emneCard(m) {
+    var groups = byEmne(pool()), st = load(), keys0 = emneOrder(Object.keys(groups));
+    var h = '<div class="card ovemcard"><h2>📚 Øv på emne</h2><p class="small mut">' + (m.pensum === "eksamen" ? "Heile pensumet til eksamen i 10. klasse. " : "Emna frå haustsemesteret. ") + "Vel eit emne og øv så lenge du vil – det kjem alltid nye oppgåver.</p><div class=\"ovgrid\">";
+    keys0.forEach(function (e) {
+      var ids = groups[e], n0 = 0, ok = 0; ids.forEach(function (id) { var it = st.items[id]; if (it) { n0 += it.n; ok += it.ok; } });
+      var eo = emneObj(e), pct = n0 ? Math.round(ok / n0 * 100) : 0;
+      h += '<button type="button" class="ovem" data-em="' + e + '"><b>' + (eo.ikon || "") + " " + eo.namn + "</b><small>" + (n0 ? pct + " % rett av " + n0 : ids.length + " oppgåvetypar") + '</small><div class="bar"><i style="width:' + pct + '%"></i></div></button>';
+    });
+    return h + "</div></div>";
+  }
+  function bindEmne(root) {
+    root.querySelectorAll("[data-em]").forEach(function (b) { b.addEventListener("click", function () { var e = b.getAttribute("data-em"), ids = byEmne(pool())[e]; if (ids && ids.length) open([pick(ids)], { kind: "emne", emne: e }); }); });
   }
   function taskButton() {
     var on = app.querySelector(".tabs button.on"); if (!on || on.getAttribute("data-tab") !== "tasks") return;
-    var b = app.querySelector("#tabc .card .badge"), act = app.querySelector("#tabc .actions"); if (!b || !act || act.querySelector("[data-ovv]")) return;
-    var m = /(\d+\.\d+)/.exec(b.textContent); if (!m || !G[m[1]]) return;
-    css(); act.insertAdjacentHTML("beforeend", '<button type="button" class="btn ghost" data-ovv="' + m[1] + '">🔁 Ny variant</button>');
-    act.querySelector("[data-ovv]").addEventListener("click", function () { open([m[1]], true); });
+    var b = app.querySelector("#tabc .card .badge"), actEl = app.querySelector("#tabc .actions"); if (!b || !actEl || actEl.querySelector("[data-ovv]")) return;
+    var m0 = /(\d+\.\d+)/.exec(b.textContent); if (!m0 || !G[m0[1]]) return;
+    css(); actEl.insertAdjacentHTML("beforeend", '<button type="button" class="btn ghost" data-ovv="' + m0[1] + '">🔁 Ny variant</button>');
+    actEl.querySelector("[data-ovv]").addEventListener("click", function () { open([m0[1]], { kind: "single" }); });
   }
-  function run() { homeCard(); taskButton(); }
+  function settingsCard() {
+    var hh = app.querySelector(".top h1"); if (!hh || hh.textContent.trim() !== "Innstillingar" || app.querySelector(".ovset")) return;
+    var first = app.querySelector(".card"); if (!first) return;
+    css(); var m = mode(), p = PN();
+    var opt = function (k, v, title, sub) { var on = m[k] === v; return '<label class="' + (on ? "on" : "") + '"><input type="radio" name="ov-' + k + '" value="' + v + '"' + (on ? " checked" : "") + "><span><b>" + title + "</b><small>" + sub + "</small></span></label>"; };
+    var h = '<div class="card ovset"><h2>Kva skal appen øve på?</h2><div class="ovmode">' +
+      opt("pensum", "haust", "Haustsemesteret", "Kunnskapshola frå tentamen: dei 16 kapitla i læreverket, med nye variantar av kvar oppgåvetype.") +
+      (p ? opt("pensum", "eksamen", "Eksamen 10. klasse", "Heile pensumet på ungdomssteget etter læreplanen (LK20): " + p.emne.length + " emne og " + (p.skills.length + HAUST.length) + " oppgåvetypar. Prøvemodusen blir som eksamen med del 1 og del 2.") : "") +
+      '</div><h2 style="margin-top:16px">Dagens fem</h2><div class="ovmode">' +
+      opt("dagens", "malretta", "🎯 Målretta", "Mest oppgåver frå emne og oppgåvetypar du har svart feil på, og repetisjon av det som snart gløymest.") +
+      opt("dagens", "fritt", "🎲 Fritt frå heile pensumet", "Tilfeldige oppgåver frå ulike emne i pensumet du har valt.") + "</div></div>";
+    first.insertAdjacentHTML("afterend", h);
+    app.querySelectorAll(".ovset input[type=radio]").forEach(function (i) {
+      i.addEventListener("change", function () {
+        setMode(i.name.replace("ov-", ""), i.value);
+        app.querySelectorAll('.ovset input[name="' + i.name + '"]').forEach(function (x) { x.closest("label").classList.toggle("on", x.checked); });
+      });
+    });
+  }
+  window.__oving = { G: G, gen: gen, make: make, open: open, info: info, mode: mode, setMode: setMode, pool: pool, byEmne: byEmne, chooseFive: chooseFive, streak: streakInfo, record: record };
+  function run() { homeCard(); taskButton(); settingsCard(); }
   new MutationObserver(run).observe(app, { childList: true, subtree: true });
   run();
 })();

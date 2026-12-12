@@ -1,7 +1,7 @@
 // Offline-støtte for «Matematikk som gir meining».
 // Auk VERSION ved kvar endring, slik at telefonane hentar ny versjon.
-const VERSION = "matte-v6";
-const FILES = ["./", "./index.html", "./figurar.js", "./oving.js", "./meir.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
+const VERSION = "matte-v7";
+const FILES = ["./", "./index.html", "./figurar.js", "./pensum.js", "./oving.js", "./meir.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 // Rettingar som blir lagde inn i index.html før sida blir vist.
 // Kvar retting er [frå, til]. Finst ikkje «frå»-teksten, skjer ingenting.
@@ -45,7 +45,9 @@ function tLog(t,c){`],
   // v5: «Dagens fem» og nye variantar av oppgåvene. Sjå oving.js.
   // v6: Konkret tilbakemelding, «Kan du dette alt?», prøvemodus, stjerneoppgåver,
   //     steg for steg og sikkerheitskopi. Sjå meir.js.
-  ['</body>', '<script src="figurar.js"></script><script src="oving.js"></script><script src="meir.js"></script></body>'],
+  // v7: Pensumval (haustsemesteret / eksamen 10. klasse), dynamiske oppgåver frå heile
+  //     ungdomstrinnet, målretta eller fri «Dagens fem», streak og emneøving. Sjå pensum.js.
+  ['</body>', '<script src="figurar.js"></script><script src="pensum.js"></script><script src="oving.js"></script><script src="meir.js"></script></body>'],
 ];
 
 function isHtml(req) {
