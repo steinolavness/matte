@@ -1,6 +1,6 @@
 // Offline-støtte for «Matematikk som gir meining», versjon 8.
 // Auk VERSION ved kvar oppdatering, slik at telefonane hentar ny versjon.
-const VERSION = "matte-v8";
+const VERSION = "matte-v9";
 const FILES = ["./", "./index.html", "./app.js", "./oppgaver.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
