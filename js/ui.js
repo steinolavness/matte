@@ -449,7 +449,7 @@ function innstillingar(rot) {
     } }, "Nullstill alt")));
   // Om versjonen
   rot.append(h("section", { class: "card", "aria-labelledby": "s-om" }, h("h2", { id: "s-om", tekst: "Om versjonen" }),
-    h("p", { tekst: "Versjon " + JURIDISK.versjon + " (mellomversjon under utvikling)." }),
+    h("p", { tekst: "Versjon " + JURIDISK.versjon + "." }),
     h("button", { type: "button", class: "lnk", onclick: () => gaaTil("vilkaar") }, X.VILKAAR_TITTEL)));
 }
 
@@ -779,7 +779,7 @@ function ovmeir(rot) {
       return h("button", { type: "button", class: "crow", onclick: () => gaaTil("kapittel", c.id) }, h("span", { class: "ic", "aria-hidden": "true", tekst: c.i }), h("span", { class: "grow nm", tekst: c.n }), merke(st)); })));
   // Prøver
   const prover = L.erTilgjengeleg("tentamen", tr);
-  rot.append(h("section", { class: "card", "aria-labelledby": "pr-h" }, h("h2", { id: "pr-h", tekst: "Tentamen og eksamen" }),
+  rot.append(h("section", { class: "card", "aria-labelledby": "pr-h" }, h("h2", { id: "pr-h", tekst: prover ? "Tentamen og eksamen" : "Prøver" }),
     prover ? [h("p", { class: "small", tekst: "Øvingsformat i appen, ikkje offisielle prøver." }),
       h("div", { class: "actions" }, h("button", { type: "button", class: "btn sec", onclick: () => startProve("haust") }, "Hausttentamen"), h("button", { type: "button", class: "btn sec", onclick: () => startProve("var") }, "Vårtentamen"), h("button", { type: "button", class: "btn sec", onclick: () => startProve("eksamen") }, "Eksamen")),
       h("button", { type: "button", class: "lnk", onclick: () => gaaTil("motprove") }, "Mot tentamen/eksamen")]
@@ -797,7 +797,7 @@ function kapittelSkjerm(rot) {
   const ix = T.indeks(A.S.log), markert = A.kapittelValt && A.kapittelValt.id === cid ? A.kapittelValt.markert : null;
   rot.append(topp(c.n, { tilbake: true }));
   const st = T.hentStatus("kapittel", c.id, A.S.log).status;
-  const maal = L.KOPLING.filter(m => m.oppgavetypar.some(t => gyldige.has(t.id)));
+  const maal = L.koplingTrinn(tr).filter(m => m.oppgavetypar.some(t => gyldige.has(t.id)));
   rot.append(h("section", { class: "card" }, h("p", null, "Status: ", merke(st)),
     maal.length ? [h("h2", { tekst: "Kompetansemål kapittelet dekkjer" }), h("ul", { class: "tips" }, maal.map(m => h("li", { tekst: m.tema + " (" + m.id + ")" })))] : h("p", { class: "small", tekst: L.STOTTE_KAPITTEL[c.id] || "" }),
     h("p", { class: "small mut", tekst: "Koplinga gjeld " + L.LAEREPLAN_META.kode + " (kontrollert " + T.visDato(L.LAEREPLAN_META.hentaDato) + ") og er appens eigen tolking." })));
@@ -962,7 +962,7 @@ function omappenFull(rot) {
 function regelbokSkjerm(rot) {
   rot.append(topp("Regelboka", { tilbake: true }));
   rot.append(h("p", { class: "small", tekst: "Slik reknar appen ut tala. Verdiane under blir lesne direkte frå innstillingane i appen, og kvart døme er rekna ut av den same koden som appen bruker. Ingen av tala er kalibrerte mot elevdata." }));
-  X.regelbok().forEach(r => rot.append(h("section", { class: "card", "aria-labelledby": "rb-" + r.id }, h("h2", { id: "rb-" + r.id, tekst: r.tittel }), h("p", { tekst: r.kva }), h("p", { class: "small" }, h("b", { tekst: "Formel: " }), r.formel),
+  X.regelbok().filter(r => trinn() === 10 || ["karakter", "prove", "plan"].indexOf(r.id) < 0).forEach(r => rot.append(h("section", { class: "card", "aria-labelledby": "rb-" + r.id }, h("h2", { id: "rb-" + r.id, tekst: r.tittel }), h("p", { tekst: r.kva }), h("p", { class: "small" }, h("b", { tekst: "Formel: " }), r.formel),
     blokkDom({ t: "tabell", hovud: ["Parameter", "Verdi"], rader: r.parameterverdiar.map(([k, v]) => [k, Array.isArray(v) ? v.join(", ") : String(v)]) }),
     h("p", { class: "small", tekst: "Kvifor: " + r.kvifor }), h("p", { class: "small", tekst: "Avgrensing: " + r.avgrensing }), h("p", { class: "small callout", tekst: "Døme: " + r.dome.inn + " → " + r.dome.ut }), h("p", { class: "small mut", tekst: "Kjelde: " + r.kjelde }))));
 }

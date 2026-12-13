@@ -335,7 +335,10 @@ const KJ7 = "https://www.udir.no/lk20/mat01-06/kompetansemaal-og-vurdering/kv102
 export const LAEREPLAN_META = {
   kode: "MAT01-06", gjeldFra: "2026-08-01", fastsett: "2026-06-08", hentaDato: "2026-12-13",
   // 10. trinn: kontrollert mot kjeldesida via søkjeutdrag. 7. trinn: berre dei første seks måla er henta (sida vart ikkje lesen heilt).
-  verifisert: "delvis", verifisert10: true, verifisert7: "delvis",
+  // PROMPT 5 (13.12.2026): sju mål etter 7. trinn er kontrollerte ordrett mot kv1026. Sida vart avkorta ved henting, så det er ikkje stadfesta at lista er komplett.
+  // 7. trinn blir først opna når verifisert7 er sett til true (etter at utviklaren har stadfesta at lista er komplett), sjå trinnOpna().
+  verifisert: "delvis", verifisert10: true, verifisert7: "delvis", hentaDato7: "2026-12-13",
+  merknad7: "Sju mål etter 7. trinn er kontrollerte ordrett mot udir.no. Det er ikkje stadfesta at lista er komplett.",
   kjelde: "https://www.udir.no/lk20/mat01-06",
   trinnstruktur: "Læreplanen har kompetansemål etter 2., 3., 4., 5., 6., 7., 8., 9. og 10. trinn. Appen bruker berre måla etter 7. og 10. trinn."
 };
@@ -355,15 +358,29 @@ export const KOMPETANSEMAAL = [
   ["M07-03", 7, "bruke og utforske negative tal både praktisk og teoretisk"],
   ["M07-04", 7, "bruke reglar for reknerekkefølgje i problemløysing og til å lage og løyse samansette rekneuttrykk"],
   ["M07-05", 7, "bruke ulike strategiar for å løyse likningar og vurdere om løysingar er gyldige"],
-  ["M07-06", 7, "formulere og løyse problem som har med likningar å gjere"]
+  ["M07-06", 7, "formulere og løyse problem som har med likningar å gjere"],
+  ["M07-07", 7, "bruke tal, tekst, teikning og konkret til å løyse ulikskapar og teste og forklare løysingar"]
 ].map(([id, etterTrinn, tekst]) => ({ id, etterTrinn, tekst, kjelde: etterTrinn === 10 ? KJ10 : KJ7 }));
 export function maalFor(trinn) { return KOMPETANSEMAAL.filter(m => m.etterTrinn === trinn); }
 
 // ===== MODUL: js/content/trinn.js =====
 // Kartlegging: alle v6.1-typar er laga for 10. trinn (pensum for ungdomstrinnet). Ingen type er
 // førebels opna for 7. trinn, fordi det krev trinnvariantar med enklare tal (PROMPT 2 delmål D).
+// PROMPT 5: typar som er kjernestoff etter 7. trinn (kopla til M07-01 … M07-07) får fraTrinn 7. Grunngjevinga viser til målet.
+// Typar med trinnvariant (GEN7 i oppgaver-3.js) får enklare tal på 7. trinn. Dei andre bruker same generator med eige frørom per trinn.
+// Ein type blir ikkje 7.-trinnsstoff berre fordi tala kan gjerast mindre: alle typane under er kopla direkte eller delvis til eit mål etter 7. trinn.
+export const TRINN7 = {
+  "1.1": "M07-03", "1.2": "M07-03", "1.3": "M07-03", "1.4": "M07-03", "1.7": "M07-03", "p.tal.neg": "M07-03",
+  "1.5": "M07-04", "1.6": "M07-04", "p.tal.rekkje": "M07-04",
+  "2.2": "M07-02", "2.3": "M07-02", "2.4": "M07-02", "2.5": "M07-02", "2.6": "M07-02", "2.7": "M07-02", "p.tal.hovud": "M07-02", "p.tal.avrund": "M07-02",
+  "3.1": "M07-02", "3.2": "M07-02", "3.6": "M07-02", "4.1": "M07-02", "4.2": "M07-02", "4.3": "M07-02", "p.brok.pm": "M07-02", "p.brok.del": "M07-02", "n.s.brok": "M07-02",
+  "3.4": "M07-01", "3.5": "M07-01", "p.brok.konv": "M07-01", "5.1": "M07-01", "5.2": "M07-01", "5.5": "M07-01",
+  "5.3": "M07-02", "5.4": "M07-02", "p.pros.del": "M07-02", "n.s.prosent": "M07-02",
+  "8.1": "M07-05", "8.2": "M07-05", "8.3": "M07-05", "8.8": "M07-05", "8.6": "M07-07", "8.7": "M07-06", "p.likn.tekst": "M07-06", "n.s.likning": "M07-06"
+};
 export const TRINNKART = Object.keys(__oppgavemeta.META).reduce((o, id) => {
-  o[id] = { fraTrinn: 10, kjerneTrinn: 10, trinnGrunngjeving: "v6.1-type for 10. trinn; ingen trinnvariant for 7. trinn enno", trinnUsikker: false };
+  o[id] = TRINN7[id] ? { fraTrinn: 7, kjerneTrinn: 7, trinnGrunngjeving: "Kjernestoff etter 7. trinn (" + TRINN7[id] + ").", trinnUsikker: false }
+    : { fraTrinn: 10, kjerneTrinn: 10, trinnGrunngjeving: "Stoff for 10. trinn. Ikkje kopla til eit mål etter 7. trinn.", trinnUsikker: false };
   return o;
 }, {});
 export function gyldigTrinn(t) { t = +t; return TRINN.gyldige.indexOf(t) >= 0 ? t : null; }
@@ -371,7 +388,8 @@ export function trinnTekst(trinn) { const t = gyldigTrinn(trinn); return t ? t +
 export function klassingTekst(trinn) { const t = gyldigTrinn(trinn); return t ? t + ".\u2011klassing" : "elev"; }
 export function oppgavetyparFor(trinn) { const t = gyldigTrinn(trinn); if (!t) return []; return Object.keys(TRINNKART).filter(id => TRINNKART[id].fraTrinn <= t); }
 export function synlegeKapittelFor(trinn) { const ids = oppgavetyparFor(trinn), c = {}; ids.forEach(id => { const k = __oppgavemeta.META[id][1]; c[k] = (c[k] || 0) + 1; }); return Object.keys(c).filter(k => c[k] >= TRINN.minTyparPerKapittel); }
-export function trinnOpna(trinn) { const t = gyldigTrinn(trinn); if (!t) return false; if (t === TRINN.standard) return true; // hardt minimum gjeld berre 7. trinn
+export function trinnOpna(trinn) { const t = gyldigTrinn(trinn); if (!t) return false; if (t === TRINN.standard) return true;
+  if (t === 7 && LAEREPLAN_META.verifisert7 !== true) return false; /* PROMPT 5: krev stadfesta, komplett målliste for 7. trinn */ // hardt minimum gjeld berre 7. trinn
   return oppgavetyparFor(t).length >= TRINN.minTypar[t] && synlegeKapittelFor(t).length >= TRINN.fullStotte.minKapittel; }
 const BERRE10 = ["tentamen", "eksamen", "datoar", "plan", "forebuing", "karakterestimat", "nedteljing"];
 export function erTilgjengeleg(funksjon, trinn) { const t = gyldigTrinn(trinn); if (!t) return false; if (BERRE10.indexOf(funksjon) >= 0) return t === 10; return true; }
@@ -399,8 +417,25 @@ export const KOPLING = [
   M("M10-09", "Modellering med reelle datasett", "delvis", "Appen bruker datasett i tabellar og diagram. Data er genererte (ikkje reelle), og presentasjon kan ikkje dokumenterast.",
     [["n.stat.trend", D], ["n.stat.modelldata", D], ["n.s.datasett", D], ["p.stat.frekvens", H], ["n.stat.soyle", H], ["n.stat.sektorfig", H], ["n.d2.snitt", H]]),
   M("M10-10", "Programmering", "delvis", "Appen dokumenterer å lese og forklare tekstbasert kode. Eiga utforsking med programmering kan ikkje dokumenterast.",
-    [["p.prog.var", D], ["p.prog.lokke", D], ["p.prog.while", D], ["p.prog.if", D], ["p.prog.funk", D], ["p.prog.liste", D], ["n.prog.feil", D], ["n.prog.simuler", D], ["n.prog.algoritme", D], ["n.prog.vekst", D], ["n.prog.rekkje", D], ["n.prog.nestla", D], ["n.s.program", D]])
+    [["p.prog.var", D], ["p.prog.lokke", D], ["p.prog.while", D], ["p.prog.if", D], ["p.prog.funk", D], ["p.prog.liste", D], ["n.prog.feil", D], ["n.prog.simuler", D], ["n.prog.algoritme", D], ["n.prog.vekst", D], ["n.prog.rekkje", D], ["n.prog.nestla", D], ["n.s.program", D]]),
+  // PROMPT 5: mål etter 7. trinn
+  M("M07-01", "Brøk, desimaltal og prosent", "delvis", "Appen dokumenterer å omsetje mellom brøk, desimaltal og prosent. Representasjon med teikning og konkret kan ikkje dokumenterast.",
+    [["3.4", D], ["3.5", D], ["p.brok.konv", D], ["5.1", D], ["5.2", D], ["5.5", D]]),
+  M("M07-02", "Rekning med brøk, desimaltal og prosent", "delvis", "Appen dokumenterer rekning med brøk, desimaltal og prosent. Forklaring av strategiar kan ikkje dokumenterast.",
+    [["2.2", D], ["2.3", D], ["2.4", D], ["2.5", D], ["2.7", D], ["p.tal.hovud", D], ["4.1", D], ["4.2", D], ["4.3", D], ["p.brok.pm", D], ["3.6", D], ["p.brok.del", D], ["5.3", D], ["5.4", D], ["p.pros.del", D], ["n.s.brok", D], ["n.s.prosent", D], ["2.6", H], ["p.tal.avrund", H], ["3.1", H], ["3.2", H]]),
+  M("M07-03", "Negative tal", "delvis", "Appen dokumenterer rekning og samanlikning med negative tal i praktiske og reine oppgåver. Eiga utforsking kan ikkje dokumenterast.",
+    [["1.1", D], ["1.2", D], ["1.3", D], ["1.4", D], ["1.7", D], ["p.tal.neg", D]]),
+  M("M07-04", "Reknerekkjefølgje", "delvis", "Appen dokumenterer å løyse samansette rekneuttrykk. Å lage eigne uttrykk blir berre delvis øvd.",
+    [["1.5", D], ["1.6", D], ["p.tal.rekkje", D], ["2.7", H]]),
+  M("M07-05", "Strategiar for likningar", "ja", "Appen dokumenterer å løyse likningar og å kontrollere om ei løysing er gyldig.",
+    [["8.1", D], ["8.2", D], ["8.3", D], ["8.8", D]]),
+  M("M07-06", "Problem med likningar", "delvis", "Appen dokumenterer å løyse problem frå tekst med likningar. Å formulere eigne problem kan ikkje dokumenterast.",
+    [["8.7", D], ["p.likn.tekst", D], ["n.s.likning", D]]),
+  M("M07-07", "Ulikskapar", "delvis", "Appen dokumenterer å løyse enkle ulikskapar. Bruk av teikning og konkret og munnleg forklaring kan ikkje dokumenterast.",
+    [["8.6", D]])
 ];
+/** Koplingane for måla etter eit bestemt trinn. */
+export function koplingTrinn(trinn) { return KOPLING.filter(m => { const mm = KOMPETANSEMAAL.find(x => x.id === m.id); return mm && mm.etterTrinn === trinn; }); }
 /** Kapittel utan mål etter 10. trinn: dei øver støtteferdigheiter. Grunngjeving per kapittel. */
 export const STOTTE_KAPITTEL = {
   h1: "Talforståing og rekning er støtteferdigheiter for alle mål etter 10. trinn (rekning er ei grunnleggjande ferdigheit).",
@@ -421,9 +456,10 @@ export const STOTTE_KAPITTEL = {
   v8: "Programmering er kopla til M10-10."
 };
 /** Alle typar med direkte/delvis kopling til eitt eller fleire mål. */
-export function koplingFor(typeId) { const ut = []; KOPLING.forEach(m => m.oppgavetypar.forEach(t => { if (t.id === typeId) ut.push({ maal: m.id, vekt: t.vekt }); })); return ut; }
+/** PROMPT 5: utan trinn gjeld måla etter 10. trinn (som før). */
+export function koplingFor(typeId, trinn) { const ut = []; koplingTrinn(trinn || 10).forEach(m => m.oppgavetypar.forEach(t => { if (t.id === typeId) ut.push({ maal: m.id, vekt: t.vekt }); })); return ut; }
 /** Støtteliste blir bygd frå kapittel: typar utan målkopling arvar grunngjevinga til kapittelet sitt. */
-export function stotteFor(typeId) { const k = kapittelAv(typeId); return koplingFor(typeId).length ? null : (STOTTE_KAPITTEL[k] || null); }
+export function stotteFor(typeId, trinn) { const k = kapittelAv(typeId); return koplingFor(typeId, trinn).length ? null : (STOTTE_KAPITTEL[k] || null); }
 /** Validering (C3). Returnerer liste med feil (tom = gyldig). */
 export function validerKopling(typar) {
   const feil = [], ids = new Set(typar || Object.keys(__oppgavemeta.META));
@@ -441,4 +477,12 @@ export function validerKopling(typar) {
   return feil;
 }
 /** Kapittel og typar for eit trinn, bygde frå koplinga og trinnkartet. Ugyldige val blir skjulte (ingen krasj). */
-export function kapittelFor(trinn) { const vis = synlegeKapittelFor(trinn); return __kapittel.KAPITTEL.filter(c => vis.indexOf(c.id) >= 0).map(c => ({ id: c.id, n: c.n, i: c.i, typar: c.g.filter(id => oppgavetyparFor(trinn).indexOf(id) >= 0) })); }
+/** PROMPT 5: kapittelnamn som passar 7. trinn (stoffet om vekstfaktor og likningssett høyrer til 10. trinn). */
+export const KAPITTELNAMN7 = { h3: "Prosent", h6: "Likningar og ulikskapar" };
+/** Omgrep og metodar per kapittel for 7. trinn (brukt i «Om appen»). Skrivne for appen. */
+export const KAPITTELTIPS7 = {
+  h1: ["Minus kan bety både eit negativt tal og «trekk frå». To minus etter kvarandre blir pluss: 6 − (−3) = 9.", "Rekkjefølgje: parentes først, så gonging og deling, og til slutt pluss og minus.", "Gjer alltid eit overslag. Då oppdagar du fort om kommaet står feil."],
+  h3: ["Prosent betyr hundredelar: 15 % = 0,15 = 15/100.", "10 % av eit tal finn du ved å dele på 10. 25 % er ein firedel, og 50 % er halvparten.", "Kor mange prosent er a av b? Rekn a : b og gong med 100."],
+  h6: ["Gjer det same på begge sider av likskapsteiknet til x står åleine.", "Kontroller løysinga: set ho inn i likninga og sjå om sidene blir like.", "Ein ulikskap som x + 3 < 10 har mange løysingar: alle tal som er mindre enn 7."]
+};
+export function kapittelFor(trinn) { const vis = synlegeKapittelFor(trinn); return __kapittel.KAPITTEL.filter(c => vis.indexOf(c.id) >= 0).map(c => ({ id: c.id, n: (trinn === 7 && KAPITTELNAMN7[c.id]) || c.n, i: c.i, typar: c.g.filter(id => oppgavetyparFor(trinn).indexOf(id) >= 0) })); }

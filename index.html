@@ -198,6 +198,9 @@ details.rv summary{align-items:center}details.rv summary .merke,.srow .merke{fle
 .toc ol{padding-left:22px;margin:4px 0}.toc li{margin:4px 0}.toc a{color:var(--pri2);font-weight:600;display:inline-block;min-height:44px;padding:10px 0}
 .nedteljing{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .rapp-tab table{min-width:100%}.rapp-tittel{font-size:1.3rem}
+.tabwrap{max-width:100%}.rapp-tab th,.rapp-tab td{overflow-wrap:anywhere;word-break:break-word}/* PROMPT 5: lange parameternamn ved 200 % tekst */
+details.rv summary{flex-wrap:wrap}details.rv summary span,.toc a{overflow-wrap:anywhere;min-width:0}.merke{white-space:normal;max-width:100%}
+.seg{flex-wrap:wrap}.seg button{min-width:0}.btn,.lnk{max-width:100%;overflow-wrap:anywhere;white-space:normal}.lnk{text-align:left}select.inp{max-width:100%;min-width:0}
 @media print{
   @page{size:A4;margin:16mm 14mm 18mm;@bottom-center{content:"Matematikk som gir meining – side " counter(page);font-size:9pt;color:#444}}
   html{font-size:11pt}
@@ -217,7 +220,6 @@ details.rv summary{align-items:center}details.rv summary .merke,.srow .merke{fle
 <nav class="nav" id="nav" aria-label="Hovudmeny"></nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="sr-live" class="sr-only" aria-live="polite"></div>
-<!-- v7 under utvikling: ikkje publiser denne mellomversjonen -->
 <script type="module" src="js/main.js"></script>
 <noscript><p style="padding:20px">Appen krev JavaScript. Bruk Chrome eller Samsung Internet.</p></noscript>
 </body>
