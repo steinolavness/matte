@@ -1,40 +1,12 @@
-<!DOCTYPE html>
-<html lang="nn">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Testar – Matematikk som gir meining</title>
-<style>
-body{font-family:system-ui,sans-serif;margin:0;padding:16px;background:#f4f6f8;color:#17323f;max-width:900px;margin:auto}
-h1{font-size:1.3rem}.sum{padding:14px;border-radius:12px;font-weight:700;margin:12px 0}.ok{background:#e6f4ec;color:#21744a}.bad{background:#fbeaea;color:#ad342c}
-details{background:#fff;border-radius:10px;margin:6px 0;padding:8px 12px}summary{cursor:pointer;font-weight:600}
-li.f{color:#ad342c}li.o{color:#21744a}code{font-size:.85em}button{font:inherit;padding:10px 16px;border-radius:999px;border:0;background:#0f7c84;color:#fff;font-weight:700;min-height:44px;margin:4px}
-</style>
-</head>
-<body>
-<h1>Testar for «Matematikk som gir meining»</h1>
-<p>Køyrer einingstestar (tolkar, retting med kantilfelle, diagnose, analyse, lagring og migrering, utval), generatortestar og kontroll av nynorsk, kontrast og universell utforming. Ingen data blir endra i appen.</p>
-<p><button type="button" id="k300">Køyr (300 per oppgåvetype)</button><button type="button" id="k1000">Full test (1000 per oppgåvetype)</button></p>
-<div id="ut" aria-live="polite"></div>
+<!-- SPDX-License-Identifier: MIT -->
+<!doctype html>
+<html lang="nn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><title>Testar – Matematikk som gir meining</title>
+<style>body{font-family:system-ui,sans-serif;margin:16px;color:#17323f}pre{white-space:pre-wrap;background:#f4f6f8;padding:12px;border-radius:8px}</style></head>
+<body><h1>Einingstestar</h1><p id="status" aria-live="polite">Køyrer …</p><pre id="ut"></pre>
 <script type="module">
-import { kjorAlle, KJELDER } from "./tests/alle.js";
-const ut = document.getElementById("ut");
-async function kjor(n) {
-  ut.innerHTML = "<p>Køyrer … dette kan ta litt tid.</p>";
-  await new Promise(r => setTimeout(r, 30));
-  const filer = {}; await Promise.all(KJELDER.map(async f => { filer[f] = await (await fetch(f, { cache: "no-store" })).text(); }));
-  const t0 = performance.now(), r = kjorAlle(filer, n), ms = Math.round(performance.now() - t0);
-  const s = r.samandrag, grupper = {};
-  r.resultat.forEach(x => { (grupper[x.gruppe] = grupper[x.gruppe] || []).push(x); });
-  let h = '<div class="sum ' + (s.feil ? "bad" : "ok") + '" id="samandrag" data-tal="' + s.tal + '" data-feil="' + s.feil + '">' + (s.feil ? "❌ " + s.feil + " av " + s.tal + " testar feila" : "✅ Alle " + s.tal + " testane gjekk gjennom") + " (" + (ms / 1000).toFixed(1) + " s)</div>";
-  r.merknader.forEach(m => { h += "<p><b>Merknad:</b> " + m + "</p>"; });
-  Object.keys(grupper).forEach(g => { const L = grupper[g], f = L.filter(x => !x.ok).length;
-    h += "<details" + (f ? " open" : "") + "><summary>" + (f ? "❌ " : "✅ ") + g + " – " + (L.length - f) + "/" + L.length + "</summary><ul>" + L.map(x => '<li class="' + (x.ok ? "o" : "f") + '">' + (x.ok ? "✓ " : "✗ ") + x.namn.replace(/</g, "&lt;") + (x.ok ? "" : " – <code>" + String(x.feil).replace(/</g, "&lt;") + "</code>") + "</li>").join("") + "</ul></details>"; });
-  ut.innerHTML = h; window.TESTRESULTAT = r;
-}
-document.getElementById("k300").addEventListener("click", () => kjor(300));
-document.getElementById("k1000").addEventListener("click", () => kjor(1000));
-const q = new URLSearchParams(location.search).get("n"); if (q) kjor(+q);
-</script>
-</body>
-</html>
+import { kjor } from "./tests/tests.js";
+const r = await kjor();
+document.getElementById("status").textContent = r.feila ? "Feila: " + r.feila + " av " + (r.bestatt + r.feila) : "Alle " + r.bestatt + " testar bestått";
+document.getElementById("ut").textContent = JSON.stringify({ grupper: r.grupper, ikkjeKoyrd: r.ikkjeKoyrd, detaljar: r.detaljar }, null, 2);
+window.TESTRESULTAT = r;
+</script></body></html>

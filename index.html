@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 <!DOCTYPE html>
 <html lang="nn">
 <head>
@@ -5,12 +6,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#16384a">
 <title>Matematikk som gir meining</title>
-<meta name="description" content="Øv på matematikk for 10. klasse: haust, vår og eksamen.">
+<meta name="description" content="Matematikktrening for 7. og 10. trinn.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="modulepreload" href="js/main.js">
 <meta name="mobile-web-app-capable" content="yes">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
 <style>
 :root{--bg:#f4f6f8;--card:#fff;--ink:#17323f;--mut:#51687a;--line:#cfdbe2;--pri:#0f7c84;--pri2:#0b5f66;--pril:#e3f3f4;--acc:#b0441f;--accl:#fdeee8;
 --ok:#21744a;--okl:#e6f4ec;--warn:#875800;--warnl:#fff5dc;--bad:#ad342c;--badl:#fbeaea;--focus:#1a5fd0;--grid:#e6eef2;--shadow:0 1px 2px rgba(15,40,55,.06),0 4px 14px rgba(15,40,55,.06);--fs:1}
@@ -86,7 +88,6 @@ input[type=range]{width:100%;accent-color:var(--pri);height:32px}
 #ov .hd{display:flex;align-items:center;gap:10px;min-height:56px}#ov .hd h1{flex:1;font-size:1.1rem;margin:0;line-height:1.25}
 .livewin{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:10px 14px;box-shadow:var(--shadow);flex-wrap:wrap}
 .bar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:10px 0 0}.bar i{display:block;height:100%;background:var(--pri)}
-.badge{display:inline-block;border-radius:999px;padding:3px 10px;font-size:.75rem;font-weight:800;background:var(--pril);color:var(--pri2)}
 .tq{font-size:1.08rem;font-weight:600;margin:8px 0 4px}
 .figwrap,.tabwrap{display:flex;justify-content:center;margin:10px 0;overflow-x:auto}.oppg-fig{width:100%;max-width:360px;height:auto}.tabwrap table{width:auto;min-width:60%}
 .mathbox{background:var(--pril);border-radius:16px;padding:16px;margin:10px 0;overflow-x:auto;font-size:1.45rem;text-align:center;font-family:"Times New Roman",Georgia,serif}
@@ -137,6 +138,77 @@ figure.fig{margin:10px 0 0;flex-direction:column;align-items:center}figure.fig f
 .crow,.item,.srow{min-height:48px}
 .lrow label{width:110px;font-weight:700}
 .btn.ghost{color:var(--pri2)}
+/* v7: nye komponentar (velkomst, brytarar, dialog) */
+#root.vern{pointer-events:none}
+#root,.dlg,.toast{overflow-wrap:break-word}
+body.utan-nav #root{padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+.nav[hidden]{display:none}
+.nav button span{text-align:center;line-height:1.15;padding:0 2px;font-size:min(1em,3.4vw);overflow-wrap:normal;word-break:normal;hyphens:manual}
+.velkomst h1{font-size:1.5rem;line-height:1.25;margin:16px 0 10px}
+.steg{margin:12px 0 0;color:var(--mut);font-weight:700}
+.felt{margin:12px 0}.felt label{display:block;font-weight:700;margin-bottom:4px}.felt small{display:block;margin-top:4px}
+.inp.sel{font-size:1rem;min-height:48px;padding:8px 12px;width:auto;flex:1}
+.datorad{border-top:1px solid var(--line);padding:8px 0}
+.actions.col{flex-direction:column}
+.valg{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:16px;min-height:64px;padding:12px 14px;font-size:1.05rem}
+.valg.sm{min-height:48px}.valg small{color:var(--mut);font-size:.82rem}.valg.sel{border-color:var(--pri);background:var(--pril)}
+.swrow{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.swrow:last-child{border-bottom:0}
+.swrow label{font-weight:600}.swrow small{display:block;font-weight:400}
+.sw{flex:none;width:56px;height:44px;border:0;background:none;padding:0;position:relative}
+.sw::before{content:"";position:absolute;left:4px;right:4px;top:10px;height:24px;border-radius:999px;background:var(--line);box-shadow:inset 0 0 0 2px var(--mut)}
+.sw-k{position:absolute;left:8px;top:14px;width:16px;height:16px;border-radius:50%;background:var(--mut);transition:left .15s}
+.sw[aria-checked=true]::before{background:var(--pri);box-shadow:none}.sw[aria-checked=true] .sw-k{left:32px;background:#fff}
+.dlg{border:0;border-radius:20px;padding:20px;max-width:min(420px,92vw);background:var(--card);color:var(--ink)}.dlg::backdrop{background:rgba(10,20,25,.5)}
+.dlg h2{margin:0 0 8px;font-size:1.15rem}
+textarea.inp{font-size:.9rem;min-height:80px}
+@media (forced-colors:active){.sw::before{border:2px solid CanvasText}.sw[aria-checked=true] .sw-k{background:Highlight}.valg.sel{border-color:Highlight}}
+[hidden]{display:none!important}
+/* v7 PROMPT 3: sveipemotor, Øv meir, prøver, utskrift */
+.merke{display:inline-block;font-size:.76rem;font-weight:800;padding:2px 10px;border-radius:999px;white-space:nowrap}
+.merke.s0{background:var(--line);color:var(--ink)}.merke.s1{background:var(--warnl);color:var(--warn)}.merke.s2{background:var(--accl);color:var(--acc)}.merke.s3{background:var(--pril);color:var(--pri2)}.merke.s4{background:var(--okl);color:var(--ok)}
+.trinnmerke{margin:0 0 4px}
+.kortflate{min-height:40vh}
+.oppgkort{overflow-wrap:break-word}
+.opts.mc{display:grid;gap:10px;margin:12px 0}
+.alt{border:2px solid var(--line);background:var(--card);border-radius:16px;min-height:52px;padding:10px 14px;font-size:1.1rem;text-align:left;color:var(--ink)}
+.alt.valt{border-color:var(--pri);background:var(--pril)}.alt.rett{border-color:var(--ok);background:var(--okl)}.alt.feil{border-color:var(--bad);background:var(--badl)}.alt:disabled{opacity:1;cursor:default}
+.verktoy{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}.verktoy .eigen{margin-left:auto;font-weight:600;color:var(--mut)}
+.panel{margin-top:10px}.kladd .pad canvas{height:260px}
+.melding{display:flex;gap:10px;align-items:center;background:var(--okl);color:var(--ink);border-radius:16px;padding:10px 14px;margin:8px 0}
+.melding .lukk{width:44px;height:44px;flex:none}
+.tipsboks{background:var(--warnl);color:var(--ink);border-radius:16px;padding:10px 14px;margin:8px 0}
+.sveipnav .btn{flex:1}
+.delrad{border-top:1px solid var(--line);padding-top:8px}
+.anb{border-top:1px solid var(--line);padding:8px 0}.anb:first-of-type{border-top:0}
+.srow.markert{background:var(--pril);border-radius:12px;padding-left:8px}
+.mfrad{border-top:1px solid var(--line);padding:8px 0}
+.tdots button.cur{box-shadow:inset 0 0 0 3px var(--pri)}
+.ark{background:var(--card);border-radius:16px;padding:16px;margin:12px 0}.arkliste>li{margin:10px 0}.arkfasit{margin-top:20px;border-top:2px dashed var(--line)}
+.fasit .steg li{margin:2px 0}
+@media (prefers-reduced-motion:reduce){.melding,.tipsboks{transition:none}}
+@media print{
+  body{background:#fff;color:#000}.nav,.top button,.noprint,#toast,#sr-live,.melding,.tipsboks{display:none!important}
+  #root{max-width:none;padding:0}.card,.ark{box-shadow:none;border:0;padding:0;margin:0 0 8px}
+  .arkfasit{break-before:page;border-top:0}.mathbox{background:none;border:1px solid #999}.oppg-fig{max-width:300px}
+  .arkliste>li{break-inside:avoid}
+}
+/* v7 PROMPT 4: Min kunnskap, Om appen, rapport */
+.top h1{min-width:0;overflow-wrap:anywhere}
+details.rv summary{align-items:center}details.rv summary .merke,.srow .merke{flex:none;align-self:center}
+.toc ol{padding-left:22px;margin:4px 0}.toc li{margin:4px 0}.toc a{color:var(--pri2);font-weight:600;display:inline-block;min-height:44px;padding:10px 0}
+.nedteljing{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.rapp-tab table{min-width:100%}.rapp-tittel{font-size:1.3rem}
+@media print{
+  @page{size:A4;margin:16mm 14mm 18mm;@bottom-center{content:"Matematikk som gir meining – side " counter(page);font-size:9pt;color:#444}}
+  html{font-size:11pt}
+  .rapport .card,.rapport section{box-shadow:none;border:0;padding:0;margin:0 0 10pt;background:#fff;color:#000}
+  .rapport h2{break-after:avoid;color:#000}.rapport tr{break-inside:avoid}.rapport p{orphans:3;widows:3}
+  .rapp-forside{break-after:page;padding-top:30mm!important}.rapp-tittel{font-size:20pt}.vedlegg{break-before:page}
+  details>summary{list-style:none}details summary::-webkit-details-marker{display:none}.toc a{min-height:0;padding:0;color:#000}
+  .top{display:none!important}.toc ol{padding-left:2.4em}.ark h2{margin-top:0}
+  .merke{border:1px solid #000;background:#fff!important;color:#000!important}
+  .tabwrap{overflow:visible}table.t th,table.t td{border-bottom:1px solid #999;color:#000}
+}
 </style>
 </head>
 <body>
@@ -145,11 +217,8 @@ figure.fig{margin:10px 0 0;flex-direction:column;align-items:center}figure.fig f
 <nav class="nav" id="nav" aria-label="Hovudmeny"></nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="sr-live" class="sr-only" aria-live="polite"></div>
+<!-- v7 under utvikling: ikkje publiser denne mellomversjonen -->
 <script type="module" src="js/main.js"></script>
-<script nomodule>document.getElementById("root").innerHTML = "<p style='padding:20px'>Nettlesaren din er for gammal for denne appen. Oppdater nettlesaren eller bruk Chrome eller Samsung Internet.</p>";</script>
-<script>
-if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) { navigator.serviceWorker.register("sw.js").catch(function () {}); }
-if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(function () {}); }
-</script>
+<noscript><p style="padding:20px">Appen krev JavaScript. Bruk Chrome eller Samsung Internet.</p></noscript>
 </body>
 </html>

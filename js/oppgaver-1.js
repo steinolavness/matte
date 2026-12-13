@@ -1,11 +1,16 @@
+// SPDX-License-Identifier: MIT
+import * as __hjelp from "./kjerne.js";
+// Innhald: haust
+// ===== MODUL: js/tasks/haust.js =====
+const __haust = (() => {
 /* Oppgåvetypar frå haustkapitla (ID-ane «1.1» … «16.5» er dei same som før, slik at
  * lagra framgang framleis høyrer til rett oppgåvetype). Versjon 6: større variasjon. */
-import {
+const {
   R, pick, shuffle, tilf, gcd, lcm, rnd, n, ty, nk, nr, r1, r2, V, X, Y, fr, sup, sq, red, frv, fty, num, approx, frac, mk, choice,
   term, lin, tyLin, poly, tyPoly, dec, sg, par, nz, tbl, xs, NAMN, kr
-} from "./hjelp.js";
+} = __hjelp;
 
-export const G = {};
+const G = {};
 
 /* ---------------------------------------------------------------- 1 Negative tal og rekkjefølgje */
 G["1.1"] = () => { const a = R(3, 30), b = R(2, 40); return mk("Rekn ut.", "−" + a + " + " + b, n(b - a), num(b - a), ty(b - a), "Start på −" + a + " på tallinja og gå " + b + " steg mot høgre.", { w: [[-(a + b), "Du har lagt saman tala og behalde minus. Start på −" + a + " og gå " + b + " steg mot høgre."]] }); };
@@ -291,3 +296,7 @@ G["16.1"] = () => { const B = butikkar(), k = R(2, 12), b = pick(B.tilbod), p = 
 G["16.5"] = () => { let B, k, ps, mn; do { B = butikkar(); k = R(2, 12); ps = B.tilbod.map(b => b.f(k)); mn = Math.min(...ps); } while (ps.filter(x => Math.abs(x - mn) < 1e-9).length > 1);
   const ch = choice(["A", "B", "C", "D"], ps.indexOf(mn));
   return mk("Kva butikk er billegast når du skal kjøpe " + k + " flasker?", "", ch.a, ch.c, ch.ty, B.tilbod.map((b, i) => b.nm + ": " + kr(ps[i]) + " kr").join(", ") + ".", { tabell: B.html, h: "Rekn prisen i alle fire butikkane for akkurat dette talet." }); };
+
+return {G};
+})();
+export const G = __haust.G;

@@ -1,11 +1,16 @@
+// SPDX-License-Identifier: MIT
+import * as __hjelp from "./kjerne.js";
+// Innhald: pensum
+// ===== MODUL: js/tasks/pensum.js =====
+const __pensum = (() => {
 /* Oppgåvetypar for heile ungdomstrinnet (ID «p.…»). Porta frå pensum.js (versjon 7–8)
  * med seedbar tilfeldigheit og fleire variantar. */
-import {
+const {
   R, pick, shuffle, tilf, gcd, lcm, rnd, n, ty, nk, nr, r1, r2, V, X, Y, fr, sup, sq, red, frv, fty, num, approx, frac, mk, choice,
   term, poly, tyPoly, sg, par, nz, tbl, isPrime, grad, xs, data, NAMN, kr
-} from "./hjelp.js";
+} = __hjelp;
 
-export const SK = [];
+const SK = [];
 function S(id, emne, namn, gen, opt) { opt = opt || {}; SK.push({ id: "p." + id, emne: emne, namn: namn, gen: gen, kalk: !!opt.kalk }); }
 
 /* ================================================================ TAL OG REKNING */
@@ -585,3 +590,7 @@ S("prog.liste", "prog", "Lister og statistikk i Python", function () {
   var idx = R(0, k - 1); return mk("Kva skriv programmet ut?", "", String(d[idx]), num(d[idx]), String(d[idx]), "Python tel frå 0. tal[" + idx + "] er element nummer " + (idx + 1) + ": " + d[idx] + ".", { code: "tal = [" + d.join(", ") + "]\nprint(tal[" + idx + "])" });
 });
 
+
+return {SK};
+})();
+export const SK = __pensum.SK;
