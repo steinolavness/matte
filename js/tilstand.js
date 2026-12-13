@@ -642,7 +642,7 @@ export function milepaelKandidatar(logg, reg, trinn) {
     const prova = c.typar.filter(id => ix[id] && ix[id].length).length;
     if (!reg.utforska[c.id] && c.typar.length && prova * 2 >= c.typar.length) ut.push({ id: "u:" + c.id, art: "utforska", rang: 1, tekst: "Du har prøvd " + prova + " av " + c.typar.length + " oppgåvetypar i " + c.n + "." });
   });
-  if (trinn === 10) __lp.KOPLING.filter(m => m.vurderbar !== "nei").forEach(m => {
+  __lp.koplingTrinn(trinn).filter(m => m.vurderbar !== "nei").forEach(m => {
     const st = hentStatus("maal", m.id, L0), r = RANG[st.status] || 0;
     if (r >= 2 && r > (reg.status[m.id] || 0)) { const vekt = {}; m.oppgavetypar.forEach(t => { vekt[t.id] = 1; }); if (!framgang(r, L0.filter(e => vekt[e.g]))) return; ut.push({ id: m.id, art: "maal", rang: r, tekst: "Kompetansemålet «" + m.tema + "» er no " + st.status + ": " + rettTekst(L0.filter(e => vekt[e.g])) + "." }); }
   });
@@ -696,10 +696,10 @@ export function anbefalingar(logg, eigen, trinn, iDag, maks) {
     else if (L.length && repeterSnart(L, iDag, ADAPTIV.repetisjonsintervallDagar) && (st.status === STATUS.GOD_VEG || st.status === STATUS.GODT)) { kat = "repetisjon"; obs = "Det er ei stund sidan du øvde på dette."; kvifor = "Repetisjon med mellomrom hjelper deg å hugse."; }
     else if (!L.length) { kat = "uprovd"; obs = "Du har ikkje prøvd dette enno."; kvifor = "Prøv nokre oppgåver for å sjå kor du står."; }
     if (!kat) return;
-    const kop = __lp.koplingFor(t.id), maal = kop.length ? __lp.KOMPETANSEMAAL.find(m => m.id === kop[0].maal) : null;
+    const kop = __lp.koplingFor(t.id, trinn), maal = kop.length ? __lp.KOMPETANSEMAAL.find(m => m.id === kop[0].maal) : null;
     ut.push({ typeId: t.id, kapittel: t.kapittel, kategori: kat, merke: PRIO_TEKST[kat], tittel: __lp.namnAv(t.id), kvifor, observert: obs,
       maal: "Mål: kunne " + __lp.namnAv(t.id).toLowerCase() + " sikkert og forklare framgangsmåten.",
-      laereplan: maal ? "Kompetansemål: " + maal.tekst + " (" + maal.id + ")" : (__lp.stotteFor(t.id) || ""), vekt: P[kat] * (kat === "gjentekneFeil" ? 1 + gf / 6 : 1) * (kat === "uprovd" ? (t.niva === 1 ? 1 : 0.8) : 1) });
+      laereplan: maal ? "Kompetansemål: " + maal.tekst + " (" + maal.id + ")" : (__lp.stotteFor(t.id, trinn) || ""), vekt: P[kat] * (kat === "gjentekneFeil" ? 1 + gf / 6 : 1) * (kat === "uprovd" ? (t.niva === 1 ? 1 : 0.8) : 1) });
   });
   // Variasjon: maks to anbefalingar per kapittel. Uprøvde berre når det finst lite anna.
   ut.sort((a, b) => b.vekt - a.vekt || (a.typeId < b.typeId ? -1 : 1));

@@ -1,8 +1,8 @@
 # Matematikk som gir meining
 
-Matematikktrening for 10. trinn (7. trinn er ikkje opna i v7.0), ein statisk PWA som fungerer utan nett etter første besøk. All framgang blir berre lagra på eininga.
+Matematikktrening for 7. og 10. trinn, ein statisk PWA som fungerer utan nett etter første besøk. All framgang blir berre lagra på eininga.
 
-**Status:** v7.0 er ferdig utvikla (PROMPT 1–4) og ventar på manuell test på Samsung Galaxy og godkjenning frå utviklaren. Ikkje publiser før det er gjort.
+**Status:** v7.1 er ferdig utvikla. 7. trinn er bygd og testa, men blir først opna i appen når utviklaren har stadfesta at lista over kompetansemål etter 7. trinn er komplett (sjå dokumentasjon/TILLEGG_7TRINN_v7.1.md). Køyr Samsung-testplanen før publisering.
 
 ## Læreplan
 

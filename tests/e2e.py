@@ -11,6 +11,7 @@ TESTIKON = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUl
 RES = {"bestatt": 0, "feila": 0, "detaljar": [], "ikkjeKoyrd": [], "matrise": []}
 
 def sjekk(v, m):
+    if os.environ.get("E2E_SPOR"): print("SJEKK", "OK" if v else "FEIL", m[:90], flush=True)
     if v: RES["bestatt"] += 1
     else:
         RES["feila"] += 1; RES["detaljar"].append(m); print("FEIL:", m)
@@ -240,7 +241,7 @@ def oppgradering():
         b = start_ch(p); ctx = b.new_context(viewport={"width": 360, "height": 800}); ov = Overvak(ctx, base); pg = ctx.new_page()
         pg.goto(base + "/tests.html")  # same opphav, set opp v6.1-tilstand før appen startar
         pg.evaluate("""async (d) => { localStorage.clear(); localStorage.setItem('matte.v8', JSON.stringify(d)); localStorage.setItem('matte.v8.sett', JSON.stringify(['abc12','zz9']));
-          await (await caches.open('matte-v11')).put('/gamal', new Response('x')); await (await caches.open('matte-v12')).put('/gamal', new Response('x')); await (await caches.open('anna-app')).put('/x', new Response('y')); }""", FIX_S9)
+          await (await caches.open('matte-v11')).put('/gamal', new Response('x')); await (await caches.open('matte-v12')).put('/gamal', new Response('x')); await (await caches.open('matte-v13')).put('/gamal', new Response('x')); await (await caches.open('anna-app')).put('/x', new Response('y')); }""", FIX_S9)
         pg.goto(base + "/"); pg.wait_for_selector("text=Om appen")
         sjekk(pg.locator("text=Kom i gang").count() == 0, "oppgradert: ingen velkomstflyt"); sjekk(pg.locator("text=Fullfør profilen din").count() == 1, "oppgradert: profilkort på Heim")
         st = lagring(pg); S = json.loads(st["matte.v8"]); pr = json.loads(st["matte.v8.profil"])
@@ -249,7 +250,7 @@ def oppgradering():
         sjekk(json.loads(st["matte.v8.milepael"])["meldingarVist"] == 0, "oppgradert: ingen milepælsmeldingar ved første oppstart")
         sjekk(json.loads(st["matte.v8.sett"])["h"]["v61"] == ["abc12", "zz9"], "oppgradert: gamal matte.v8.sett migrert")
         vent(pg, "navigator.serviceWorker.controller !== null"); pg.wait_for_timeout(300)
-        keys = pg.evaluate("caches.keys()"); sjekk("matte-v13" in keys and "matte-v12" not in keys and "matte-v11" not in keys and "anna-app" in keys, "ny SW tek over, slettar berre eigne gamle cachar: " + str(keys))
+        keys = pg.evaluate("caches.keys()"); sjekk("matte-v14" in keys and "matte-v13" not in keys and "matte-v12" not in keys and "matte-v11" not in keys and "anna-app" in keys, "ny SW tek over, slettar berre eigne gamle cachar: " + str(keys))
         pg.click("text=Lukk"); sjekk(pg.locator("text=Fullfør profilen din").count() == 0 and json.loads(lagring(pg)["matte.v8.profil"])["kortLukka"] == 1, "kort lukka éin gong")
         pg.reload(); pg.wait_for_selector("text=Om appen"); pg.click("text=Lukk"); pg.reload(); pg.wait_for_selector("text=Om appen")
         sjekk(pg.locator("text=Fullfør profilen din").count() == 0, "profilkortet kjem ikkje att etter to lukkingar")
@@ -267,10 +268,13 @@ def ape(sek=None, fro=int(os.environ.get("APE_FRO", "7"))):
         # Hovudlaus Chromium blokkerer på utskriftsdialogen. Utskrift er testa for seg (emulateMedia og page.pdf), så her blir print() talt i staden.
         ctx.add_init_script("window.print = () => { window.__utskrifter = (window.__utskrifter || 0) + 1; }")
         pg.on("dialog", lambda d: d.dismiss()); pg.goto(base + "/"); pg.wait_for_selector("h1")
+        if os.environ.get("APE_TRINN") == "7":
+            pg.evaluate("localStorage.setItem('matte.v8.profil', JSON.stringify({ namn: '', trinn: 7, tentamen: [], eksamen: null, velkomstFerdig: true }))"); pg.reload(); pg.wait_for_selector("h1")
         slutt, n, blank, over = time.time() + sek, 0, 0, 0
         STR = ["Ida", "<script>x</script>", "31.02.2027", "2027-06-02", "Æøå Ñandú", "", "x" * 60, "\u202eabc"]
         while time.time() < slutt:
             n += 1; v = rnd.random()
+            if os.environ.get("APE_SPOR"): print("APE", n, round(v, 3), flush=True)
             try:
                 if v < 0.6:
                     el = pg.locator("main button:visible, nav button:visible, dialog button:visible, main input:visible, main select:visible")
@@ -294,7 +298,7 @@ def ape(sek=None, fro=int(os.environ.get("APE_FRO", "7"))):
                     over += 1
                     if over == 1: print("OVERFLOW:", pg.evaluate("() => [history.state && history.state.s, [...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > innerWidth + 1).slice(0, 3).map(e => e.tagName + '.' + e.className + ' ' + Math.round(e.getBoundingClientRect().right) + ' ' + (e.value || e.textContent || '').slice(0, 40))]"))
         sjekk(blank == 0, "apetest: ingen blanke skjermar (%d handlingar)" % n); sjekk(over == 0, "apetest: ingen vassrett overflow")
-        ov.rapport("apetest %d s, frø %d" % (sek, fro)); ctx.close(); b.close()
+        ov.rapport("apetest %d s, frø %d, trinn %s" % (sek, fro, os.environ.get("APE_TRINN", "10"))); ctx.close(); b.close()
     s.shutdown(); RES["matrise"].append("Chromium · 360×740 touch · apetest %d s (frø %d, %d handlingar)" % (sek, fro, n))
 
 def kontaktark(typar_per_ark=40, mork_utval=True):
@@ -392,7 +396,7 @@ def p3():
         k = kortnr(pg); sveip_mus(pg, x, ymid + 40, ymid + 20); pg.wait_for_timeout(200); sjekk(kortnr(pg) == k, "kort drag under terskel: ingen navigasjon")
         pg.set_viewport_size({"width": 360, "height": 1600}); pg.wait_for_timeout(100); k = kortnr(pg); f = pg.locator(".oppgkort .tq").bounding_box(); sveip_touch(cdp, x, f["y"] + f["height"] - 4, f["y"] + f["height"] - 124, steg=4, ms=80); pg.wait_for_timeout(250) # høg skjerm: sida kan ikkje rulle; start på kortet (ikkje på ein knapp)
         sjekk(kortnr(pg) == k + 1, "touch-sveip opp: neste")
-        k = kortnr(pg); pg.wait_for_timeout(150); f = pg.locator(".oppgkort .tq").bounding_box(); sveip_touch(cdp, x, f["y"] + f["height"] - 4, f["y"] + f["height"] - 44, steg=2, ms=40); pg.set_viewport_size({"width": 360, "height": 740}); pg.wait_for_timeout(250)
+        k = kortnr(pg); pg.wait_for_timeout(150); f = pg.locator(".oppgkort .tq").bounding_box(); sveip_touch(cdp, x, f["y"] + f["height"] - 4, f["y"] + f["height"] - 60, steg=2, ms=40) # P5: 56 px (under sveipeterskelen 60 px) slik at farten tydeleg er over fling-grensa trass i CDP-forseinking; pg.set_viewport_size({"width": 360, "height": 740}); pg.wait_for_timeout(250)
         sjekk(kortnr(pg) == k + 1, "fling (kort og rask) gir neste")
         k = kortnr(pg); pg.wait_for_timeout(150); f = pg.locator(".oppgkort .tq").bounding_box(); pg.set_viewport_size({"width": 360, "height": 1600}); f = pg.locator(".oppgkort .tq").bounding_box(); sveip_touch(cdp, x, f["y"] + 2, f["y"] + 122, steg=4, ms=80); pg.wait_for_timeout(250); pg.set_viewport_size({"width": 360, "height": 740})
         sjekk(kortnr(pg) == k - 1, "touch-sveip ned: førre")
@@ -484,7 +488,7 @@ def p3():
         pg.evaluate("localStorage.setItem('matte.v8.profil', JSON.stringify({ namn: '', trinn: 7, tentamen: [], eksamen: null, velkomstFerdig: true }))")
         pg.goto(base + "/"); pg.wait_for_selector("text=Om appen"); pg.click("#nav >> text=Øv meir"); pg.wait_for_selector("h1"); txt = pg.inner_text("main")
         sjekk("Tentamen og eksamen er ikkje aktuelt på 7. trinn." in txt and "Hausttentamen" not in txt, "7. trinn: ingen tentamen/eksamen i Øv meir")
-        ov.rapport("7. trinn"); ctx.close(); RES["ikkjeKoyrd"].append("trinnbyte 7 ↔ 10 i Profil: 7. trinn er ikkje opna (hardt minimum ikkje nådd)")
+        ov.rapport("7. trinn"); ctx.close(); RES["matrise"].append("trinnbyte 7 ↔ 10 i Profil: testa i p5 (7. trinn opna i minnet)")
         b.close()
     s.shutdown()
 
@@ -692,6 +696,100 @@ def d1():
         b.close()
     s.shutdown()
 
+def opne7(pg):
+    """7. trinn er stengt til målista er stadfesta (LAEREPLAN_META.verifisert7). Testen opnar det i minnet for denne sida."""
+    pg.evaluate("(async () => { (await import('./js/lareplan.js')).LAEREPLAN_META.verifisert7 = true; })()")
+FORB7 = re.compile(r"tentamen|eksamen|karakter|10\.\s?trinn", re.I)
+UNNTAK7 = ["Tentamen og eksamen er ikkje aktuelt på 7. trinn."]
+def tekst7(pg, sel="main", utan=None):
+    t = pg.evaluate("([s, u]) => { const r = document.querySelector(s).cloneNode(true); (u || []).forEach(x => r.querySelectorAll(x).forEach(e => e.remove())); return r.innerText; }", [sel, utan or []])
+    for u in UNNTAK7: t = t.replace(u, "")
+    return t
+def sjekk7(pg, kva, sel="main", utan=None):
+    t = tekst7(pg, sel, utan); m = FORB7.search(t)
+    sjekk(not m, kva + ": ingen tentamen, eksamen, karakter eller 10. trinn" + ("" if not m else " («" + t[max(0, m.start() - 40):m.end() + 20].replace("\n", " ") + "»)"))
+    lab = pg.evaluate("[...document.querySelectorAll('main [aria-label]')].map(e => e.getAttribute('aria-label')).join(' | ')"); m2 = FORB7.search(lab)
+    sjekk(not m2, kva + ": aria-label utan 10.-trinnsord" + ("" if not m2 else " (" + lab[max(0, m2.start() - 30):m2.end() + 10] + ")"))
+def p5():
+    """PROMPT 5: 7. trinn ende-til-ende: velkomst, Heim, Mattesveip, Øv meir, kapittel, Min kunnskap, rapport (PDF), Om appen, regelbok, trinnbyte 7 ↔ 10, offline."""
+    s = server(); base = "http://127.0.0.1:%d" % s.server_port; ut = os.environ.get("SKJERMBILETE", tempfile.gettempdir())
+    with sync_playwright() as p:
+        b = start_ch(p)
+        ctx = b.new_context(viewport={"width": 360, "height": 740}, has_touch=True); ov = Overvak(ctx, base, ("Ola", "trinn=7")); pg = ctx.new_page()
+        pg.goto(base + "/"); pg.wait_for_selector("text=Kom i gang")
+        pg.click("text=Kom i gang"); pg.click("text=Hopp over"); sjekk(pg.locator("#v-trinn-7").count() == 0, "7. trinn er stengt når målista ikkje er stadfesta")
+        pg.click("button:has-text('Tilbake')"); opne7(pg); pg.click("text=Hopp over")
+        sjekk(pg.locator("#v-trinn-7").count() == 1 and pg.locator("#v-trinn-10").count() == 1, "velkomst: to store val (7. og 10. trinn) når trinnet er opna")
+        pg.click("button:has-text('Tilbake')"); pg.fill("#v-namn", "Ola"); pg.click("button:has-text('Neste')"); pg.click("#v-trinn-7"); pg.click("button:has-text('Neste')")
+        sjekk("Klar til å starte" in pg.inner_text("h1") and "Datoar" not in pg.inner_text("main"), "7. trinn hoppar over datosteget"); sjekk("Steg" in pg.inner_text("main"), "framdrift vist")
+        pg.click("#v-start"); pg.wait_for_selector("text=Om appen, læreplanen og matematikken")
+        pr = json.loads(lagring(pg)["matte.v8.profil"]); sjekk(pr["trinn"] == 7 and pr["tentamen"] == [] and pr["eksamen"] is None, "profil: trinn 7 utan datoar")
+        h1_ein(pg, "Heim 7"); sjekk("Hei, Ola!" in pg.inner_text("main"), "Heim: helsing med namn"); sjekk7(pg, "Heim 7"); alle_kontrollar_har_namn(pg, "Heim 7"); trykkflater(pg, "Heim 7"); utan_overflow(pg, "Heim 7 360")
+        pg.click("button[aria-label=Innstillingar]"); pg.click("#vis-namn"); pg.click("#nav >> text=Heim"); sjekk("Hei, 7.\u2011klassing!" in pg.inner_text("main"), "Heim: «Hei, 7.‑klassing!» med hard bindestrek"); pg.click("button[aria-label=Innstillingar]"); pg.click("#vis-namn")
+        ids7 = pg.evaluate("(async () => (await import('./js/lareplan.js')).oppgavetyparFor(7))()")
+        pg.click("#nav >> text=Mattesveip"); pg.wait_for_selector(".oppgkort"); h1_ein(pg, "Mattesveip 7"); sjekk(pg.locator(".opts.mc .alt").count() >= 3, "Mattesveip 7: fleirval")
+        for i in range(15):
+            sjekk7(pg, "Mattesveip kort %d" % (i + 1)) if i < 3 else None
+            svar_kort(pg); pg.wait_for_timeout(30); svar_kort(pg) if pg.locator(".opts.mc .alt:not([disabled])").count() else None; pg.click("#s-neste"); pg.wait_for_timeout(140)
+        L = S_(pg)["log"]; sjekk(len(L) >= 15 and all(e["g"] in ids7 and e["k"] == 7 and e["fmt"] == "mc" for e in L), "Mattesveip 7: berre 7.-trinnstypar, fleirval, trinn 7 i loggen (%d)" % len(L))
+        utan_overflow(pg, "Mattesveip 7 360"); alle_kontrollar_har_namn(pg, "Mattesveip 7")
+        pg.click("#nav >> text=Øv meir"); pg.wait_for_selector("text=Dette bør du øve på no"); h1_ein(pg, "Øv meir 7"); txt = pg.inner_text("main")
+        sjekk("Tentamen og eksamen er ikkje aktuelt på 7. trinn." in txt and "7. trinn" in txt, "Øv meir 7: trinnmerke og merknad om tentamen/eksamen"); sjekk(pg.locator(".crow .merke").count() == 4, "Øv meir 7: fire kapittel")
+        sjekk7(pg, "Øv meir 7"); sjekk("M07-0" in txt or "Øv litt først" in txt, "anbefalingar viser mål etter 7. trinn")
+        pg.click("button.crow:has-text('Brøk')"); pg.wait_for_selector("text=Øv heile kapittelet"); sjekk("M07" in pg.inner_text("main") or "Rekning med brøk" in pg.inner_text("main"), "kapittelkort 7: kopla til mål etter 7. trinn"); sjekk7(pg, "Kapittel 7")
+        pg.click("text=Øv heile kapittelet"); pg.wait_for_selector(".oppgkort"); fmt = []
+        for i in range(10): fmt.append("mc" if pg.locator(".opts.mc").count() else "ft"); sjekk7(pg, "kapitteløving 7") if i == 0 else None; svar_kort(pg); pg.wait_for_timeout(30); pg.click("#s-neste"); pg.wait_for_timeout(140)
+        sjekk(3 <= fmt.count("mc") <= 7, "kapitteløving 7: fleirval og fritekst blanda (%d av 10)" % fmt.count("mc"))
+        pg.click("#nav >> text=Min kunnskap"); pg.wait_for_selector("text=Måloppnåing mot læreplanen"); h1_ein(pg, "Min kunnskap 7")
+        sjekk(pg.locator("section[aria-labelledby=mk-m] > details.maal").count() == 7, "Min kunnskap 7: sju mål etter 7. trinn"); sjekk("Repetisjon frå 7. trinn" not in pg.inner_text("main"), "ingen repetisjonsdel på 7. trinn"); sjekk7(pg, "Min kunnskap 7")
+        alle_kontrollar_har_namn(pg, "Min kunnskap 7"); trykkflater(pg, "Min kunnskap 7"); utan_overflow(pg, "Min kunnskap 7 360")
+        pg.click("#lag-rapport"); pg.click("#r-lag"); pg.wait_for_selector(".rapport"); sjekk7(pg, "Rapport 7 (utan vilkårsteksten)", ".rapport", ["#rv-vilkaar"])
+        sjekk("Datoar, førebuing og plan" not in pg.inner_text(".rapport") and "Trinn: 7. trinn" in pg.inner_text(".rapport"), "rapport 7: utan datoar og prøver, trinn 7 på forsida")
+        pg.evaluate("window.dispatchEvent(new Event('beforeprint'))"); sjekk(pg.title() == "Matematikk som gir meining – status", "utskrift: nøytral tittel"); pg.emulate_media(media="print")
+        sti = os.path.join(ut, "rapport-7.pdf"); pg.pdf(path=sti, format="A4"); pg.emulate_media(media="screen"); pg.evaluate("window.dispatchEvent(new Event('afterprint'))")
+        tekst, sider = pdfsjekk(sti, ["Matematikk som gir meining – Status i matematikk", "Trinn: 7. trinn", "Vedlegg A: Om appen", "M07-01"])
+        RES["matrise"].append("Chromium · A4 · rapport-PDF 7. trinn (%d sider)" % sider)
+        pg.goto(base + "/"); pg.wait_for_selector("text=Om appen"); pg.click("text=Om appen, læreplanen og matematikken"); pg.wait_for_selector(".toc"); h1_ein(pg, "Om appen 7"); sjekk7(pg, "Om appen 7 (utan vilkårsteksten)", "main", ["#om-vilkaar"])
+        sjekk("bruke tal, tekst, teikning og konkret til å løyse ulikskapar" in pg.inner_text("main"), "Om appen 7: måla etter 7. trinn ordrett"); utan_overflow(pg, "Om appen 7 360")
+        pg.click("main >> button:has-text('Regelboka')"); pg.wait_for_selector("text=Vekt per svar"); sjekk7(pg, "Regelboka 7"); sjekk(pg.locator("main section").count() >= 16, "regelboka 7: minst 16 oppføringar")
+        # trinnbyte 7 → 10 → 7
+        pg.goto(base + "/"); pg.wait_for_selector("text=Om appen"); opne7(pg); pg.click("button[aria-label=Innstillingar]"); pg.wait_for_selector("text=Klassetrinn")
+        pg.click("button.valg:has-text('10. trinn')"); pg.wait_for_timeout(200); pr = json.loads(lagring(pg)["matte.v8.profil"]); sjekk(pr["trinn"] == 10, "trinnbyte 7 → 10 lagra")
+        sjekk(json.loads(lagring(pg)["matte.v8.milepael"]).get("stille") is True, "trinnbyte gjer milepælsregisteret stille"); sjekk("Datoar" in pg.inner_text("main"), "etter byte til 10: datoar kan leggjast inn")
+        pg.fill("#p-eks", "2027-06-02"); pg.click("text=Lagre eksamensdato"); pg.wait_for_timeout(150)
+        pg.click("#nav >> text=Heim"); sjekk("Hei, Ola!" in pg.inner_text("main") and "Eksamen om" in pg.inner_text("main"), "10. trinn: nedteljing etter byte")
+        pg.click("button[aria-label=Innstillingar]"); pg.click("button.valg:has-text('7. trinn')"); sjekk(pg.locator("dialog").count() == 1, "byte 10 → 7 krev stadfesting"); pg.click("dialog >> text=Byt trinn"); pg.wait_for_timeout(200)
+        pr = json.loads(lagring(pg)["matte.v8.profil"]); sjekk(pr["trinn"] == 7 and pr["eksamen"] == "2027-06-02", "byte 10 → 7: datoane blir ståande lagra")
+        pg.click("#nav >> text=Heim"); sjekk("Eksamen om" not in pg.inner_text("main"), "7. trinn: lagra datoar blir ikkje viste"); sjekk7(pg, "Heim 7 etter byte")
+        pg.click("#nav >> text=Mattesveip"); pg.wait_for_selector(".oppgkort"); sjekk(kortnr(pg) == 1, "trinnbyte nullstiller økta")
+        ctx.set_offline(True); svar_kort(pg); pg.click("#s-neste"); pg.wait_for_timeout(150); sjekk(pg.locator(".oppgkort").count() == 1, "offline: Mattesveip 7 fungerer"); ctx.set_offline(False)
+        ov.rapport("7. trinn 360"); ctx.close(); RES["matrise"].append("Chromium · 360 touch · 7. trinn: velkomst, Heim, Mattesveip, Øv meir, kapittel, Min kunnskap, rapport/PDF, Om appen, regelbok, trinnbyte 7 ↔ 10, offline")
+        # breidder, 130 % og 200 %, mørk
+        for vp, mork, fs in (((320, 568), True, "130"), ((412, 915), False, "130"), ((360, 740), False, "200")):
+            ctx = b.new_context(viewport={"width": vp[0], "height": vp[1]}, color_scheme="dark" if mork else "light"); ov = Overvak(ctx, base); pg = ctx.new_page(); pg.goto(base + "/tests.html")
+            pg.evaluate("localStorage.clear(); localStorage.setItem('matte.v8.profil', JSON.stringify({ namn: 'Abcdefghij Klmnopqrst Uvwxyzæøå Abcdefgh', trinn: 7, tentamen: [], eksamen: null, velkomstFerdig: true }))")
+            pg.goto(base + "/"); pg.wait_for_selector("text=Om appen")
+            if fs == "130": pg.click("button[aria-label=Innstillingar]"); pg.click("text=130\u00a0%")
+            for side in ("heim", "sveip", "ovmeir", "kunnskap", "omappen", "regelbok"):
+                pg.evaluate("s => { history.pushState({ s }, ''); dispatchEvent(new PopStateEvent('popstate', { state: { s } })); }", side); pg.wait_for_timeout(250)
+                if fs == "200": pg.evaluate("document.documentElement.style.fontSize='32px'")
+                utan_overflow(pg, "7. trinn %s %d %s %s %%" % (side, vp[0], "mørk" if mork else "lys", fs)); h1_ein(pg, "7. trinn %s %d" % (side, vp[0]))
+                if vp[0] == 320: pg.screenshot(path=os.path.join(ut, "p5-%s-320.png" % side), full_page=False)
+            ov.rapport("7. trinn %d %s %%" % (vp[0], fs)); ctx.close(); RES["matrise"].append("Chromium · %d · %s · %s %% tekst · 7. trinn: Heim, Mattesveip, Øv meir, Min kunnskap, Om appen, regelbok" % (vp[0], "mørk" if mork else "lys", fs))
+        # tastatur: velkomst til 7. trinn utan mus
+        ctx = b.new_context(viewport={"width": 360, "height": 740}); ov = Overvak(ctx, base); pg = ctx.new_page(); pg.goto(base + "/"); pg.wait_for_selector("text=Kom i gang"); opne7(pg)
+        def tab_til(tekst, maks=40):
+            for _ in range(maks):
+                pg.keyboard.press("Tab")
+                if tekst in pg.evaluate("(document.activeElement.innerText || document.activeElement.getAttribute('aria-label') || '').trim()"): return True
+            return False
+        ok = tab_til("Kom i gang"); pg.keyboard.press("Enter"); pg.wait_for_timeout(150); ok = ok and tab_til("Hopp over"); pg.keyboard.press("Enter"); pg.wait_for_timeout(150)
+        ok = ok and tab_til("7. trinn"); pg.keyboard.press("Space"); pg.wait_for_timeout(150); ok = ok and tab_til("Neste"); pg.keyboard.press("Enter"); pg.wait_for_timeout(150); ok = ok and tab_til("Start"); pg.keyboard.press("Enter")
+        pg.wait_for_selector("text=Om appen"); sjekk(ok and json.loads(lagring(pg)["matte.v8.profil"])["trinn"] == 7, "tastatur utan mus: velkomst til 7. trinn"); ov.rapport("tastatur 7"); ctx.close()
+        RES["matrise"].append("Chromium · 360 · tastatur utan mus: velkomst til 7. trinn")
+        b.close()
+    s.shutdown()
+
 def einingar():
     s = server(); base = "http://127.0.0.1:%d" % s.server_port
     with sync_playwright() as p:
@@ -717,6 +815,6 @@ def miljo():
 if __name__ == "__main__":
     k = sys.argv[1] if len(sys.argv) > 1 else "alle"
     if k == "miljo": miljo(); sys.exit(0)
-    for f in ({"ui": [ui], "oppgradering": [oppgradering], "einingar": [einingar], "ape": [ape], "kontaktark": [kontaktark], "p3": [p3], "tusen": [tusen], "p4": [p4], "d1": [d1], "alle": [einingar, ui, oppgradering, p3, p4]}[k]): f()
+    for f in ({"ui": [ui], "oppgradering": [oppgradering], "einingar": [einingar], "ape": [ape], "kontaktark": [kontaktark], "p3": [p3], "tusen": [tusen], "p4": [p4], "d1": [d1], "p5": [p5], "alle": [einingar, ui, oppgradering, p3, p4, p5]}[k]): f()
     print(json.dumps(RES, ensure_ascii=False))
     sys.exit(1 if RES["feila"] else 0)

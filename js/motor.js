@@ -16,7 +16,7 @@ const __register = (() => {
  * lag(rng) returnerer { sporsmal, uttrykk, kode, tabell, figur, svar, retting, fasit, metode, hint, typiskeFeil }. */
 const { G } = __haust;
 const { SK } = __pensum;
-const { NYE, NY7 } = __nye;
+const { NYE, NY7, GEN7 } = __nye;
 const { brukRng } = __hjelp;
 const { lagRng, nyttFro } = __rng;
 const { META } = __oppgavemeta;
@@ -42,9 +42,10 @@ function tilFormat(id, v, fro) {
     steg: Array.isArray(v.steg) ? v.steg : null, delsporsmal: Array.isArray(v.del) ? v.del : null, samansett: Array.isArray(v.del)
   };
 }
-function kjor(id, rng) {
-  const gml = brukRng(rng);
-  try { return GEN[id](); } finally { brukRng(gml); }
+/** PROMPT 5: trinn 7 bruker trinnvarianten (GEN7) når han finst. For alle andre trinn blir GEN brukt som før (10. trinn uendra). */
+function kjor(id, rng, trinn) {
+  const gml = brukRng(rng), g = trinn === 7 && GEN7[id] ? GEN7[id] : GEN[id];
+  try { return g(); } finally { brukRng(gml); }
 }
 const OPPGAVETYPAR = Object.keys(META).filter(id => GEN[id]).map(id => {
   const m = META[id];
@@ -55,9 +56,11 @@ function harGenerator(id) { return !!GEN[id]; }
 function alleGeneratorId() { return Object.keys(GEN); }
 
 /** Lagar oppgåva for eit gitt frø. Same frø gir same oppgåve. Kastar ikkje: returnerer null ved feil. */
-function lagMedFro(id, fro) {
+/** Typar som har ein eigen trinnvariant for 7. trinn. */
+function harTrinnvariant(id) { return !!GEN7[id]; }
+function lagMedFro(id, fro, trinn) {
   if (!GEN[id]) return null;
-  try { const v = kjor(id, lagRng(fro)); if (!v || !v.c) return null; return tilFormat(id, v, fro); } catch (e) { return null; }
+  try { const v = kjor(id, lagRng(fro), trinn); if (!v || !v.c) return null; return tilFormat(id, v, fro); } catch (e) { return null; }
 }
 /** Lagar ei ny oppgåve. «unngå» er eit sett med fingeravtrykk som ikkje skal kome att. */
 function lagNy(id, unnga) {
@@ -74,7 +77,7 @@ function fingeravtrykk(v) {
   let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36);
 }
 
-return {OPPGAVETYPAR, TYPE, harGenerator, alleGeneratorId, lagMedFro, lagNy, fingeravtrykk};
+return {OPPGAVETYPAR, TYPE, harGenerator, alleGeneratorId, lagMedFro, lagNy, fingeravtrykk, harTrinnvariant};
 })();
 export const OPPGAVETYPAR = __register.OPPGAVETYPAR;
 export const TYPE = __register.TYPE;
@@ -83,6 +86,7 @@ export const alleGeneratorId = __register.alleGeneratorId;
 export const lagMedFro = __register.lagMedFro;
 export const lagNy = __register.lagNy;
 export const fingeravtrykk = __register.fingeravtrykk;
+export const harTrinnvariant = __register.harTrinnvariant;
 
 // ===== MODUL: js/tasks/nokkel.js =====
 // Kanonisk oppgåvenøkkel: hash av (type-ID, mal-ID, trinn, normaliserte tal, rett svar).
@@ -110,7 +114,7 @@ export function lag(id, fro, trinn) {
   trinn = trinn || TRINN.standard;
   const t = TYPE[id]; if (!t) return null;
   if (t.niva > (TRINN.maksNivaPerTrinn[trinn] || 3)) return null;
-  const o = lagMedFro(id, froFor(fro, trinn)); if (!o) return null;
+  const o = lagMedFro(id, froFor(fro, trinn), trinn); if (!o) return null;
   if (/NaN|undefined|Infinity/.test(String(o.sporsmal) + o.uttrykk + o.svar + o.metode)) return null;
   o.fro = fro; o.trinn = trinn; o.malId = malIdAv(o); o.kladdAnbefalt = !!(t.kalkulator || t.niva >= 2);
   o.nokkelgrunnlag = nokkelgrunnlag(o, trinn); o.nokkel = nokkel(o, trinn); o.naer = naerNokkel(o, trinn);

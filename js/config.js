@@ -80,6 +80,6 @@ export const JURIDISK = {
   rettshavar: "", // t.d. namn eller prosjektnamn. Tomt = «Utviklaren av Matematikk som gir meining»
   aar: "2026", // år for første publisering
   kontaktUrl: "", // valfritt, t.d. lenke til GitHub Issues. Tomt = ingen kontaktlinje
-  versjon: "7.0",
+  versjon: "7.1",
   tekstVersjon: "1" // auk når vilkårsteksten endrar seg
 };
