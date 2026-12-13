@@ -1,24 +1,23 @@
-## Matematikk som gir meining
+# Matematikk som gir meining
 
-Interaktiv øvingsapp i matematikk for 10. klasse (haust, vår og eksamen).
-Opne appen: [https://steinolavness.github.io/matte/](https://steinolavness.github.io/matte/)
+Matematikktrening for 10. trinn (7. trinn er ikkje opna i v7.0), ein statisk PWA som fungerer utan nett etter første besøk. All framgang blir berre lagra på eininga.
 
-Framgang blir berre lagra lokalt i nettlesaren til brukaren. Ingen data blir sende nokon stad.
+**Status:** v7.0 er ferdig utvikla (PROMPT 1–4) og ventar på manuell test på Samsung Galaxy og godkjenning frå utviklaren. Ikkje publiser før det er gjort.
 
-Fagleg kopling: Utdanningsdirektoratet, læreplan i matematikk 1.–10. trinn (MAT01-05), kompetansemål etter 8., 9. og 10. trinn.
+## Læreplan
 
-### Oppbygging (versjon 6.0)
-- `index.html` – stil og oppstart. `sw.js` – offline-støtte.
-- `js/main.js` – tilstand, navigasjon og sider.
-- `js/core/` – éin felles tolkar for matematiske uttrykk (`uttrykk.js`), retteverk (`retting.js`), diagnose av typiske feil (`diagnose.js`) og tilfeldige tal med frø (`rng.js`).
-- `js/content/` – kapittel, profilar og karaktergrenser (`kapittel.js`), metadata for alle oppgåvetypar (`oppgavemeta.js`) og forklaringsfigurar.
-- `js/state/` – lagring og migrering, analyse og val av oppgåver.
-- `js/ui/` – øving, dagens fem, mini-tentamen og kladdeark.
-- `js/tasks/` – oppgåvegeneratorane. Blir lasta først når dei trengst.
+Appen byggjer på læreplanen i matematikk MAT01-06, som gjeld frå 1. august 2026. Appen bruker kompetansemåla etter 7. og 10. trinn. Kompetansemåla er siterte ordrett med kjelde. Koplinga mellom oppgåvetypar og kompetansemål er appens eigen tolking.
 
-### Testar
-Opne `tests.html` i nettlesaren (same adresse som appen + `/tests.html`). Testane endrar ikkje data i appen.
-Valfritt: `node tests/kjor-node.mjs 1000` og ende-til-ende-testar i `tests/e2e/` (krev Playwright).
+## Køyre testane
 
-### Endre fordelinga haust/vår eller karaktergrensene
-Sjå `PROF` og `KARAKTERGRENSER` i `js/content/kapittel.js`.
+- Einingstestar i Node: `TZ=Europe/Oslo node tests/tests.js`
+- Einingstestar i nettlesar: opne `tests.html`
+- Ende-til-ende (Playwright for Python, berre i testmiljøet): `python tests/e2e.py alle`
+
+## Vilkår (kort utgåve)
+
+Matematikk som gir meining er fri programvare (MIT-lisens) og blir gitt «som han er», utan garanti. Innhaldet er utvikla frå grunnen med hjelp frå kunstig intelligens og er ikkje henta frå lærebøker eller andre verk. Kompetansemåla er siterte frå læreplanen. Appen er eit øvingsverktøy og ikkje ei offisiell vurdering, og er ikkje godkjend av Utdanningsdirektoratet. Alt er lagra berre på eininga. Sjå «Vilkår, ansvar og opphav» i appen.
+
+## Lisens
+
+MIT. Sjå [LICENSE](LICENSE) og [NOTICE.md](NOTICE.md).

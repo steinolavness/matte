@@ -1,7 +1,7 @@
 {
   "name": "Matematikk som gir meining",
   "short_name": "Matte",
-  "description": "Øv på matematikk for 10. klasse: haust, vår og eksamen.",
+  "description": "matematikktrening for 7. og 10. trinn",
   "lang": "nn",
   "start_url": "./",
   "scope": "./",
