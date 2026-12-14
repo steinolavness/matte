@@ -272,8 +272,8 @@ return {META};
 })();
 // ===== MODUL: js/content/kapittel.js =====
 const __kapittel = (() => {
-/* Kapittel, profilar og testar. Kva oppgåvetypar som høyrer til kvart kapittel,
- * står i oppgavemeta.js. Fordelinga haust/vår er eit forslag – endre PROF under. */
+/* Kapittel. Kva oppgåvetypar som høyrer til kvart kapittel, står i oppgavemeta.js.
+ * v8.0 (A1): PROF, TESTS og KARAKTERGRENSER er fjerna. */
 const { META } = __oppgavemeta;
 
 const KAPITTEL = [
@@ -302,20 +302,7 @@ function namnAv(id) { const m = META[id]; return m ? m[0] : id; }
 function nivaAv(id) { const m = META[id]; return m ? m[2] : 2; }
 function kalkAv(id) { const m = META[id]; return !!(m && m[3]); }
 
-const PROF = {
-  haust: { n: "10. klasse haust", k: "Haust", ch: ["h1", "h2", "h3", "h4", "h5", "h6", "h7", "h8"], d: "Tal, brøk, prosent, potensar, algebra, likningar og lineære funksjonar – det som typisk blir testa på hausttentamen." },
-  var: { n: "10. klasse vår", k: "Vår", ch: ["v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8"], d: "Geometri, statistikk, sannsyn, økonomi, modellering og programmering – stoffet frå våren." },
-  eksamen: { n: "Eksamen i 10. klasse", k: "Eksamen", ch: ["h1", "h2", "h3", "h4", "h8", "h5", "h6", "h7", "v7", "v1", "v2", "v3", "v4", "v5", "v6", "v8"], d: "Heile pensumet på ungdomstrinnet etter læreplanen (LK20), samla til eksamen." }
-};
-const TESTS = {
-  haust: { n: "Mini-hausttentamen", i: "🍂", d: "12 tilfeldige oppgåver frå haustpensumet: éi frå kvart kapittel og 4 ekstra frå kapittel der du står svakast." },
-  var: { n: "Mini-vårtentamen", i: "🌱", d: "12 tilfeldige oppgåver: 9 frå vårpensumet (éi frå kvart kapittel og éi ekstra) og 3 frå hausten." },
-  eksamen: { n: "Mini-eksamen", i: "🎓", d: "16 tilfeldige oppgåver, éi frå kvart kapittel. Del 1 (8 oppgåver) utan hjelpemiddel, del 2 (8 oppgåver) med kalkulator." }
-};
-/** Karaktergrenser (del av rette). Endre her om skulen bruker andre grenser. */
-const KARAKTERGRENSER = [0, 0, 0.2, 0.35, 0.55, 0.75, 0.9];
-
-return {KAPITTEL, KAP, kapittelAv, namnAv, nivaAv, kalkAv, PROF, TESTS, KARAKTERGRENSER};
+return {KAPITTEL, KAP, kapittelAv, namnAv, nivaAv, kalkAv};
 })();
 export const META = __oppgavemeta.META;
 export const KAPITTEL = __kapittel.KAPITTEL;
@@ -324,10 +311,6 @@ export const kapittelAv = __kapittel.kapittelAv;
 export const namnAv = __kapittel.namnAv;
 export const nivaAv = __kapittel.nivaAv;
 export const kalkAv = __kapittel.kalkAv;
-export const PROF = __kapittel.PROF;
-export const TESTS = __kapittel.TESTS;
-export const KARAKTERGRENSER = __kapittel.KARAKTERGRENSER;
-
 // ===== MODUL: js/content/laereplan.js =====
 // Kompetansemåla er siterte ordrett frå Udir (unntaket i F7 b). Ingen forklaringstekstar er kopierte.
 const KJ10 = "https://www.udir.no/lk20/mat01-06/kompetansemaal-og-vurdering/kv14";
@@ -391,8 +374,6 @@ export function synlegeKapittelFor(trinn) { const ids = oppgavetyparFor(trinn), 
 export function trinnOpna(trinn) { const t = gyldigTrinn(trinn); if (!t) return false; if (t === TRINN.standard) return true;
   if (t === 7 && LAEREPLAN_META.verifisert7 !== true) return false; /* PROMPT 5: krev stadfesta, komplett målliste for 7. trinn */ // hardt minimum gjeld berre 7. trinn
   return oppgavetyparFor(t).length >= TRINN.minTypar[t] && synlegeKapittelFor(t).length >= TRINN.fullStotte.minKapittel; }
-const BERRE10 = ["tentamen", "eksamen", "datoar", "plan", "forebuing", "karakterestimat", "nedteljing"];
-export function erTilgjengeleg(funksjon, trinn) { const t = gyldigTrinn(trinn); if (!t) return false; if (BERRE10.indexOf(funksjon) >= 0) return t === 10; return true; }
 // ===== MODUL: js/content/kopling.js =====
 // Appens eigen tolking av koplinga mellom oppgåvetypar og kompetansemål.
 // vekt 1 = direkte, 0,5 = delvis. Typar som ikkje dekkjer eit mål etter 10. trinn, står på støttelista med grunngjeving.

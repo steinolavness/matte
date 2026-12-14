@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: MIT
 // Innhald: js/ui/dom.js (trygge DOM-hjelparar), js/ui/app.js (tilstand, navigasjon, botnmeny), js/ui/heim.js,
 //          js/ui/velkomst.js, js/ui/innstillingar.js, js/ui/kopi.js, js/ui/sider.js (Om appen, vilkår, plasshaldarar),
-//          js/ui/trygghtml.js, js/ui/tastatur.js, js/ui/kladd.js, js/ui/sveip.js, js/ui/ovmeir.js, js/ui/prove.js, js/ui/minefeil.js, js/ui/ovingsark.js (PROMPT 3),
-//          js/ui/blokker.js, js/ui/omappen.js, js/ui/plan.js, js/ui/kunnskap.js, js/ui/rapport.js (PROMPT 4)
+//          js/ui/trygghtml.js, js/ui/tastatur.js, js/ui/sveip.js, js/ui/ovmeir.js, js/ui/minefeil.js (PROMPT 3),
+//          js/ui/blokker.js, js/ui/omappen.js, js/ui/kunnskap.js, js/ui/rapport.js (PROMPT 4), js/ui/einskjerm.js (v8.0 D), js/ui/sveipemotor.js (v8.0 E)
+// v8.0 (D1): Sveip på éin skjerm (tilpassKort, overlegg for hint, tilbakemelding og løysing).
+// v8.0 (E): ny sveipemotor med Pointer Events (js/ui/sveipemotor.js). Den gamle motoren (kopleSveip med passive touch-lyttarar og kanRulle) er sletta.
+// v8.0 (A1): prøver, øvingsark, kladd, plan, datoar, dagsmål og «Dette kan eg ikkje enno» er fjerna.
 // Elevdata blir alltid sette inn med textContent, aldri som HTML. Namn blir aldri skrive til URL, history.state,
 // document.title, konsoll eller filnamn. Ingen sideeffektar på toppnivå: start() blir kalla frå main.js.
 import * as T from "./tilstand.js";
 import * as L from "./lareplan.js";
 import * as X from "./tekst.js";
-import { OPPGAVEMENGD, JURIDISK, PROFIL, TRINN } from "./config.js";
+import { JURIDISK, TRINN } from "./config.js";
 import * as M from "./motor.js";
 import { rett, erTomt, diagnoser, lagRng, nyttFro } from "./kjerne.js";
 
@@ -32,7 +35,9 @@ const ikon = {
   ovmeir: "M5 4h14v16H5zM8 8h8M8 12h8M8 16h5",
   kunnskap: "M4 20V10m6 10V4m6 16v-7m4 7H2",
   tannhjul: "M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm7.4-2.5.1-1-.1-1 2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L15 3h-4l-.4 2.5a7 7 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6-.1 1 .1 1-2 1.6 2 3.4 2.4-1c.5.4 1.1.7 1.7 1L11 21h4l.4-2.5c.6-.3 1.2-.6 1.7-1l2.4 1 2-3.4z",
-  tilbake: "M15 5l-7 7 7 7"
+  tilbake: "M15 5l-7 7 7 7",
+  opp: "M6 15l6-6 6 6",
+  ned: "M6 9l6 6 6-6"
 };
 function svgIkon(d) {
   const NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg"), p = document.createElementNS(NS, "path");
@@ -64,7 +69,9 @@ export function stadfest(tittel, tekst, jaTekst, neiTekst) {
 
 // ===== MODUL: js/ui/app.js =====
 const A = { lager: null, modus: "lokal", S: null, skjerm: "heim", skjermArg: null, rot: null, nav: null, startar: false };
-const HOVUD = [["heim", "Heim", ikon.heim], ["sveip", "Mattesveip", ikon.sveip], ["ovmeir", "Øv meir", ikon.ovmeir], ["kunnskap", "Min kunnskap", ikon.kunnskap]];
+/** v8.0 (B): appnamnet og namnet på fana står éin stad. */
+const APPTITTEL = "Mattesveip", SVEIP = "Sveip";
+const HOVUD = [["heim", "Heim", ikon.heim], ["sveip", SVEIP, ikon.sveip], ["ovmeir", "Øv meir", ikon.ovmeir], ["kunnskap", "Min kunnskap", ikon.kunnskap]];
 export function tilstand() { return A; }
 function profil() { return T.hentProfil(A.lager); }
 function iDag() { return T.idag(); }
@@ -74,7 +81,7 @@ function brukUtsjaanad() {
   const th = A.S.theme, mork = th === "dark" || (th === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.setAttribute("data-theme", mork ? "dark" : "light");
   document.documentElement.style.setProperty("--fs", String(A.S.fs || 1));
-  document.title = "Matematikk som gir meining"; // fast: aldri namn i tittelen
+  document.title = APPTITTEL; // fast: aldri namn i tittelen
 }
 
 /** Oppstart: lagring, migrering, profil for oppgraderte brukarar. Kallast éin gong frå main.js. */
@@ -83,6 +90,7 @@ export function start(rot, nav, opts) {
   let kandidat = null; try { kandidat = window.localStorage; } catch (e) { kandidat = null; }
   const L0 = T.lagLager(kandidat); A.lager = L0.lager; A.modus = L0.modus;
   A.rot = rot; A.nav = nav;
+  T.migrerLager(A.lager); // v8.0 (A2): slettar datoar i profilen og gjer milepælane stille første gong
   A.S = T.lastV7(A.lager);
   T.oppgraderProfil(A.lager, A.S, iDag());
   T.startMilepael(A.lager);
@@ -95,9 +103,10 @@ export function start(rot, nav, opts) {
     if (e.key === T.NOKKEL) A.S = T.lastV7(A.lager);
     if (A.skjerm === "velkomst") { const p = profil(); if (p && p.velkomstFerdig) { gaaTil("heim", null, true); toast("Profilen vart oppretta i ei anna fane."); } return; }
     if (e.key === T.NOKKEL_UTKAST) return;
-    brukUtsjaanad(); if (["sveip", "okt", "prove"].indexOf(A.skjerm) < 0) teikn(false); // ikkje avbryt ei økt
+    brukUtsjaanad(); if (["sveip", "okt"].indexOf(A.skjerm) < 0) teikn(false); // ikkje avbryt ei økt
   });
   document.addEventListener("keydown", tastSveip);
+  window.addEventListener("resize", tilpassVindauge); if (window.visualViewport) window.visualViewport.addEventListener("resize", tilpassVindauge);
   kopleUtskrift();
   window.addEventListener("popstate", ev => {
     const s = ev.state && typeof ev.state.s === "string" ? ev.state : { s: "heim" };
@@ -123,7 +132,7 @@ export function gaaTil(s, arg, erstatt) {
   teikn(true); window.scrollTo(0, 0);
 }
 function teikn(fokus) {
-  const rot = A.rot; rot.replaceChildren();
+  const rot = A.rot; rot.replaceChildren(); document.body.classList.remove("einskjerm"); /* v8.0 (D1): blir sett att av oktSkjerm i Sveip */
   const vel = A.skjerm === "velkomst";
   A.nav.hidden = vel; document.body.classList.toggle("utan-nav", vel);
   if (!vel) teiknNav();
@@ -139,39 +148,40 @@ function teiknNav() {
   const ind = h("div", null, HOVUD.map(([id, namn, d]) => h("button", { type: "button", class: id === aktiv ? "on" : null, "aria-current": id === aktiv ? "page" : null, onclick: () => gaaTil(id) }, svgIkon(d), h("span", { tekst: namn }))));
   A.nav.replaceChildren(ind);
 }
+/** v8.0 (C1): «🔥 N» i topplinja på Heim og i Sveip. Skjult når brytaren er av eller rekkja er 0. Oppdaterast på staden etter kvart svar. */
+function rekkjeMerke() { const e = h("span", { id: "rekkje", class: "fire", role: "img" }); oppdaterRekkje(e); return e; }
+function oppdaterRekkje(e) {
+  e = e || document.getElementById("rekkje"); if (!e) return; const r = T.rekkjeVising(A.S, A.S.vis);
+  e.hidden = !r; e.textContent = r ? r.tekst : ""; if (r) e.setAttribute("aria-label", r.etikett); else e.removeAttribute("aria-label");
+}
 function topp(tittel, opts) {
   opts = opts || {};
   return h("header", { class: "top" },
     opts.tilbake ? h("button", { type: "button", class: "ib", "aria-label": "Tilbake", onclick: () => history.back() }, svgIkon(ikon.tilbake)) : null,
     h("h1", { class: opts.stor ? "hello" : null, tekst: tittel }),
+    opts.rekkje ? rekkjeMerke() : null,
     opts.utanTannhjul ? null : h("button", { type: "button", class: "ib", "aria-label": "Innstillingar", onclick: () => gaaTil("innstillingar") }, svgIkon(ikon.tannhjul)));
 }
 
 // ===== MODUL: js/ui/heim.js =====
-function svarIDag() { const d = iDag(); return A.S.log.filter(e => T.isoAvLokal(new Date(e.t)) === d).length; }
 function heim(rot) {
   const p = profil(), vis = A.S.vis, tr = trinn();
-  rot.append(topp("Matematikk som gir meining", { stor: false }));
+  rot.append(topp(APPTITTEL, { stor: false, rekkje: true }));
   const intro = h("section", { class: "card hero", "aria-labelledby": "helsing" },
-    h("span", { class: "hi", "aria-hidden": "true", tekst: "👋" }),
+    h("span", { class: "hi", "aria-hidden": "true", tekst: "\uD83D\uDC4B" }),
     h("div", { class: "grow" },
-      h("h2", { id: "helsing", tekst: T.helsing(p, vis, L.klassingTekst(tr)).replace(/ 👋$/, "") }),
+      h("h2", { id: "helsing", tekst: T.helsing(p, vis, L.klassingTekst(tr)).replace(/ \uD83D\uDC4B$/, "") }),
       h("p", { tekst: "Her øver du på matematikk i ditt eige tempo. Små økter kvar dag gir god framgang over tid." })));
   rot.append(intro);
   if (T.visProfilkort(p) && !A.kortSkjult) rot.append(h("section", { class: "card callout", "aria-labelledby": "pk-h" },
     h("h2", { id: "pk-h", tekst: "Fullfør profilen din" }),
-    h("p", { class: "small", tekst: "Du kan leggje inn namn og datoar for tentamen og eksamen. Alt er valfritt og blir berre lagra på denne eininga." }),
+    h("p", { class: "small", tekst: "Du kan leggje inn namnet ditt. Det er valfritt og blir berre lagra på denne eininga." }),
     h("div", { class: "actions" },
       h("button", { type: "button", class: "btn sm", onclick: () => gaaTil("innstillingar") }, "Opne profil"),
       h("button", { type: "button", class: "btn sm ghost", onclick: () => { const q = profil(); q.kortLukka = (q.kortLukka || 0) + 1; A.kortSkjult = true; T.skrivJson(A.lager, T.NOKKEL_PROFIL, q); teikn(false); kunngjer("Kortet er lukka."); } }, "Lukk"))));
-  const n = Math.min(svarIDag(), 999), mal = OPPGAVEMENGD.dagsmaal, dr = T.dagRekkje(A.S);
   rot.append(h("section", { class: "card", "aria-labelledby": "st-h" },
-    h("h2", { id: "st-h", tekst: "I dag" }),
-    h("p", { tekst: Math.min(n, mal) + " av " + mal + " i dag" }),
-    h("div", { class: "bar", role: "progressbar", "aria-label": "Dagsmål", "aria-valuemin": "0", "aria-valuemax": String(mal), "aria-valuenow": String(Math.min(n, mal)) }, h("i", { style: "width:" + Math.round(100 * Math.min(n, mal) / mal) + "%" })),
-    vis.rekkje && dr.cur >= 2 ? h("p", { class: "small" }, h("span", { class: "fire", tekst: "🔥 " + dr.cur + " dagar på rad" })) : null,
-    h("button", { type: "button", class: "btn full", onclick: () => gaaTil("sveip") }, "Opne Mattesveip")));
-  if (tr === 10 && vis.nedteljing !== false) { const nd = T.nesteDato(p, iDag()); if (nd) rot.append(h("p", { class: "card small nedteljing" }, h("span", { tekst: T.nedteljingTekst(nd) + ". " }), h("button", { type: "button", class: "lnk", onclick: () => gaaTil("motprove") }, "Sjå planen"))); }
+    h("h2", { id: "st-h", tekst: "Øv no" }),
+    h("button", { type: "button", class: "btn full", onclick: () => gaaTil("sveip") }, "Opne " + SVEIP)));
   rot.append(h("p", { class: "c" }, h("button", { type: "button", class: "lnk", onclick: () => gaaTil("omappen") }, "Om appen, læreplanen og matematikken")));
 }
 
@@ -198,24 +208,14 @@ function utkast() {
   const u = T.lesJsonTrygt(A.lager, T.NOKKEL_UTKAST);
   const o = u && typeof u === "object" ? u : {};
   return { steg: Math.max(1, Math.min(6, +o.steg || 1)), namn: typeof o.namn === "string" ? o.namn : "", namnStadfest: o.namnStadfest === true,
-    trinn: L.trinnOpna(+o.trinn) ? +o.trinn : null, tentamen: Array.isArray(o.tentamen) ? o.tentamen.filter(t => t && typeof t === "object").slice(0, PROFIL.tentamenMaks) : null,
-    eksamen: typeof o.eksamen === "string" ? o.eksamen : "", veitIkkje: o.veitIkkje === true };
+    trinn: L.trinnOpna(+o.trinn) ? +o.trinn : null };
 }
 function lagreUtkast(u) { T.skrivJson(A.lager, T.NOKKEL_UTKAST, u); }
-function stegListe(u) { return u.trinn === 7 ? [2, 3, 5] : [2, 3, 4, 5]; }
+function stegListe(u) { return [2, 3, 5]; } /* v8.0 (A1): datosteget (4) er fjerna for begge trinn */
 function forrigeSteg(u) { if (u.steg === 6) return 1; if (u.steg <= 2) return 1; const l = stegListe(u), i = l.indexOf(u.steg); return i > 0 ? l[i - 1] : 1; }
 function nesteSteg(u) { const l = stegListe(u), i = l.indexOf(u.steg); return l[Math.min(l.length - 1, i + 1)]; }
-function standardTentamen() { return [{ id: T.nyDatoId(), type: "haust", dato: "" }, { id: T.nyDatoId(), type: "var", dato: "" }]; }
-function datoFelt(id, etikett, verdi, onEndra, feil) {
-  const inp = h("input", { id, class: "inp", type: "date", inputmode: "numeric", autocomplete: "off", "aria-invalid": feil ? "true" : null, "aria-describedby": id + "-h" + (feil ? " " + id + "-f" : "") });
-  if (inp.type !== "date") inp.setAttribute("placeholder", "dd.mm.åååå"); // reserve: tekstfelt
-  inp.value = inp.type === "date" ? (T.tolkDato(verdi) || "") : (T.tolkDato(verdi) ? T.visDato(T.tolkDato(verdi)) : (verdi || ""));
-  inp.addEventListener("change", () => onEndra(inp.value)); inp.addEventListener("input", () => onEndra(inp.value));
-  inp.addEventListener("focus", () => synleggjer(inp));
-  return h("div", { class: "felt" }, h("label", { for: id, tekst: etikett }), inp,
-    h("small", { id: id + "-h", class: "mut", tekst: "Skriv dato, til dømes 14.11.2026." }),
-    feil ? h("p", { id: id + "-f", class: "fb bad small", tekst: feil }) : null);
-}
+/** Steg 4 fanst i v7 (datoar). Eit gammalt utkast som står på steg 4, går vidare til oppsummeringa. */
+function gyldigSteg(u) { if (u.steg === 4) u.steg = 5; return u; }
 /** Held feltet synleg over skjermtastaturet (visualViewport). */
 function synleggjer(el) {
   const vv = window.visualViewport; if (!vv) return;
@@ -224,14 +224,14 @@ function synleggjer(el) {
 }
 let velkomstFeil = null, startar = false;
 function velkomst(rot) {
-  const u = utkast(); if (u.tentamen === null) u.tentamen = standardTentamen();
+  const u = gyldigSteg(utkast());
   const total = stegListe(u).length + 1, nr = u.steg === 1 || u.steg === 6 ? null : stegListe(u).indexOf(u.steg) + 2;
   const wrap = h("div", { class: "velkomst" });
   const tilbake = () => { u.steg = forrigeSteg(u); velkomstFeil = null; lagreUtkast(u); teikn(true); };
   const vidare = s => { u.steg = s; velkomstFeil = null; lagreUtkast(u); teikn(true); kunngjer(nr ? "Steg " + (stegListe(u).indexOf(s) + 2) + " av " + total : ""); };
   if (nr) wrap.append(h("p", { class: "steg small", tekst: "Steg " + nr + " av " + total }), h("div", { class: "bar", "aria-hidden": "true" }, h("i", { style: "width:" + Math.round(100 * nr / total) + "%" })));
   if (u.steg === 1) {
-    wrap.append(h("h1", { tekst: "Velkomen til Matematikk som gir meining" }),
+    wrap.append(h("h1", { tekst: "Velkomen til " + APPTITTEL }),
       h("p", { tekst: "Her øver du på matematikk med korte økter." }), h("p", { tekst: "Appen viser deg kva du kan, og kva du kan øve meir på." }), h("p", { tekst: "Det tek under eitt minutt å kome i gang." }),
       h("p", { class: "callout small", tekst: "Alt du skriv inn her blir berre lagra på denne eininga." }),
       h("div", { class: "actions col" },
@@ -256,50 +256,24 @@ function velkomst(rot) {
   } else if (u.steg === 3) {
     const sju = L.trinnOpna(7);
     const val = t => h("button", { type: "button", class: "valg" + (u.trinn === t ? " sel" : ""), "aria-pressed": u.trinn === t ? "true" : "false", onclick: () => { u.trinn = t; lagreUtkast(u); teikn(false); document.getElementById("v-trinn-" + t).focus(); }, id: "v-trinn-" + t },
-      h("b", { tekst: L.trinnTekst(t) }), h("small", { tekst: t === 10 ? "Med tentamen og eksamen" : "Grunnleggjande matematikk" }));
+      h("b", { tekst: L.trinnTekst(t) }), h("small", { tekst: t === 10 ? "Ungdomstrinnet" : "Grunnleggjande matematikk" }));
     wrap.append(h("h1", { id: "v-trinn-h", tekst: "Kva trinn går du på?" }),
       h("div", { class: "choice", role: "group", "aria-labelledby": "v-trinn-h" }, sju ? val(7) : null, val(10)),
       sju ? null : h("p", { class: "small mut", tekst: "7. trinn er ikkje klart enno. Det kjem i ein seinare versjon." }),
       h("div", { class: "actions" },
         h("button", { type: "button", class: "btn ghost", onclick: tilbake }, "Tilbake"),
         h("button", { type: "button", class: "btn", disabled: !u.trinn, "aria-disabled": u.trinn ? null : "true", onclick: () => { if (u.trinn) vidare(nesteSteg(u)); } }, "Neste")));
-  } else if (u.steg === 4) {
-    const feil = velkomstFeil || [], fFor = id => (feil.find(f => f.id === id) || {}).tekst, eksF = (feil.find(f => f.felt === "eksamen") || {}).tekst;
-    const TYPE = { haust: "Hausttentamen", var: "Vårtentamen", anna: "Anna tentamen" };
-    const rader = u.tentamen.map((t, i) => h("div", { class: "datorad" },
-      h("div", { class: "row" },
-        h("label", { class: "sr-only", for: "v-tt-" + t.id, tekst: "Type tentamen " + (i + 1) }),
-        h("select", { id: "v-tt-" + t.id, class: "inp sel", onchange: e => { t.type = e.target.value; lagreUtkast(u); } },
-          ["haust", "var", "anna"].map(k => h("option", { value: k, selected: t.type === k ? true : null, tekst: TYPE[k] }))),
-        h("button", { type: "button", class: "lnk", "aria-label": "Fjern " + TYPE[t.type].toLowerCase(), onclick: () => { u.tentamen.splice(i, 1); lagreUtkast(u); teikn(false); kunngjer("Rada er fjerna."); } }, "Fjern")),
-      datoFelt("v-td-" + t.id, "Dato", t.dato, v => { t.dato = v; lagreUtkast(u); }, fFor(t.id))));
-    wrap.append(h("h1", { tekst: "Når har du tentamen og eksamen?" }),
-      h("p", { class: "small", tekst: "Valfritt. Datoane blir brukte til nedteljing og plan. Du kan endre dei seinare." }),
-      ...rader,
-      u.tentamen.length < PROFIL.tentamenMaks ? h("button", { type: "button", class: "btn sec sm", onclick: () => { u.tentamen.push({ id: T.nyDatoId(), type: "anna", dato: "" }); lagreUtkast(u); teikn(false); } }, "Legg til tentamen") : null,
-      datoFelt("v-eks", "Eksamensdato", u.eksamen, v => { u.eksamen = v; lagreUtkast(u); }, eksF),
-      h("div", { class: "actions" },
-        h("button", { type: "button", class: "btn ghost", onclick: tilbake }, "Tilbake"),
-        h("button", { type: "button", class: "btn ghost", onclick: () => { u.tentamen = []; u.eksamen = ""; u.veitIkkje = true; vidare(5); } }, "Eg veit ikkje enno"),
-        h("button", { type: "button", class: "btn", onclick: () => {
-          const tent = u.tentamen.filter(t => String(t.dato || "").trim()).map(t => ({ id: t.id, type: t.type, dato: T.tolkDato(t.dato) || t.dato }));
-          const f = T.validerDatoar({ tentamen: tent, eksamen: String(u.eksamen || "").trim() ? (T.tolkDato(u.eksamen) || u.eksamen) : null }, iDag());
-          if (f.length) { velkomstFeil = f; teikn(false); const forste = wrap.isConnected ? document.querySelector("[aria-invalid=true]") : null; if (forste) forste.focus(); kunngjer(f[0].tekst); return; }
-          u.veitIkkje = false; vidare(5); } }, "Neste")));
   } else if (u.steg === 5) {
-    const nn = T.normaliserNamn(u.namn).namn, tent = (u.tentamen || []).filter(t => T.tolkDato(t.dato)), eks = T.tolkDato(u.eksamen);
+    const nn = T.normaliserNamn(u.namn).namn;
     const rad = (k, v, steg) => h("div", { class: "res" }, h("span", null, h("b", { tekst: k }), h("br"), h("span", { tekst: v })), h("button", { type: "button", class: "lnk", "aria-label": "Endre " + k.toLowerCase(), onclick: () => vidare(steg) }, "Endre"));
-    const merk = u.trinn === 10 ? T.datoMerknader({ tentamen: tent, eksamen: eks }, iDag()) : [];
     wrap.append(h("h1", { tekst: "Klar til å starte" }),
       h("div", { class: "card" },
-        rad("Namn", nn || "Ikkje oppgitt", 2), rad("Klassetrinn", L.trinnTekst(u.trinn), 3),
-        u.trinn === 10 ? rad("Datoar", tent.length || eks ? tent.map(t => T.visDato(T.tolkDato(t.dato))).concat(eks ? ["eksamen " + T.visDato(eks)] : []).join(", ") : "Ikkje oppgitt", 4) : null),
-      merk.map(m => h("p", { class: "fb info small", tekst: m })),
+        rad("Namn", nn || "Ikkje oppgitt", 2), rad("Klassetrinn", L.trinnTekst(u.trinn), 3)),
       h("div", { class: "actions" },
         h("button", { type: "button", class: "btn ghost", onclick: tilbake }, "Tilbake"),
         h("button", { type: "button", class: "btn", id: "v-start", onclick: e => {
           if (startar) return; startar = true; e.currentTarget.disabled = true; // dobbelttrykk lagrar ikkje to gonger
-          const r = T.fullforVelkomst(A.lager, { namn: nn, trinn: u.trinn, tentamen: u.trinn === 10 ? tent.map(t => ({ id: t.id, type: t.type, dato: T.tolkDato(t.dato) })) : [], eksamen: u.trinn === 10 ? eks : null }, iDag());
+          const r = T.fullforVelkomst(A.lager, { namn: nn, trinn: u.trinn }, iDag());
           startar = false;
           if (r.alt) { toast("Profilen vart oppretta i ei anna fane."); gaaTil("heim", null, true); return; }
           if (!r.ok) { velkomstFeil = r.feil; e.currentTarget.disabled = false; toast(r.feil[0].tekst); return; }
@@ -350,10 +324,9 @@ function kopiImport(ferdig) {
     status.append(h("div", { class: "card" }, h("h3", { tekst: "Innhald i kopien" }),
       h("ul", { class: "tips" },
         h("li", { tekst: "Laga: " + (i.dato ? T.visDato(i.dato) : "ukjend dato") }),
-        h("li", { tekst: i.svar + " svar, " + i.prover + " prøver, " + i.dagar + " øvingsdagar" }),
+        h("li", { tekst: i.svar + " svar, " + i.dagar + " øvingsdagar" }),
         h("li", { tekst: "Trinn: " + (i.trinn ? L.trinnTekst(i.trinn) : "ikkje oppgitt (blir 10. trinn)") }),
-        h("li", { tekst: "Datoar: " + i.datoar }),
-        h("li", { tekst: i.harNamn ? "Kopien inneheld eit namn" : "Kopien inneheld ikkje namn" })),
+                h("li", { tekst: i.harNamn ? "Kopien inneheld eit namn" : "Kopien inneheld ikkje namn" })),
       h("p", { class: "small", tekst: "Dette erstattar framgangen som ligg på eininga no." }),
       h("div", { class: "actions" }, h("button", { type: "button", class: "btn", onclick: async () => {
         if (!(await stadfest("Hente kopien?", "Framgangen på eininga blir erstatta av kopien.", "Hent kopien", "Avbryt"))) return;
@@ -395,33 +368,14 @@ function innstillingar(rot) {
   const sju = L.trinnOpna(7), tr = p.trinn || 10;
   const trinnVal = t => h("button", { type: "button", class: "valg sm" + (tr === t ? " sel" : ""), "aria-pressed": tr === t ? "true" : "false", onclick: async () => {
     if (t === tr) return;
-    if (t === 7 && !(await stadfest("Byte til 7. trinn?", "Datoar for tentamen og eksamen blir ståande lagra, men blir ikkje viste eller brukte på 7. trinn.", "Byt trinn", "Avbryt"))) return;
-    if (lagraP({ trinn: t }) === true) { A.okt = null; T.skrivJson(A.lager, T.NOKKEL_MILEPAEL, T.stillMilepael(T.reinsMilepael(T.lesJsonTrygt(A.lager, T.NOKKEL_MILEPAEL)))); teikn(false); if (t === 10) toast("Du kan leggje inn datoar for tentamen og eksamen under Profil."); } } }, L.trinnTekst(t));
+    if (t === 7 && !(await stadfest("Byte til 7. trinn?", "Oppgåvene, kapitla og måla blir byte til 7. trinn. Svara dine blir ståande lagra.", "Byt trinn", "Avbryt"))) return;
+    if (lagraP({ trinn: t }) === true) { A.okt = null; T.skrivJson(A.lager, T.NOKKEL_MILEPAEL, T.stillMilepael(T.reinsMilepael(T.lesJsonTrygt(A.lager, T.NOKKEL_MILEPAEL)))); teikn(false); } } }, L.trinnTekst(t));
   const profilKort = h("section", { class: "card", "aria-labelledby": "s-profil" }, h("h2", { id: "s-profil", tekst: "Profil" }),
     h("div", { class: "felt" }, h("label", { for: "p-namn", tekst: "Namn (valfritt)" }), namnInp, h("small", { id: "p-namn-h", class: "mut", tekst: "Blir berre lagra på denne eininga." })),
     h("h3", { id: "p-trinn-h", tekst: "Klassetrinn" }), h("div", { class: "choice", role: "group", "aria-labelledby": "p-trinn-h" }, sju ? trinnVal(7) : null, trinnVal(10)),
     sju ? null : h("p", { class: "small mut", tekst: "7. trinn er ikkje klart enno." }));
-  if (tr === 10) {
-    const TYPE = { haust: "Hausttentamen", var: "Vårtentamen", anna: "Anna tentamen" };
-    const ad = T.aktiveDatoar(p, iDag());
-    profilKort.append(h("h3", { tekst: "Datoar" }));
-    ad.tentamen.forEach(t => profilKort.append(h("div", { class: "res" }, h("span", { tekst: TYPE[t.type] + ": " + T.visDato(t.dato) + (t.passert ? " (passert)" : "") }),
-      h("button", { type: "button", class: "lnk", "aria-label": "Fjern " + TYPE[t.type].toLowerCase() + " " + T.visDato(t.dato), onclick: () => { if (lagraP({ tentamen: p.tentamen.filter(x => x.id !== t.id) }) === true) teikn(false); } }, "Fjern"))));
-    if (ad.eksamen) profilKort.append(h("div", { class: "res" }, h("span", { tekst: "Eksamen: " + T.visDato(ad.eksamen.dato) }), h("button", { type: "button", class: "lnk", "aria-label": "Fjern eksamensdato", onclick: () => { if (lagraP({ eksamen: null }) === true) teikn(false); } }, "Fjern")));
-    if (p.tentamen.length < PROFIL.tentamenMaks) {
-      let type = "anna", dato = "";
-      profilKort.append(h("div", { class: "datorad" },
-        h("label", { for: "p-nytype", tekst: "Ny tentamen" }),
-        h("select", { id: "p-nytype", class: "inp sel", onchange: e => { type = e.target.value; } }, ["anna", "haust", "var"].map(k => h("option", { value: k, tekst: TYPE[k] }))),
-        datoFelt("p-nydato", "Dato", "", v => { dato = v; }),
-        h("button", { type: "button", class: "btn sm sec", onclick: () => { const d = T.tolkDato(dato); if (!d) { toast("Datoen finst ikkje. Skriv til dømes 14.11.2026."); return; } if (lagraP({ tentamen: p.tentamen.concat([{ id: T.nyDatoId(), type, dato: d }]) }) === true) teikn(false); } }, "Legg til tentamen")));
-    }
-    if (!ad.eksamen) { let ed = ""; profilKort.append(datoFelt("p-eks", "Eksamensdato", "", v => { ed = v; }), h("button", { type: "button", class: "btn sm sec", onclick: () => { const d = T.tolkDato(ed); if (!d) { toast("Datoen finst ikkje. Skriv til dømes 02.06.2027."); return; } if (lagraP({ eksamen: d }) === true) teikn(false); } }, "Lagre eksamensdato")); }
-    T.datoMerknader(p, iDag()).forEach(m => profilKort.append(h("p", { class: "fb info small", tekst: m })));
-  }
   profilKort.append(h("div", { class: "actions" },
-    h("button", { type: "button", class: "btn sm ghost danger", onclick: async () => { if (!(await stadfest("Fjerne namnet?", "Namnet blir sletta frå eininga.", "Fjern namn"))) return; T.fjernNamn(A.lager); teikn(false); toast("Namnet er fjerna."); } }, "Fjern namn"),
-    h("button", { type: "button", class: "btn sm ghost danger", onclick: async () => { if (!(await stadfest("Fjerne alle datoar?", "Alle datoar for tentamen og eksamen blir sletta.", "Fjern datoar"))) return; T.fjernAlleDatoar(A.lager); teikn(false); toast("Datoane er fjerna."); } }, "Fjern alle datoar")), lagraStatus);
+    h("button", { type: "button", class: "btn sm ghost danger", onclick: async () => { if (!(await stadfest("Fjerne namnet?", "Namnet blir sletta frå eininga.", "Fjern namn"))) return; T.fjernNamn(A.lager); teikn(false); toast("Namnet er fjerna."); } }, "Fjern namn")), lagraStatus);
   rot.append(profilKort);
   // Utsjånad
   const seg = (namn, val, akt, set) => h("div", { class: "seg", role: "group", "aria-label": namn }, val.map(([v, t]) => h("button", { type: "button", class: akt === v ? "on" : null, "aria-pressed": akt === v ? "true" : "false", onclick: () => { set(v); lagre(); brukUtsjaanad(); teikn(false); } }, t)));
@@ -429,22 +383,20 @@ function innstillingar(rot) {
     h("h3", { tekst: "Tema" }), seg("Tema", [["auto", "Auto"], ["light", "Lys"], ["dark", "Mørk"]], S.theme, v => { A.S.theme = v; }),
     h("h3", { tekst: "Tekststorleik" }), seg("Tekststorleik", [[1, "100\u00a0%"], [1.15, "115\u00a0%"], [1.3, "130\u00a0%"]], S.fs, v => { A.S.fs = v; })));
   // Visning
-  const harDatoar = !!(p.tentamen.length || p.eksamen);
   const sv = (k, v) => { A.S.vis = Object.assign({}, A.S.vis, { [k]: v }); lagre(); kunngjer("Lagra"); };
   rot.append(h("section", { class: "card", "aria-labelledby": "s-vis" }, h("h2", { id: "s-vis", tekst: "Visning" }),
     bryter("vis-rekkje", "Vis dagar på rad", S.vis.rekkje, v => sv("rekkje", v)),
     bryter("vis-framgang", "Vis meldingar om framgang", S.vis.framgang, v => sv("framgang", v)),
-    tr === 10 ? bryter("vis-nedteljing", "Vis nedteljing og plan mot tentamen og eksamen", S.vis.nedteljing && harDatoar, v => sv("nedteljing", v), harDatoar ? null : "Blir brukt når du har lagt inn datoar.") : null,
     bryter("vis-namn", "Bruk namnet mitt i appen", S.vis.namn && !!p.namn, v => sv("namn", v), p.namn ? null : "Blir brukt når du har lagt inn namn.")));
   // Sikkerheitskopi
   rot.append(h("section", { class: "card", "aria-labelledby": "s-kopi" }, h("h2", { id: "s-kopi", tekst: "Sikkerheitskopi" }),
-    h("p", { class: "small", tekst: "Kopien inneheld framgang, trinn, datoar og visningsval. Namn er berre med om du vel det." }),
+    h("p", { class: "small", tekst: "Kopien inneheld framgang, trinn og visningsval. Namn er berre med om du vel det." }),
     kopiEksport(), h("h3", { tekst: "Hent kopi" }), kopiImport(() => teikn(false))));
   // Nullstilling
   rot.append(h("section", { class: "card", "aria-labelledby": "s-null" }, h("h2", { id: "s-null", tekst: "Nullstilling" }),
     h("p", { class: "small", tekst: "Slettar all framgang, profil og alle val på denne eininga." }),
     h("button", { type: "button", class: "btn sm ghost danger", onclick: async () => {
-      if (!(await stadfest("Nullstille alt?", "All framgang, namn, datoar og val blir sletta frå eininga. Dette kan ikkje angrast.", "Nullstill alt"))) return;
+      if (!(await stadfest("Nullstille alt?", "All framgang, namn og val blir sletta frå eininga. Dette kan ikkje angrast.", "Nullstill alt"))) return;
       T.nullstillAlt(A.lager); A.S = T.lastV7(A.lager); brukUtsjaanad(); history.replaceState({ s: "velkomst-rot" }, ""); gaaTil("velkomst");
     } }, "Nullstill alt")));
   // Om versjonen
@@ -455,7 +407,7 @@ function innstillingar(rot) {
 
 const SKJERMAR = {
   velkomst, heim, innstillingar, omappen: omappenFull, vilkaar,
-  sveip: sveipSkjerm, okt: oktSkjerm, ovmeir, kapittel: kapittelSkjerm, prove: proveSkjerm, minefeil: minefeilSkjerm, ovingsark: ovingsarkSkjerm, motprove: motProveFull,
+  sveip: sveipSkjerm, okt: oktSkjerm, ovmeir, kapittel: kapittelSkjerm, minefeil: minefeilSkjerm,
   kunnskap: kunnskapSkjerm, regelbok: regelbokSkjerm, rapport: rapportSkjerm
 };
 
@@ -498,23 +450,12 @@ function matteTastatur(inp) {
     onclick: () => { const s = inp.selectionStart ?? inp.value.length, e2 = inp.selectionEnd ?? inp.value.length; inp.value = inp.value.slice(0, s) + v + inp.value.slice(e2); inp.focus(); inp.setSelectionRange(s + v.length, s + v.length); } }, t)));
 }
 
-// ===== MODUL: js/ui/kladd.js =====
-/** Kladdeark med finger eller penn (pointer events). Innhaldet blir ikkje lagra. */
-function kladdeark() {
-  const c = h("canvas", { "aria-label": "Kladdeark. Teikn med finger eller penn.", role: "img" });
-  let teiknar = false, ctx = null, sist = null;
-  const klar = () => { const r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1; c.width = Math.max(1, r.width * d); c.height = Math.max(1, r.height * d); ctx = c.getContext("2d"); ctx.scale(d, d); ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--ink") || "#17323f"; };
-  c.addEventListener("pointerdown", e => { if (!ctx) klar(); teiknar = true; c.setPointerCapture(e.pointerId); const r = c.getBoundingClientRect(); sist = [e.clientX - r.left, e.clientY - r.top]; e.preventDefault(); });
-  c.addEventListener("pointermove", e => { if (!teiknar) return; const r = c.getBoundingClientRect(), p = [e.clientX - r.left, e.clientY - r.top]; ctx.lineWidth = e.pointerType === "pen" ? 1 + 3 * (e.pressure || 0.5) : 2.5; ctx.beginPath(); ctx.moveTo(sist[0], sist[1]); ctx.lineTo(p[0], p[1]); ctx.stroke(); sist = p; });
-  const slutt = () => { teiknar = false; };
-  c.addEventListener("pointerup", slutt); c.addEventListener("pointercancel", slutt);
-  return h("div", { class: "kladd" }, h("div", { class: "pad" }, c), h("div", { class: "padbar" }, h("button", { type: "button", onclick: () => { if (ctx) ctx.clearRect(0, 0, c.width, c.height); } }, "Tøm kladden")));
-}
-
 // ===== MODUL: js/ui/sveip.js =====
-// Éin felles sveipemotor for mattesveip, kapittel, oppgåvetype, målretta øving og «prøv same oppgåve att».
-// Berre aktivt kort er rendra. Tidlegare kort ligg som data (status, svar, logging) og blir viste att ved sveip tilbake.
-const SVEIP_TERSKEL = 60, FLING_FART = 0.5, LAS_MS = 120;
+// Felles øktlogikk for Sveip, kapittel, oppgåvetype, målretta øving og «prøv same oppgåve att».
+// Tidlegare kort ligg som data (status, svar, logging) og blir viste att ved sveip tilbake. I Sveip (éin skjerm) ligg
+// i tillegg førre og neste kort rendra (inerte) over og under det aktive kortet; maks tre kort i DOM.
+// Gestar finst berre i Sveip (js/ui/sveipemotor.js). Andre økter har vanleg side som rullar, og blir navigerte med knappar og tastatur.
+const LAS_MS = 120;
 function nyOkt(modus, opts) {
   const p = profil(), tr = trinn(), H = M.nyHistorikk(T.lesJsonTrygt(A.lager, M.SETT_NOKKEL));
   return Object.assign({ modus, trinn: tr, kort: [], i: -1, H, rng: lagRng(nyttFro()), kortSidanTips: 0, sisteTips: (A.S.sisteTips || []).slice(-40), kortSidanMelding: 99, oktMeldingar: 0, oktNamn: 0,
@@ -528,12 +469,12 @@ function lagNesteKort(O) {
   O.utan.clear(); O.sisteLRU = -1e9; O.tomForsok = (O.tomForsok || 0) + 1; return lagNesteKort1(O);
 }
 function lagNesteKort1(O) {
-  const eigen = A.S.eigen || {}, logg = A.S.log;
+  const logg = A.S.log;
   for (let forsok = 0; forsok < 40; forsok++) {
     let typeId, fmt = "mc";
     if (O.modus === "igjen") { if (O.kort.length) return null; const o = M.lag(O.feilPost.g, O.feilPost.fro, O.trinn); if (!o) return null; o.typeId = O.feilPost.g; const kanMc = !T.KREV_FRITEKST.has(o.typeId); const fv = kanMc ? M.fleirval(o, O.rng) : null; return T.nyttKort(o, fv ? "mc" : "ft", fv); }
     const siste = O.kort.slice(-6).map(k => k.oppgave.typeId);
-    const ctx = { trinn: O.trinn, rng: O.rng, okt: siste, oktNiva: O.kort.slice(-6).map(k => M.TYPE[k.oppgave.typeId].niva), oktKapittel: O.kort.slice(-2).map(k => M.TYPE[k.oppgave.typeId].kapittel), eigen, utan: O.utan, iDag: iDag(), datoKart: O.trinn === 10 ? T.datoFaktorKart(profil(), iDag(), A.S.vis) : null };
+    const ctx = { trinn: O.trinn, rng: O.rng, okt: siste, oktNiva: O.kort.slice(-6).map(k => M.TYPE[k.oppgave.typeId].niva), oktKapittel: O.kort.slice(-2).map(k => M.TYPE[k.oppgave.typeId].kapittel), utan: O.utan, iDag: iDag() };
     if (O.modus === "mattesveip") { const v = T.velType(logg, ctx); if (!v) return null; typeId = v.id; }
     else {
       const typar = O.typar && O.typar.length ? O.typar.filter(id => !O.utan.has(id)) : null; if (typar && !typar.length) return null;
@@ -555,9 +496,27 @@ function lagNesteKort1(O) {
 function startOkt(modus, opts, skjerm) { A.okt = nyOkt(modus, opts); gaaTil(skjerm || "okt"); }
 function oktSkjerm(rot) {
   const O = A.okt; if (!O) { gaaTil("ovmeir", null, true); return; }
-  const tittel = O.tittel || (O.modus === "mattesveip" ? "Mattesveip" : "Øving");
-  rot.append(topp(tittel, { tilbake: O.modus !== "mattesveip" }));
-  if (O.modus === "mattesveip") rot.append(h("div", { class: "livewin", id: "dagsmaal", "aria-live": "polite" }));
+  const tittel = O.tittel || (O.modus === "mattesveip" ? SVEIP : "Øving");
+  rot.append(topp(tittel, { tilbake: O.modus !== "mattesveip", rekkje: O.modus === "mattesveip" }));
+  if (einskjerm()) {
+    // v8.0 (D1): topplinje + kortflate + verktøylinje + botnmeny på éin skjerm. Overlegga ligg inne i kortflata og skyv ikkje innhald.
+    document.body.classList.add("einskjerm");
+    const topp2 = h("div", { class: "toppfelt", id: "toppfelt" },
+      h("div", { id: "fbtopp", class: "fbtopp", hidden: true, role: "status", "aria-live": "polite" }),
+      h("div", { id: "melding", class: "melding", hidden: true, role: "status", "aria-live": "polite" }),
+      h("div", { id: "tipsboks", class: "tipsboks", hidden: true, role: "note" }));
+    const ark = h("div", { id: "panel", class: "panel ark", hidden: true, role: "dialog", "aria-modal": "false", "aria-labelledby": "ark-h" });
+    vernOverlegg(topp2); vernOverlegg(ark);
+    const flate = h("div", { class: "kortflate", id: "kortflate" }, h("div", { id: "kortplass", class: "kortplass" }), topp2, ark);
+    rot.append(flate, h("div", { class: "verktoy kortbar", id: "kortbar" },
+      h("span", { id: "kortverktoy", class: "kverk" }), h("span", { class: "grow" }),
+      h("button", { type: "button", class: "ib knav", id: "s-forre", "aria-label": "Førre oppgåve", onclick: () => forre() }, svgIkon(ikon.opp)),
+      h("button", { type: "button", class: "ib knav", id: "s-neste", "aria-label": "Neste oppgåve", onclick: () => neste() }, svgIkon(ikon.ned))));
+    settHogd();
+    kopleSveipemotor(flate);
+    if (O.i < 0) neste(true); else visKort();
+    return;
+  }
   rot.append(h("div", { id: "melding", class: "melding", hidden: true, role: "status", "aria-live": "polite" }));
   rot.append(h("div", { id: "tipsboks", class: "tipsboks", hidden: true, role: "note" }));
   const flate = h("div", { class: "kortflate", id: "kortflate" });
@@ -565,39 +524,53 @@ function oktSkjerm(rot) {
   rot.append(h("div", { class: "actions sveipnav" },
     h("button", { type: "button", class: "btn ghost", id: "s-forre", onclick: () => forre() }, "Førre"),
     h("button", { type: "button", class: "btn", id: "s-neste", onclick: () => neste() }, "Neste oppgåve")));
-  rot.append(h("p", { class: "small mut c", tekst: "Sveip opp for neste oppgåve, ned for førre. Piltastane fungerer òg." }));
-  kopleSveip(flate);
+  // v8.0 (D1): hjelpeteksten om sveip er flytta til «Om appen». v8.0 (E): ingen gestar her; sida rullar som vanleg.
   if (O.i < 0) neste(true); else visKort();
 }
-function oppdaterDagsmaal() {
-  const el = document.getElementById("dagsmaal"); if (!el) return;
-  const n = T.svarIDag(A.S.log, iDag()), mal = OPPGAVEMENGD.dagsmaal;
-  el.replaceChildren(...[h("span", { tekst: Math.min(n, mal) + " av " + mal + " i dag" }), n >= mal ? h("span", { class: "small mut", tekst: "Dagsmålet er nådd. Du kan halde fram så lenge du vil." }) : null].filter(Boolean));
-}
 function neste(forste) {
-  const O = A.okt; if (!O) return; const no = performance.now(); if (!forste && no - O.las < LAS_MS) return; if (!forste) O.las = no; // oppstartskortet låser ikkje
+  const O = A.okt; if (!O) return; fullforSveip(); const no = performance.now(); if (!forste && no - O.las < LAS_MS) return; if (!forste) O.las = no; // oppstartskortet låser ikkje
+  bytKort(1);
+}
+function forre() { const O = A.okt; if (!O || O.i <= 0) return; fullforSveip(); const no = performance.now(); if (no - O.las < LAS_MS) return; O.las = no; bytKort(-1); }
+/** Byter eitt kort fram (1) eller tilbake (-1) utan tidslås (sveipemotoren og hjulet har eigne låsar). Returnerer true når kortet vart bytt.
+ *  Teljarane for tips og milepælar aukar første gong eit kort blir vist (k.vist), også når kortet er laga på førehand som neste kort. */
+function bytKort(dir) {
+  const O = A.okt; if (!O) return false;
+  if (dir < 0) { if (O.i <= 0) return false; lukkPanel(); skjulMelding(); skjulTips(); O.i--; visKort(); return true; }
   lukkPanel(); skjulMelding(); skjulTips();
-  if (O.i < O.kort.length - 1) { O.i++; visKort(); return; }
-  const k = lagNesteKort(O);
-  if (!k) { if (O.modus === "igjen" && O.kort.length) { toast("Det var den oppgåva."); return; } visTom(); return; }
-  O.kort.push(k); O.i = O.kort.length - 1; O.kortSidanTips++; O.kortSidanMelding++;
+  if (O.i < O.kort.length - 1) O.i++;
+  else {
+    const k = lagNesteKort(O);
+    if (!k) { if (O.modus === "igjen" && O.kort.length) { toast("Det var den oppgåva."); return false; } visTom(); return false; }
+    leggTilKort(O, k); O.i = O.kort.length - 1;
+  }
+  const k = O.kort[O.i], ny = !k.vist; if (ny) { k.vist = true; O.kortSidanTips++; O.kortSidanMelding++; }
+  visKort();
+  if (ny) visTipsOmAktuelt(k);
+  return true;
+}
+function leggTilKort(O, k) {
+  O.kort.push(k);
   // Berre nærliggjande kort blir haldne i minnet med full oppgåvetekst; eldre kort blir komprimerte.
   if (O.kort.length > 30) { const g = O.kort[O.kort.length - 31]; if (g && g.oppgave && !g.komprimert) { g.oppgave = { typeId: g.oppgave.typeId, id: g.oppgave.id, sporsmal: "Denne oppgåva er lukka.", uttrykk: "", svar: g.oppgave.svar, metode: g.oppgave.metode, retting: g.oppgave.retting, fasit: g.oppgave.fasit }; g.komprimert = true; } }
-  visKort();
-  visTipsOmAktuelt(k);
 }
-function forre() { const O = A.okt; if (!O || O.i <= 0) return; const no = performance.now(); if (no - O.las < LAS_MS) return; O.las = no; lukkPanel(); skjulMelding(); skjulTips(); O.i--; visKort(); }
-function visTom() { const f = document.getElementById("kortflate"); if (f) f.replaceChildren(h("div", { class: "card" }, h("h2", { tekst: "Ingen fleire nye oppgåver her no" }), h("p", { tekst: "Du har vore gjennom dei oppgåvene som finst for dette utvalet. Prøv eit anna kapittel eller Mattesveip." }))); }
+/** Sveip: neste kort blir laga på førehand slik at det kan liggje rendra under det aktive kortet. Finst det ikkje fleire, blir O.slutt sett. */
+function forhandsLag(O) {
+  if (O.test || O.i < O.kort.length - 1 || O.slutt) return;
+  const k = lagNesteKort(O); if (k) leggTilKort(O, k); else O.slutt = true;
+}
+function visTom() { const f = document.getElementById("kortplass") || document.getElementById("kortflate"); if (f) f.replaceChildren(h("div", { class: "card" }, h("h2", { tekst: "Ingen fleire nye oppgåver her no" }), h("p", { tekst: "Du har vore gjennom dei oppgåvene som finst for dette utvalet. Prøv eit anna kapittel eller Sveip." }))); }
 function visTipsOmAktuelt(k) {
   const O = A.okt; if (O.modus === "igjen") return;
   const t = T.velTips(X.TIPSBANK, { trinn: O.trinn, kortSidanTips: O.kortSidanTips, siste: O.sisteTips, typeId: k.oppgave.typeId, kapittel: M.TYPE[k.oppgave.typeId].kapittel, logg: A.S.log, rng: O.rng });
   const b = document.getElementById("tipsboks"); if (!t || !b) return;
   O.kortSidanTips = 0; O.sisteTips.push(t.id); A.S.sisteTips = O.sisteTips.slice(-40); lagre();
-  b.replaceChildren(h("b", { tekst: "Tips" }), h("span", { tekst: " " + t.tekst })); b.hidden = false;
+  b.replaceChildren(h("p", { class: "grow" }, h("b", { tekst: "Tips" }), " " + t.tekst), h("button", { type: "button", class: "ib lukk", "aria-label": "Lukk tipset", onclick: skjulTips }, "×")); b.hidden = false;
 }
 function visKort() {
   const O = A.okt, k = O.kort[O.i], f = document.getElementById("kortflate"); if (!f || !k) return;
   const o = k.oppgave, nr = O.i + 1;
+  if (einskjerm() && document.getElementById("kortplass")) { visKortEin(k, nr); return; }
   const art = h("article", { class: "card oppgkort", "aria-label": "Oppgåve " + nr });
   art.append(h("p", { class: "small mut", tekst: "Oppgåve " + nr + " · " + L.namnAv(o.typeId || o.id) }));
   art.append(oppgaveInnhald(o, "tq-" + nr));
@@ -610,7 +583,6 @@ function visKort() {
   art.append(h("div", { id: "panel", class: "panel", hidden: true }));
   f.replaceChildren(art);
   const s = document.getElementById("s-forre"); if (s) s.disabled = O.i <= 0;
-  oppdaterDagsmaal();
   const tq = document.getElementById("tq-" + nr); if (tq) tq.focus({ preventScroll: true });
   kunngjer("Oppgåve " + nr);
   window.scrollTo(0, 0);
@@ -625,6 +597,7 @@ function mcSvar(k, fb) {
       const ok = i === k.fv.k, r = T.svarKort(k, ok, 2), fk = ok ? null : T.feilKategori(k.fv.forklaring[i]);
       k.fb = { cls: ok ? "ok" : r.ferdig ? "bad" : "info", tekst: T.tilbakemelding({ rett: ok, forsok: k.forsok, hint: k.hint, kategori: fk, forklaring: ok ? null : k.fv.forklaring[i] || null, kanProve: !r.ferdig }) };
       if (r.logg) ferdigKort(k, r.r, "mc", k.fv.alternativ.length, fk);
+      if (einskjerm()) { if (k.status === "ny") k.fbTopp = true; else { k.fbTopp = false; A.okt.panel = "fb"; A.okt.arkFra = null; } }
       visKort();
     } }, trygHtml(a)));
   });
@@ -658,7 +631,7 @@ function delSvar(k, fb) {
     const sjekk = () => {
       if (st.r != null) return; const sv = inp.value; st.tekst = sv; if (erTomt(sv)) { dfb.textContent = "Skriv eit svar først."; return; }
       const ok = rett(d.retting, sv).ok; st.forsok++;
-      if (ok || st.forsok >= 2) { st.r = ok ? (st.forsok === 1 ? 2 : 1) : 0; if (!k.delLogga[d.del]) { k.delLogga[d.del] = true; loggSvar(k, st.r, "ft", null, null, d.del); } }
+      if (ok || st.forsok >= 2) { st.r = ok ? T.rFraForsok(st.forsok, k.hint) : 0; if (!k.delLogga[d.del]) { k.delLogga[d.del] = true; loggSvar(k, st.r, "ft", null, null, d.del); } }
       if (o.delsporsmal.every(x => k.delsvar[x.del] && k.delsvar[x.del].r != null) && k.status === "ny") { const r = o.delsporsmal.every(x => k.delsvar[x.del].r >= 1) ? 2 : 0; k.status = "svart"; k.r = r; if (!k.logga) { k.logga = true; ferdigKort(k, r, "ft", null, null, true); } }
       visKort();
     };
@@ -668,24 +641,22 @@ function delSvar(k, fb) {
   return wrap;
 }
 /** Felles logging når eit kort er ferdig. Kvart kort blir logga éin gong (kort.logga). */
-function ferdigKort(k, r, fmt, alt, kategori, berreHeilt) {
+function ferdigKort(k, r, fmt, alt, kategori, berreHeilt, losning) {
   const O = A.okt, o = k.oppgave;
-  if (!berreHeilt) loggSvar(k, r, fmt, alt, kategori);
+  if (!berreHeilt) loggSvar(k, r, fmt, alt, kategori, null, losning);
   if (r === 0 && Number.isFinite(o.fro)) A.S.feilFro = T.lagreFeilFro(A.S.feilFro, { g: o.typeId, fro: o.fro, t: T.no().getTime() });
-  T.registrerAktivDag(A.S, iDag()); lagre(); oppdaterDagsmaal();
+  T.oppdaterAktivDag(A.S, iDag()); lagre(); oppdaterRekkje();
   // Milepæl: aldri etter feil svar eller hint, maks 1 per 8 kort og 3 per økt.
   const reg = T.lesJsonTrygt(A.lager, T.NOKKEL_MILEPAEL);
-  const res = T.oppdaterMilepael(reg, A.S.log, { trinn: O.trinn, eigen: A.S.eigen, sisteRett: r >= 1, hint: k.hint, kortSidanMelding: O.kortSidanMelding, oktMeldingar: O.oktMeldingar, kortSidanTips: O.kortSidanTips, vis: A.S.vis.framgang !== false, forsteOkt: O.forsteOkt });
+  const res = T.oppdaterMilepael(reg, A.S.log, { trinn: O.trinn, sisteRett: r >= 1, hint: k.hint, kortSidanMelding: O.kortSidanMelding, oktMeldingar: O.oktMeldingar, kortSidanTips: O.kortSidanTips, vis: A.S.vis.framgang !== false, forsteOkt: O.forsteOkt });
   T.skrivJson(A.lager, T.NOKKEL_MILEPAEL, res.reg);
   if (res.melding) { O.kortSidanMelding = 0; O.oktMeldingar++; let tekst = res.melding.tekst; const p = profil();
     if (p && p.namn && A.S.vis.namn !== false && O.oktNamn < PERSONLEG_NAMN_MAKS && O.oktMeldingar % 3 === 1) { tekst = T.medNamn("Bra arbeid, {namn}. " + tekst, "milepael", p, A.S.vis); O.oktNamn++; }
     visMelding(tekst); }
 }
 const PERSONLEG_NAMN_MAKS = 3;
-function loggSvar(k, r, fmt, alt, kategori, del) {
-  const o = k.oppgave, e = { t: T.no().getTime(), g: o.typeId, c: L.kapittelAv(o.typeId), r, fmt, k: A.okt.trinn };
-  if (alt) e.alt = alt; if (kategori) e.f = kategori; if (del) e.del = del; if (k.hint) e.hint = true;
-  A.S.log.push(e);
+function loggSvar(k, r, fmt, alt, kategori, del, losning) {
+  A.S.log.push(T.loggPost(k, r, { t: T.no().getTime(), fmt, trinn: A.okt.trinn, alt, f: kategori, del, losning }));
 }
 let meldingTimer = null;
 function visMelding(tekst) {
@@ -703,58 +674,272 @@ function visLoysing(k, fb, utanSvar) {
     o.steg && o.steg.length ? h("ol", { class: "tips steg" }, o.steg.map(s => h("li", { tekst: s }))) : h("p", { class: "small", tekst: String(o.metode || "").replace(/<[^>]+>/g, "") })));
 }
 function verktoy(k) {
-  const o = k.oppgave, O = A.okt, eigen = (A.S.eigen || {})[o.typeId], kladdMerkt = !!(A.S.kladd || {})[o.typeId];
+  const O = A.okt;
   return h("div", { class: "verktoy" },
     h("button", { type: "button", class: "chip", "aria-expanded": O.panel === "hint" ? "true" : "false", onclick: () => opnePanel("hint", k) }, "Hint"),
-    h("button", { type: "button", class: "chip", "aria-expanded": O.panel === "kladd" ? "true" : "false", onclick: () => opnePanel("kladd", k) }, "Kladd"),
-    k.status === "ny" ? h("button", { type: "button", class: "chip", onclick: () => { T.opneFasit(k); visKort(); } }, "Vis løysinga") : null,
-    O.modus !== "mattesveip" ? h("button", { type: "button", class: "chip" + (kladdMerkt ? " ok" : ""), "aria-pressed": kladdMerkt ? "true" : "false", onclick: () => { A.S.kladd = Object.assign({}, A.S.kladd); if (kladdMerkt) delete A.S.kladd[o.typeId]; else A.S.kladd[o.typeId] = T.no().getTime(); lagre(); visKort(); kunngjer(kladdMerkt ? "Markeringa er fjerna." : "Markert: treng kladd."); } }, kladdMerkt ? "Treng kladd ✓" : "Eg treng kladd til denne") : null,
-    h("button", { type: "button", class: "lnk eigen", "aria-pressed": eigen && eigen.aktiv ? "true" : "false", onclick: () => { A.S.eigen = Object.assign({}, A.S.eigen); if (eigen && eigen.aktiv) A.S.eigen[o.typeId] = { t: eigen.t, aktiv: false, oppheva: T.no().getTime() }; else A.S.eigen[o.typeId] = { t: T.no().getTime(), aktiv: true }; lagre(); visKort(); kunngjer(eigen && eigen.aktiv ? "Markeringa er oppheva." : "Markert som noko du vil øve meir på."); } },
-      eigen && eigen.aktiv ? "Oppheve «Dette kan eg ikkje enno»" : "Dette kan eg ikkje enno"));
+    k.status === "ny" ? h("button", { type: "button", class: "chip", onclick: () => { const ny = !k.logga; T.opneFasit(k); if (ny && k.logga) ferdigKort(k, 0, k.fmt, k.fmt === "mc" && k.fv ? k.fv.alternativ.length : null, null, false, true); visKort(); } }, "Vis løysinga") : null);
 }
 function opnePanel(kva, k) {
   const O = A.okt, p = document.getElementById("panel"); if (!p) return;
+  if (einskjerm()) { if (O.panel === kva) { lukkPanel(true); return; } O.panel = kva; if (kva === "hint") k.hint = true; O.arkFra = kva === "hint" ? "k-hint" : "k-los"; teiknArk(k); teiknKortbar(k); fokusArk(); return; }
   if (O.panel === kva) { lukkPanel(); return; }
-  O.panel = kva;
-  if (kva === "hint") { k.hint = true; const tekst = k.oppgave.hint || "Start med det du veit, og skriv det opp steg for steg."; p.replaceChildren(h("p", { class: "callout small" }, h("b", { tekst: "Hint" }), trygHtml(tekst)), h("button", { type: "button", class: "btn sm ghost", onclick: lukkPanel }, "Lukk hint")); }
-  else { p.replaceChildren(kladdeark(), h("button", { type: "button", class: "btn sm ghost", onclick: lukkPanel }, "Lukk kladden")); }
-  p.hidden = false; const f = p.querySelector("button,canvas"); if (f && kva === "hint") f.focus();
+  O.panel = kva; k.hint = true;
+  const tekst = k.oppgave.hint || "Start med det du veit, og skriv det opp steg for steg.";
+  p.replaceChildren(h("p", { class: "callout small" }, h("b", { tekst: "Hint" }), trygHtml(tekst)), h("button", { type: "button", class: "btn sm ghost", onclick: lukkPanel }, "Lukk hint"));
+  p.hidden = false; const f = p.querySelector("button"); if (f) f.focus();
 }
 /** Escape lukkar først underpanelet. Returnerer true om noko vart lukka. */
-function lukkPanel() { const O = A.okt, p = document.getElementById("panel"); if (!O || !O.panel) return false; O.panel = null; if (p) { p.hidden = true; p.replaceChildren(); } return true; }
-/** Sveiping med mus, penn og touch. Sveip fungerer berre når sida ikkje kan rulle vidare i same retning (lange oppgåver kan lesast). */
-function kopleSveip(flate) {
-  let st = null;
-  const kanRulle = retning => retning > 0 ? window.scrollY + window.innerHeight < document.documentElement.scrollHeight - 2 : window.scrollY > 2;
-  const start = (x, y) => { st = { x, y, t: performance.now(), sy: window.scrollY }; };
-  const slutt = (x, y) => {
-    if (!st) return; const dx = x - st.x, dy = y - st.y, dt = performance.now() - st.t, s = st; st = null;
-    if (Math.abs(dy) < Math.abs(dx) * 1.5) return; // diagonalt: ikkje sveip
-    const fart = Math.abs(dy) / Math.max(dt, 1); if (!(Math.abs(dy) >= SVEIP_TERSKEL || (Math.abs(dy) >= 30 && fart > FLING_FART))) return;
-    if (Math.abs(window.scrollY - s.sy) > 2) return; // sida rulla: lesing, ikkje sveip
-    const retning = dy < 0 ? 1 : -1; if (kanRulle(retning)) return;
-    retning > 0 ? neste() : forre();
-  };
-  const ignorer = t => t.closest && t.closest("button,input,textarea,select,canvas,.pad,a,label,pre,.tabwrap,.mathbox");
-  flate.addEventListener("pointerdown", e => { if (e.pointerType === "touch" || ignorer(e.target)) return; start(e.clientX, e.clientY); });
-  flate.addEventListener("pointerup", e => { if (e.pointerType === "touch") return; slutt(e.clientX, e.clientY); });
-  flate.addEventListener("pointercancel", e => { if (e.pointerType !== "touch") st = null; }); // nettlesaren sender pointercancel når touch blir til panorering; touch blir handtert under
-  flate.addEventListener("touchstart", e => { if (e.touches.length !== 1 || ignorer(e.target)) { st = null; return; } start(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
-  flate.addEventListener("touchend", e => { const t = e.changedTouches[0]; if (t) slutt(t.clientX, t.clientY); }, { passive: true });
-  flate.addEventListener("touchcancel", () => { st = null; }, { passive: true });
+function lukkPanel(tilbake) {
+  const O = A.okt, p = document.getElementById("panel"); if (!O || !O.panel) return false; O.panel = null;
+  if (p && einskjerm()) { const k = O.kort[O.i]; if (k) { teiknArk(k); teiknKortbar(k); } if (tilbake) { const fra = O.arkFra && document.getElementById(O.arkFra), tq = document.querySelector("#kortplass .oppgkort .tq"); (fra || tq) && (fra || tq).focus({ preventScroll: true }); } O.arkFra = null; return true; }
+  if (p) { p.hidden = true; p.replaceChildren(); } return true;
 }
 /** Tastaturlyttar på dokumentet (registrert éin gong i start). */
 function tastSveip(e) {
   if (["sveip", "okt"].indexOf(A.skjerm) < 0 || !A.okt) return;
   if (document.querySelector("dialog[open]")) return;
-  if (e.key === "Escape") { if (lukkPanel()) { e.preventDefault(); return; } if (!document.getElementById("melding")?.hidden) { skjulMelding(); e.preventDefault(); } return; }
-  const inn = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName); if (inn) return;
+  if (e.key === "Escape") { if (lukkPanel(true)) { e.preventDefault(); return; } const ft = document.getElementById("fbtopp"); if (ft && !ft.hidden) { const k = A.okt.kort[A.okt.i]; if (k) k.fbTopp = false; ft.hidden = true; ft.replaceChildren(); e.preventDefault(); return; } if (!document.getElementById("melding")?.hidden) { skjulMelding(); e.preventDefault(); return; } const tb = document.getElementById("tipsboks"); if (tb && !tb.hidden) { skjulTips(); e.preventDefault(); } return; }
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  const ae = document.activeElement, inn = ae && (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) || ae.isContentEditable); if (inn) return;
   if (e.key === "ArrowDown" || e.key === "PageDown") { e.preventDefault(); neste(); }
   else if (e.key === "ArrowUp" || e.key === "PageUp") { e.preventDefault(); forre(); }
 }
 function sveipSkjerm(rot) {
-  if (!A.okt || A.okt.modus !== "mattesveip" || A.okt.trinn !== trinn()) A.okt = nyOkt("mattesveip", { tittel: "Mattesveip" });
+  if (!A.okt || A.okt.modus !== "mattesveip" || A.okt.trinn !== trinn()) A.okt = nyOkt("mattesveip", { tittel: SVEIP });
   oktSkjerm(rot);
+}
+
+// ===== MODUL: js/ui/einskjerm.js (v8.0 D1) =====
+/** Sveip på éin skjerm gjeld fana Sveip (modus «mattesveip»). Andre øvingsøkter har framleis vanleg side. */
+function einskjerm() { const O = A.okt; return !!(O && O.modus === "mattesveip" && ["sveip", "okt"].indexOf(A.skjerm) >= 0); }
+/** Overlegg skal ikkje starte ein sveip i kortflata (berre Pointer Events; ingen touch-lyttarar). */
+function vernOverlegg(el) { ["pointerdown", "pointerup", "wheel"].forEach(t => el.addEventListener(t, e => e.stopPropagation(), { passive: true })); }
+/** Høgda på botnmenyen og vindauget som CSS-variablar. dvh blir brukt der det finst, visualViewport elles. */
+function settHogd() {
+  const d = document.documentElement, vv = window.visualViewport;
+  if (A.nav && !A.nav.hidden) d.style.setProperty("--navh", A.nav.offsetHeight + "px");
+  d.style.setProperty("--apph", Math.round(vv ? vv.height : innerHeight) + "px");
+}
+let tilpassVent = 0;
+function tilpassVindauge() { if (!document.body.classList.contains("einskjerm")) return; cancelAnimationFrame(tilpassVent); tilpassVent = requestAnimationFrame(() => { settHogd(); document.querySelectorAll("#kortplass .kside").forEach(a => tilpassKort(a)); }); }
+function visKortEin(k, nr) {
+  const O = A.okt, plass = document.getElementById("kortplass");
+  avbrytSveipVising();
+  const art = lagKortside(k, nr, false), gml = plass.querySelector(".oppgkort");
+  plass.querySelectorAll(":scope > :not(.kside)").forEach(e => e.remove()); // t.d. «Ingen fleire nye oppgåver»
+  if (gml) gml.replaceWith(art); else plass.prepend(art);
+  visFbTopp(k); teiknArk(k); teiknKortbar(k);
+  settHogd(); tilpassKort(art);
+  teiknNaboar();
+  if (O.panel) fokusArk(); else { const tq = document.getElementById("tq-" + nr); if (tq) tq.focus({ preventScroll: true }); }
+  kunngjer("Oppgåve " + nr);
+  window.scrollTo(0, 0);
+}
+/** Lagar ei kortside. Aktivt kort: article.oppgkort.en. Nabokort: article.nabo, inert og aria-hidden, alle kontrollar avslått. */
+function lagKortside(k, nr, nabo) {
+  const o = k.oppgave;
+  const art = h("article", nabo ? { class: "card kside nabo", "aria-hidden": "true", inert: true } : { class: "card oppgkort en kside", "aria-label": "Oppgåve " + nr },
+    h("p", { class: "kmeta small mut", tekst: "Oppgåve " + nr + " · " + L.namnAv(o.typeId || o.id) }),
+    h("div", { class: "kinn" }, oppgaveInnhald(o, (nabo ? "nq-" : "tq-") + nr)),
+    o.delsporsmal ? delSvar(k, null) : k.fmt === "mc" && k.fv ? mcSvar(k, null) : ftSvar(k, null));
+  if (nabo) art.querySelectorAll("button,input,select,textarea,[id]").forEach(e => { if ("disabled" in e) e.disabled = true; if (e.id && !/^nq-/.test(e.id)) e.removeAttribute("id"); });
+  return art;
+}
+/** Førre og neste kort ligg rendra over og under det aktive kortet (maks tre kort i DOM). Uendra nabokort blir gjenbrukte. */
+function teiknNaboar() {
+  const O = A.okt, plass = document.getElementById("kortplass"); if (!O || !plass) return;
+  if (O.test) { plass.querySelectorAll(".nabo").forEach(e => e.remove()); return; }
+  forhandsLag(O);
+  [-1, 1].forEach(d => {
+    const j = O.i + d, k = O.kort[j], gml = plass.querySelector('.nabo[data-pos="' + d + '"]');
+    const nokkel = k ? j + ":" + k.status + ":" + k.valt.join(",") + ":" + (k.komprimert ? 1 : 0) : "";
+    if (gml && k && gml.dataset.nokkel === nokkel) return;
+    if (gml) gml.remove();
+    if (!k) return;
+    const art = lagKortside(k, j + 1, true); art.dataset.pos = d; art.dataset.nokkel = nokkel; plass.append(art); tilpassKort(art);
+  });
+}
+/** Mellombels tilbakemelding (feil på første forsøk) øvst i kortflata. Ho dekkjer ikkje alternativa. */
+function visFbTopp(k) {
+  const e = document.getElementById("fbtopp"); if (!e) return;
+  const vis = !!(k.fbTopp && k.fb && k.status === "ny"); e.replaceChildren(); e.hidden = !vis;
+  if (vis) e.append(h("p", { class: "fb " + k.fb.cls + " grow", tekst: k.fb.tekst }), h("button", { type: "button", class: "ib lukk", "aria-label": "Lukk tilbakemeldinga", onclick: () => { k.fbTopp = false; visFbTopp(k); } }, "×"));
+}
+/** Arket nedst i kortflata: hint, eller tilbakemelding og løysing. Er kortet ferdig, ligg løysinga i arket sjølv når det er lukka. */
+function teiknArk(k) {
+  const O = A.okt, p = document.getElementById("panel"); if (!p) return;
+  const o = k.oppgave, ferdig = k.status === "svart" || k.status === "fasit", ut = [];
+  if (O.panel === "hint") ut.push(h("h2", { id: "ark-h", class: "arkh", tabindex: "-1", tekst: "Hint" }), h("div", { class: "arktekst" }, trygHtml(o.hint || "Start med det du veit, og skriv det opp steg for steg.")),
+    h("div", { class: "actions" }, h("button", { type: "button", class: "btn sm ghost", onclick: () => lukkPanel(true) }, "Lukk hint")));
+  else if (ferdig) {
+    const fb = h("div", { class: "fbwrap" }); if (k.fb) fb.append(h("p", { class: "fb " + k.fb.cls, tekst: k.fb.tekst }));
+    visLoysing(k, fb, k.status === "fasit");
+    ut.push(h("h2", { id: "ark-h", class: "arkh sr-only", tabindex: "-1", tekst: "Løysing" }), fb,
+      h("div", { class: "actions" }, h("button", { type: "button", class: "btn sm ghost", onclick: () => lukkPanel(true) }, "Lukk"), h("button", { type: "button", class: "btn sm", onclick: () => neste() }, "Neste oppgåve")));
+  }
+  p.replaceChildren(...ut); p.hidden = !(O.panel && ut.length);
+}
+function fokusArk() { const a = document.getElementById("ark-h"); if (a && !document.getElementById("panel").hidden) a.focus({ preventScroll: true }); }
+/** Verktøylinja under kortflata: Hint, Vis løysinga (eller Løysing når kortet er ferdig), Førre og Neste. */
+function teiknKortbar(k) {
+  const O = A.okt, v = document.getElementById("kortverktoy"); if (!v) return;
+  const ferdig = k.status !== "ny", alt = k.fmt === "mc" && k.fv ? k.fv.alternativ.length : null;
+  v.replaceChildren(h("button", { type: "button", class: "chip", id: "k-hint", "aria-expanded": O.panel === "hint" ? "true" : "false", onclick: () => opnePanel("hint", k) }, "Hint"),
+    ferdig ? h("button", { type: "button", class: "chip", id: "k-los", "aria-expanded": O.panel === "fb" ? "true" : "false", onclick: () => opnePanel("fb", k) }, "Løysing")
+      : h("button", { type: "button", class: "chip", id: "k-los", onclick: () => { const ny = !k.logga; T.opneFasit(k); if (ny && k.logga) ferdigKort(k, 0, k.fmt, alt, null, false, true); k.fbTopp = false; O.panel = "fb"; O.arkFra = "k-los"; visKort(); } }, "Vis løysinga"));
+  const s = document.getElementById("s-forre"); if (s) s.disabled = O.i <= 0;
+}
+/** v8.0 (D1): tilpassar kortet til kortflata. Oppsetta blir prøvde i fast rekkjefølgje, og det første som får plass, blir brukt:
+ *  smal skjerm: éi kolonne, så 2 × 2, så 2 × 2 med trinnvis mindre skrift. Brei skjerm: 2 × 2 (låg skjerm: alternativa til høgre).
+ *  Figurar får så stor plass som mogleg (opptil 1,5 × naturleg storleik) og blir først minka ned mot eit golv som søkk trinnvis.
+ *  Brødtekst blir aldri mindre enn 15 px på mobil og 16 px på nettbrett og PC, og aldri under 70 % av vald tekststorleik.
+ *  Får innhaldet ikkje plass med minste oppsett, kan kortet rulle internt (naudløysing, data-passar="0"). */
+const KORT_NIVA = 8;
+function tilpassKort(art) {
+  art = art || document.querySelector("#kortplass .oppgkort.en"); const flate = document.getElementById("kortflate"); if (!art || !flate) return null;
+  const W = flate.clientWidth, H = flate.clientHeight; if (!W || !H) return null;
+  const rotPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, mobil = Math.min(innerWidth, innerHeight) < 600;
+  const smin = Math.min(1, Math.max((mobil ? 15 : 16) / (1.08 * rotPx), 0.7));
+  const lag = W >= 560 ? (H < 330 ? ["side"] : ["to", "side"]) : ["ein", "to"], liste = [];
+  for (let i = 0; i <= KORT_NIVA; i++) lag.forEach(l => { if (!(i > 0 && l === "ein")) liste.push({ l, i, s: Math.max(smin, 1 - 0.04 * i), m: Math.max(0.6, 1 - 0.06 * i), golv: Math.max(0.3, 0.8 - 0.07 * i) }); });
+  art.classList.remove("rull");
+  const sjekk = [".kinn", ".kinn > *", ".opts", ".alt", ".mathbox", "pre", ".tabwrap", ".figwrap"].join(",");
+  const passar = () => art.scrollHeight <= art.clientHeight + 1 && art.scrollWidth <= art.clientWidth + 1 &&
+    Array.prototype.every.call(art.querySelectorAll(sjekk), e => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1);
+  const figurar = Array.prototype.filter.call(art.querySelectorAll(".figwrap svg"), svg => { const vb = (svg.getAttribute("viewBox") || "").split(/[\s,]+/).map(Number); if (vb.length < 4 || !(vb[2] > 0 && vb[3] > 0)) return false; svg._vb = vb; return true; });
+  const topp = figurar.length ? Math.max(...figurar.map(svg => Math.min(1.5, 0.6 * H / ((+svg.getAttribute("width") || svg._vb[2]) * svg._vb[3] / svg._vb[2])))) : 1;
+  let val = null;
+  for (const c of liste) {
+    brukOppsett(art, c);
+    if (!figurar.length) { if (passar()) { val = c; break; } continue; }
+    brukFigur(figurar, art, topp); if (passar()) { val = c; c.fig = topp; break; }
+    let lo = Math.min(c.golv, topp), hi = topp; brukFigur(figurar, art, lo); if (!passar()) continue;
+    while (hi - lo > 0.03) { const mid = (lo + hi) / 2; brukFigur(figurar, art, mid); if (passar()) lo = mid; else hi = mid; }
+    brukFigur(figurar, art, lo); val = c; c.fig = lo; break;
+  }
+  if (!val) { val = liste[liste.length - 1]; brukOppsett(art, val); if (figurar.length) brukFigur(figurar, art, Math.min(val.golv, topp)); art.classList.add("rull"); }
+  art.dataset.passar = art.classList.contains("rull") ? "0" : "1"; if (val.fig != null) art.dataset.fig = val.fig.toFixed(2); else delete art.dataset.fig;
+  return { lay: val.l, niva: val.i, passar: art.dataset.passar === "1" };
+}
+function brukOppsett(art, c) {
+  art.dataset.lay = c.l; art.dataset.niva = c.i; art.classList.toggle("tett", c.i >= 3);
+  art.style.setProperty("--ks", c.s.toFixed(3)); art.style.setProperty("--ms", c.m.toFixed(3));
+}
+/** Figurstorleik som del av naturleg storleik (width-attributtet), avgrensa av breidda til figurfeltet. */
+function brukFigur(figurar, art, skala) {
+  figurar.forEach(svg => {
+    const vb = svg._vb, ram = Math.max(60, (svg.parentNode.clientWidth || art.clientWidth) - 16), b = Math.min((+svg.getAttribute("width") || vb[2]) * skala, ram);
+    svg.style.width = Math.round(b) + "px"; svg.style.height = Math.round(b * vb[3] / vb[2]) + "px"; svg.style.maxWidth = "100%";
+  });
+}
+/** Testhjelpar (v8.0 D3): viser ei gitt oppgåve i Sveip med den vanlege visingsfunksjonen, utan navigasjon og utan logging. */
+export function visTestkort(o, fv) {
+  const O = A.okt; if (!einskjerm() || !document.getElementById("kortplass")) return null;
+  lukkPanel(); skjulMelding(); skjulTips(); O.test = true; O.kort = [T.nyttKort(o, fv ? "mc" : "ft", fv || null)]; O.i = 0; visKort();
+  const a = document.querySelector("#kortplass .oppgkort"); return a ? { lay: a.dataset.lay, niva: +a.dataset.niva, passar: a.dataset.passar === "1" } : null;
+}
+
+// ===== MODUL: js/ui/sveipemotor.js (v8.0 E) =====
+// Pointer Events for touch, mus og penn (same kode). Kortflata har touch-action: none, så nettlesaren tek aldri over gesten.
+// Kortplassen (aktivt kort + nabokort over og under) følgjer peikaren loddrett 1:1 med transform: translateY.
+// Byte når draget er over SV.terskel av høgda eller farten over SV.fart px/ms (målt over dei siste SV.fartMs ms); elles fjærar kortet tilbake.
+// Retningslås etter SV.las px: loddrett krev |dy| ≥ SV.diag · |dx|; vassrett og diagonal rørsle (t.d. 45°) gir aldri navigasjon. Start på knapp, felt, lenkje eller etikett startar ikkje drag.
+// To eller fleire peikarar, pointercancel og lostpointercapture gir fjæring utan navigasjon. Maks éin ventande navigasjon:
+// ein ny gest, ein piltast eller ein knapp fullfører først animasjonen som går. Hjul: eitt kort per gest (akkumulert deltaY + lås).
+const SV = { las: 10, diag: 1.2, terskel: 0.2, fart: 0.4, fartMs: 80, animMs: 250, gummi: 0.3, glipe: 12, hjul: 50, hjulStille: 200, hjulMaks: 600 };
+let SM = null; // tilstanden til motoren for kortflata som er vist no
+const SV_HINDRAR = "button,input,textarea,select,a,label,summary,[contenteditable],[role=button],.toppfelt,.panel";
+function reduserRorsle() { return !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
+function kopleSveipemotor(flate) {
+  const st = { flate, peikarar: new Set(), drag: null, anim: null, sperra: false, hjul: { sum: 0, siste: -1e9, las: 0 } };
+  SM = st;
+  const plass = () => flate.querySelector("#kortplass");
+  flate.addEventListener("pointerdown", e => {
+    if (e.isPrimary) { st.peikarar.clear(); st.sperra = false; }
+    st.peikarar.add(e.pointerId);
+    if (st.peikarar.size > 1) { st.sperra = true; if (st.drag) { const d = st.drag; st.drag = null; slepp(flate, d.id); if (d.las === "y") fjaer(st); } return; } // to fingrar: ignorert
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (e.target.closest && e.target.closest(SV_HINDRAR)) return; // trykk på knappar o.l. blir vanlege klikk
+    fullforSveip();
+    const p = plass(); if (!p || !p.querySelector(".oppgkort")) return;
+    st.drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dy: 0, las: null, h: flate.clientHeight || 1, spor: [[e.timeStamp, e.clientY]] };
+    try { flate.setPointerCapture(e.pointerId); } catch (_) { /* peikaren finst ikkje lenger */ }
+  });
+  flate.addEventListener("pointermove", e => {
+    const d = st.drag; if (!d || e.pointerId !== d.id || st.sperra) return;
+    const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
+    if (!d.las) { if (Math.hypot(dx, dy) < SV.las) return; d.las = Math.abs(dy) >= SV.diag * Math.abs(dx) ? "y" : "x"; if (d.las === "y") plass().classList.add("drar"); }
+    if (d.las !== "y") return; // vassrett eller diagonalt: ingen rørsle, ingen navigasjon
+    d.spor.push([e.timeStamp, e.clientY]); while (d.spor.length > 2 && e.timeStamp - d.spor[1][0] > SV.fartMs) d.spor.shift();
+    d.dy = dy; settSveipY(st, dy);
+  });
+  const ferdig = (e, avbrote) => {
+    st.peikarar.delete(e.pointerId); if (!st.peikarar.size) st.sperra = false;
+    const d = st.drag; if (!d || e.pointerId !== d.id) return;
+    st.drag = null; plass() && plass().classList.remove("drar");
+    if (d.las !== "y") { if (d.las) settSveipY(st, 0); return; } // trykk under 10 px eller vassrett: ingen navigasjon
+    if (avbrote) { fjaer(st); return; }
+    d.spor.push([e.timeStamp, e.clientY]); d.dy = e.clientY - d.y0;
+    if (Math.abs(e.clientX - d.x0) > Math.abs(d.dy)) { fjaer(st); return; } // vart vassrett undervegs
+    const dir = sveipRetning(d); if (dir && harNabo(dir)) glid(st, dir); else fjaer(st);
+  };
+  flate.addEventListener("pointerup", e => ferdig(e, false));
+  flate.addEventListener("pointercancel", e => ferdig(e, true));
+  flate.addEventListener("lostpointercapture", e => { if (st.drag && e.pointerId === st.drag.id) ferdig(e, true); });
+  window.addEventListener("pointerup", e => { if (SM === st && e.target !== flate && !flate.contains(e.target)) { st.peikarar.delete(e.pointerId); if (!st.peikarar.size) st.sperra = false; } }, { capture: true, passive: true });
+  flate.addEventListener("wheel", e => hjul(st, e), { passive: false });
+}
+function slepp(flate, id) { try { if (flate.hasPointerCapture(id)) flate.releasePointerCapture(id); } catch (_) { /* allereie sleppt */ } }
+/** Retninga etter slepp: 1 = neste (finger opp), -1 = førre, 0 = fjær. Fart går føre avstand; fart mot draget gir fjær. */
+function sveipRetning(d) {
+  const sp = d.spor, a = sp[0], b = sp[sp.length - 1], dt = b[0] - a[0], v = dt > 0 ? (b[1] - a[1]) / dt : 0;
+  if (Math.abs(d.dy) < SV.las) return 0;
+  if (Math.abs(v) > SV.fart) return Math.sign(v) === Math.sign(d.dy) ? (d.dy < 0 ? 1 : -1) : 0;
+  return Math.abs(d.dy) > SV.terskel * d.h ? (d.dy < 0 ? 1 : -1) : 0;
+}
+function harNabo(dir) { const O = A.okt; return !!O && (dir < 0 ? O.i > 0 : O.i < O.kort.length - 1); }
+/** Kortplassen følgjer peikaren 1:1. Utan kort i den retninga blir rørsla dempa (gummiband). */
+function settSveipY(st, dy) {
+  const p = st.flate.querySelector("#kortplass"); if (!p) return;
+  const y = dy && !harNabo(dy < 0 ? 1 : -1) ? dy * SV.gummi : dy;
+  p.style.transform = y ? "translate3d(0," + y.toFixed(1) + "px,0)" : "";
+}
+function animer(st, y, dir) {
+  const p = st.flate.querySelector("#kortplass"); if (!p) return;
+  if (reduserRorsle()) { p.style.transform = ""; if (dir) bytKort(dir); return; } // redusert rørsle: byte utan glideanimasjon
+  p.classList.add("glid"); void p.offsetHeight; p.style.transform = y ? "translate3d(0," + y + "px,0)" : "";
+  const anim = { dir, p, ferdig: null };
+  const slutt = () => { if (st.anim === anim) fullforSveip(); };
+  anim.ferdig = setTimeout(slutt, SV.animMs + 60); p.addEventListener("transitionend", function te(ev) { if (ev.target === p) { p.removeEventListener("transitionend", te); slutt(); } });
+  st.anim = anim;
+}
+function glid(st, dir) { animer(st, -dir * (st.flate.clientHeight + SV.glipe), dir); }
+function fjaer(st) { animer(st, 0, 0); }
+/** Fullfører animasjonen som går (maks éin ventande navigasjon). Blir kalla før kvar ny gest, piltast og knapp. */
+function fullforSveip() {
+  const st = SM; if (!st || !st.anim) return; const a = st.anim; st.anim = null; clearTimeout(a.ferdig);
+  a.p.classList.remove("glid"); a.p.style.transform = "";
+  if (a.dir && st.flate.isConnected && einskjerm()) bytKort(a.dir);
+}
+/** Kortet blir teikna på nytt: fjern transform og animasjon utan å navigere. */
+function avbrytSveipVising() {
+  const st = SM; if (st && st.anim && !st.anim.dir) { clearTimeout(st.anim.ferdig); st.anim = null; }
+  const p = document.getElementById("kortplass"); if (p && !(st && st.drag && st.drag.las === "y") && !(st && st.anim)) { p.classList.remove("glid"); p.style.transform = ""; }
+}
+/** Hjul og styreplate: akkumuler deltaY til SV.hjul, byt eitt kort og lås til hjulet har vore stille i SV.hjulStille ms (maks SV.hjulMaks ms). */
+function hjul(st, e) {
+  if (e.ctrlKey) return; // zoom
+  const w = st.hjul, no = e.timeStamp, dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? st.flate.clientHeight : 1);
+  const rull = e.target.closest && e.target.closest(".oppgkort.rull .kinn");
+  if (rull && (dy > 0 ? rull.scrollTop + rull.clientHeight < rull.scrollHeight - 1 : rull.scrollTop > 0)) return; // naudløysing: kortet rullar internt først
+  e.preventDefault();
+  if (Math.abs(e.deltaX) > Math.abs(dy)) return;
+  if (w.las) { if (no - w.siste < SV.hjulStille && no - w.las < SV.hjulMaks) { w.siste = no; return; } w.las = 0; w.sum = 0; }
+  if (no - w.siste > SV.hjulStille) w.sum = 0;
+  w.siste = no; w.sum += dy;
+  if (Math.abs(w.sum) < SV.hjul) return;
+  const dir = w.sum > 0 ? 1 : -1; w.sum = 0; w.las = no;
+  if (st.drag) return; fullforSveip(); bytKort(dir);
 }
 
 // ===== MODUL: js/ui/ovmeir.js =====
@@ -764,7 +949,7 @@ function ovmeir(rot) {
   rot.append(h("p", { class: "trinnmerke" }, h("span", { class: "merke s3", tekst: L.trinnTekst(tr) })));
   rot.append(h("p", { tekst: T.medNamn("Her kan du øve meir på det du vel sjølv, {namn}.", "ovmeir", p, vis) }));
   // Dette bør du øve på no
-  const anb = T.anbefalingar(A.S.log, A.S.eigen, tr, iDag(), 3);
+  const anb = T.anbefalingar(A.S.log, tr, iDag(), 3);
   rot.append(h("section", { class: "card", "aria-labelledby": "anb-h" }, h("h2", { id: "anb-h", tekst: "Dette bør du øve på no" }),
     anb.length ? anb.map(a => h("div", { class: "anb" },
       h("p", null, h("b", { tekst: a.tittel }), " ", h("span", { class: "merke s1", tekst: a.merke })),
@@ -777,23 +962,14 @@ function ovmeir(rot) {
     kopFeil ? h("p", { class: "small mut", tekst: "Nokre oppgåvetypar er skjulte fordi koplinga til læreplanen ikkje er gyldig." }) : null,
     L.kapittelFor(tr).map(c => { const st = T.hentStatus("kapittel", c.id, A.S.log).status;
       return h("button", { type: "button", class: "crow", onclick: () => gaaTil("kapittel", c.id) }, h("span", { class: "ic", "aria-hidden": "true", tekst: c.i }), h("span", { class: "grow nm", tekst: c.n }), merke(st)); })));
-  // Prøver
-  const prover = L.erTilgjengeleg("tentamen", tr);
-  rot.append(h("section", { class: "card", "aria-labelledby": "pr-h" }, h("h2", { id: "pr-h", tekst: prover ? "Tentamen og eksamen" : "Prøver" }),
-    prover ? [h("p", { class: "small", tekst: "Øvingsformat i appen, ikkje offisielle prøver." }),
-      h("div", { class: "actions" }, h("button", { type: "button", class: "btn sec", onclick: () => startProve("haust") }, "Hausttentamen"), h("button", { type: "button", class: "btn sec", onclick: () => startProve("var") }, "Vårtentamen"), h("button", { type: "button", class: "btn sec", onclick: () => startProve("eksamen") }, "Eksamen")),
-      h("button", { type: "button", class: "lnk", onclick: () => gaaTil("motprove") }, "Mot tentamen/eksamen")]
-      : h("p", { tekst: "Tentamen og eksamen er ikkje aktuelt på 7. trinn." })));
-  rot.append(h("section", { class: "card", "aria-labelledby": "ann-h" }, h("h2", { id: "ann-h", tekst: "Meir øving" }),
-    h("button", { type: "button", class: "crow", onclick: () => gaaTil("minefeil") }, h("span", { class: "grow nm", tekst: "Mine feil" })),
-    h("button", { type: "button", class: "crow", onclick: () => gaaTil("ovingsark") }, h("span", { class: "grow nm", tekst: "Øvingsark" }))));
+  rot.append(h("section", { class: "card", "aria-labelledby": "ann-h" }, h("h2", { id: "ann-h", tekst: "Mine feil" }),
+    h("button", { type: "button", class: "crow", onclick: () => gaaTil("minefeil") }, h("span", { class: "grow nm", tekst: "Opne Mine feil" }))));
 }
-function kladdType(t) { return !!((A.S.kladd || {})[t.id] || t.kalkulator || t.niva >= 2); }
 function kapittelSkjerm(rot) {
   const tr = trinn(), cid = A.skjermArg, c = L.kapittelFor(tr).find(x => x.id === cid);
   if (!c) { rot.append(topp("Kapittel", { tilbake: true }), h("p", { class: "card", tekst: "Kapittelet finst ikkje på dette trinnet." })); return; }
-  const gyldige = new Set(c.typar.filter(id => M.TYPE[id])), filt = A.kladdFilter || "alle";
-  const typar = c.typar.map(id => M.TYPE[id]).filter(Boolean).filter(t => filt === "alle" || (filt === "utan" ? !kladdType(t) : kladdType(t)));
+  const gyldige = new Set(c.typar.filter(id => M.TYPE[id]));
+  const typar = c.typar.map(id => M.TYPE[id]).filter(Boolean);
   const ix = T.indeks(A.S.log), markert = A.kapittelValt && A.kapittelValt.id === cid ? A.kapittelValt.markert : null;
   rot.append(topp(c.n, { tilbake: true }));
   const st = T.hentStatus("kapittel", c.id, A.S.log).status;
@@ -802,79 +978,16 @@ function kapittelSkjerm(rot) {
     maal.length ? [h("h2", { tekst: "Kompetansemål kapittelet dekkjer" }), h("ul", { class: "tips" }, maal.map(m => h("li", { tekst: m.tema + " (" + m.id + ")" })))] : h("p", { class: "small", tekst: L.STOTTE_KAPITTEL[c.id] || "" }),
     h("p", { class: "small mut", tekst: "Koplinga gjeld " + L.LAEREPLAN_META.kode + " (kontrollert " + T.visDato(L.LAEREPLAN_META.hentaDato) + ") og er appens eigen tolking." })));
   const uprovd = typar.filter(t => !(ix[t.id] || []).length).map(t => t.id);
-  const anb = T.anbefalingar(A.S.log, A.S.eigen, tr, iDag(), 20).filter(a => a.kapittel === c.id).map(a => a.typeId);
-  const seg = h("div", { class: "seg", role: "group", "aria-label": "Filter for kladdeark" }, [["alle", "Alle"], ["utan", "Utan kladd"], ["med", "Berre med kladd"]].map(([v, t]) => h("button", { type: "button", class: filt === v ? "on" : null, "aria-pressed": filt === v ? "true" : "false", onclick: () => { A.kladdFilter = v; teikn(false); } }, t)));
-  rot.append(h("section", { class: "card", "aria-labelledby": "ov-h" }, h("h2", { id: "ov-h", tekst: "Øv" }), seg,
+  const anb = T.anbefalingar(A.S.log, tr, iDag(), 20).filter(a => a.kapittel === c.id).map(a => a.typeId);
+  rot.append(h("section", { class: "card", "aria-labelledby": "ov-h" }, h("h2", { id: "ov-h", tekst: "Øv" }),
     h("div", { class: "actions col" },
       h("button", { type: "button", class: "btn full", disabled: typar.length ? null : true, onclick: () => startOkt("kapittel", { kapittel: c.id, typar: typar.map(t => t.id), tittel: c.n }) }, "Øv heile kapittelet"),
       uprovd.length ? h("button", { type: "button", class: "btn sec full", onclick: () => startOkt("kapittel", { kapittel: c.id, typar: uprovd, tittel: c.n + ": uprøvde" }) }, "Uprøvde typar (" + uprovd.length + ")") : null,
       anb.length ? h("button", { type: "button", class: "btn sec full", onclick: () => startOkt("maalretta", { kapittel: c.id, typar: anb, tittel: c.n + ": anbefalte" }) }, "Anbefalte typar (" + anb.length + ")") : null)));
   rot.append(h("section", { class: "card", "aria-labelledby": "ty-h" }, h("h2", { id: "ty-h", tekst: "Oppgåvetypar" }),
     typar.length ? typar.map(t => h("div", { class: "srow" + (markert === t.id ? " markert" : "") },
-      h("span", { class: "grow" }, h("span", { tekst: t.namn }), kladdType(t) ? h("small", { class: "mut", tekst: " · kladd anbefalt" }) : null, h("br"), merke(T.hentStatus("type", t.id, A.S.log).status)),
-      h("button", { type: "button", class: "btn sm sec", "aria-label": "Øv på " + t.namn, onclick: () => startOkt("oppgavetype", { kapittel: c.id, typar: [t.id], tittel: t.namn }) }, "Øv"))) : h("p", { class: "small", tekst: "Ingen oppgåvetypar passar filteret." })));
-}
-
-// ===== MODUL: js/ui/prove.js =====
-function startProve(art) {
-  const tr = trinn(); if (tr !== 10) return;
-  const H = M.nyHistorikk(T.lesJsonTrygt(A.lager, M.SETT_NOKKEL)), rng = lagRng(nyttFro());
-  const lagOppg = id => { const r = M.nyOppgave(H, id, tr, { rng, begrensa: true }); /* LRU berre for nøklar ≥ 500 kort gamle */ if (r) { M.registrer(H, r.oppgave); r.oppgave.typeId = id; } return r && r.oppgave; };
-  const p = art === "eksamen" ? T.lagEksamen(tr, lagOppg, rng) : T.lagTentamen(art, tr, lagOppg, rng);
-  if (!p) { toast("Klarte ikkje å setje saman prøva no. Prøv igjen."); return; }
-  T.skrivJson(A.lager, M.SETT_NOKKEL, M.tilLagring(H));
-  A.prove = Object.assign(p, { svar: [], i: 0, start: T.no().getTime(), levert: false, id: "p" + T.no().getTime().toString(36) });
-  gaaTil("prove");
-}
-const PROVE_NAMN = { haust: "Hausttentamen", var: "Vårtentamen", eksamen: "Mini-eksamen" };
-function proveSkjerm(rot) {
-  const P = A.prove; if (!P) { gaaTil("ovmeir", null, true); return; }
-  if (P.levert) { proveRapportSkjerm(rot); return; }
-  rot.append(topp(PROVE_NAMN[P.art], { tilbake: true }));
-  rot.append(h("p", { class: "small mut", tekst: P.n + " oppgåver. " + (P.art === "eksamen" ? "Del 1 er utan hjelpemiddel, del 2 med hjelpemiddel. " : "") + "Rettleiande tid: " + (P.art === "eksamen" ? "om lag 60–90" : "30–40") + " minutt. Tida er berre ei rettleiing." }));
-  rot.append(h("div", { class: "tdots", role: "group", "aria-label": "Oppgåver" }, P.items.map((it, i) => h("button", { type: "button", class: (P.svar[i] != null ? "ans " : "") + (i === P.i ? "cur" : ""), "aria-label": "Oppgåve " + (i + 1) + (P.svar[i] != null ? ", svart" : ", ikkje svart"), "aria-current": i === P.i ? "step" : null, onclick: () => { P.i = i; teikn(false); } }, String(i + 1)))));
-  const it = P.items[P.i], o = it.oppgave;
-  const kort = h("article", { class: "card oppgkort", "aria-label": "Oppgåve " + (P.i + 1) });
-  if (P.art === "eksamen" && (P.i === 0 || P.items[P.i - 1].del !== it.del)) kort.append(h("h2", { tekst: it.del === 1 ? "Del 1 – utan hjelpemiddel" : "Del 2 – med hjelpemiddel" }));
-  kort.append(h("p", { class: "small mut", tekst: "Oppgåve " + (P.i + 1) + " av " + P.n }), oppgaveInnhald(o, "ptq"));
-  if (o.delsporsmal) { const sv = P.svar[P.i] || {}; o.delsporsmal.forEach(d => { const inp = h("input", { class: "inp", id: "pd-" + d.del, type: "text", autocomplete: "off", spellcheck: "false" }); inp.value = sv[d.del] || ""; inp.addEventListener("input", () => { const s = Object.assign({}, P.svar[P.i] || {}); s[d.del] = inp.value; P.svar[P.i] = s; }); kort.append(h("div", { class: "felt" }, h("label", { for: inp.id }, h("b", { tekst: d.del + ") " }), trygHtml(d.sporsmal)), inp)); }); }
-  else if (it.fmt === "mc") kort.append(h("div", { class: "opts mc", role: "radiogroup", "aria-label": "Svaralternativ" }, it.fv.alternativ.map((a, j) => h("button", { type: "button", role: "radio", class: "alt" + (P.svar[P.i] === j ? " valt" : ""), "aria-checked": P.svar[P.i] === j ? "true" : "false", onclick: () => { P.svar[P.i] = j; teikn(false); } }, trygHtml(a)))));
-  else { const labels = o.retting.t === "list" ? (o.retting.labels || o.retting.v.map((_, i) => "Svar " + (i + 1))) : ["Svaret ditt"]; const sv = P.svar[P.i];
-    labels.forEach((l, j) => { const inp = h("input", { class: "inp", id: "pf-" + j, type: "text", autocomplete: "off", spellcheck: "false" }); inp.value = Array.isArray(sv) ? (sv[j] || "") : (j === 0 && sv != null ? sv : "");
-      inp.addEventListener("input", () => { if (labels.length > 1) { const a = Array.isArray(P.svar[P.i]) ? P.svar[P.i].slice() : labels.map(() => ""); a[j] = inp.value; P.svar[P.i] = a; } else P.svar[P.i] = inp.value; });
-      kort.append(h("div", { class: "felt" }, h("label", { for: inp.id, tekst: l }), inp)); }); }
-  rot.append(kort);
-  rot.append(h("div", { class: "actions" },
-    h("button", { type: "button", class: "btn ghost", disabled: P.i === 0 ? true : null, onclick: () => { P.i--; teikn(false); } }, "Førre"),
-    P.i < P.n - 1 ? h("button", { type: "button", class: "btn", onclick: () => { P.i++; teikn(false); } }, "Neste") : null,
-    h("button", { type: "button", class: "btn acc", id: "lever", onclick: leverProve }, "Lever")));
-}
-async function leverProve() {
-  const P = A.prove; if (!P || P.levert) return;
-  const ubesvart = P.items.filter((it, i) => P.svar[i] == null || (typeof P.svar[i] === "string" && !P.svar[i].trim())).length;
-  if (!(await stadfest("Levere?", ubesvart ? ubesvart + " oppgåver er ikkje svarte. Dei blir rekna som ikkje svarte." : "Alle oppgåvene er svarte.", "Lever", "Avbryt"))) return;
-  if (P.levert) return; P.levert = true;
-  const ret = T.rettProve(P, P.svar, rett, erTomt), tr = trinn(), ts = T.no().getTime(), rap = T.proveRapport(P, ret, tr, ts);
-  if (!A.S.tests.some(x => x.id === P.id)) {
-    A.S.log.push(...rap.logg);
-    A.S.tests.push({ id: P.id, type: P.art, date: iDag(), ts, ok: ret.poeng, n: ret.maks, grade: rap.estimat ? rap.estimat.hi : null, lo: rap.estimat ? rap.estimat.lo : null, hi: rap.estimat ? rap.estimat.hi : null, sec: Math.round((ts - P.start) / 1000), items: ret.res.map(r => ({ g: r.typeId, ok: r.ok, tom: r.tom })) });
-    lagre();
-  }
-  P.retting = ret; P.rapport = rap; teikn(true);
-}
-function proveRapportSkjerm(rot) {
-  const P = A.prove, ret = P.retting, rap = P.rapport;
-  rot.append(topp("Resultat: " + PROVE_NAMN[P.art], { tilbake: true }));
-  rot.append(h("section", { class: "card" }, h("p", { class: "huge", tekst: ret.poeng + " av " + ret.maks }), h("p", { tekst: "poeng" }),
-    rap.ubesvart ? h("p", { class: "small", tekst: rap.ubesvart + " oppgåver vart ikkje svarte." }) : null,
-    rap.estimat ? h("p", { class: "callout small", tekst: "Anslag: karakter " + (rap.estimat.lo === rap.estimat.hi ? rap.estimat.lo : rap.estimat.lo + "–" + rap.estimat.hi) + ". Grensene er appens eigne, ikkje frå Utdanningsdirektoratet. Dette er ein intern indikator, ikkje ei vurdering." }) : null,
-    h("p", { class: "small mut", tekst: "Tid brukt: " + T.mmss((P.retting && A.S.tests.find(x => x.id === P.id) || {}).sec || 0) })));
-  rot.append(h("section", { class: "card", "aria-labelledby": "rr-h" }, h("h2", { id: "rr-h", tekst: "Oppgåvene" }),
-    ret.res.map(r => h("div", { class: "res" }, h("span", { tekst: (r.i + 1) + ". " + L.namnAv(r.typeId) }), h("span", { class: r.ok ? "merke s4" : r.tom ? "merke s0" : "merke s1", tekst: r.ok ? "Rett" : r.tom ? "Ikkje svart" : "Ikkje rett" })))));
-  rot.append(h("section", { class: "card" }, h("h2", { tekst: "Faglege styrkar" }), h("p", { tekst: rap.styrkar.length ? rap.styrkar.map(k => L.KAP[k].n).join(", ") : "Ingen kapittel med alt rett denne gongen." }),
-    h("h2", { tekst: "Kunnskapshol å øve på" }), rap.hol.length ? h("ul", { class: "tips" }, rap.hol.map(id => h("li", { tekst: L.namnAv(id) }))) : h("p", { tekst: "Ingen." }),
-    h("h2", { tekst: "Kompetansemål i prøva" }), h("p", { class: "small", tekst: rap.maal.length ? rap.maal.map(id => (L.KOPLING.find(m => m.id === id) || {}).tema || id).join(", ") : "Støtteferdigheiter (ingen direkte kopla mål)." }),
-    h("div", { class: "actions" }, h("button", { type: "button", class: "btn sec", onclick: () => gaaTil("minefeil") }, "Øv vidare i Mine feil"))));
+      h("span", { class: "grow" }, h("span", { tekst: t.namn }), h("br"), merke(T.hentStatus("type", t.id, A.S.log).status)),
+      h("button", { type: "button", class: "btn sm sec", "aria-label": "Øv på " + t.namn, onclick: () => startOkt("oppgavetype", { kapittel: c.id, typar: [t.id], tittel: t.namn }) }, "Øv"))) : h("p", { class: "small", tekst: "Ingen oppgåvetypar i kapittelet." })));
 }
 
 // ===== MODUL: js/ui/minefeil.js =====
@@ -885,7 +998,7 @@ function minefeilSkjerm(rot) {
   if (!kap.length) rot.append(h("p", { class: "card", tekst: "Lista er tom. Oppgåvetypar du har svart feil på, dukkar opp her." }));
   kap.forEach(k => rot.append(h("section", { class: "card", "aria-labelledby": "mf-" + k }, h("h2", { id: "mf-" + k, tekst: L.KAP[k].n }),
     mf.grupper[k].map(p => { const fro = (A.S.feilFro || []).slice().reverse().find(x => x.g === p.typeId);
-      return h("div", { class: "mfrad" }, h("p", null, h("b", { tekst: p.namn }), h("br"), h("small", { class: "mut", tekst: (p.tal === 1 ? "1 gong" : p.tal + " gonger") + " feil · sist " + T.visDato(T.dstr(new Date(p.sist))) + (p.kategori && p.kategori !== "anna" ? " · " + KATEGORI_NAMN[p.kategori] : "") })),
+      return h("div", { class: "mfrad" }, h("p", null, h("b", { tekst: p.namn }), h("br"), h("small", { class: "mut", tekst: (p.tal === 1 ? "1 gong" : p.tal + " gonger") + " feil · sist " + T.visDato(T.dstr(new Date(p.sist))) + (p.kategori && p.kategori !== "anna" ? " · " + KATEGORI_NAMN[p.kategori] : "") + (p.losning ? " · Viste løysinga" + (p.losning > 1 ? " " + p.losning + " gonger" : "") : "") })),
         h("div", { class: "actions" },
           h("button", { type: "button", class: "btn sm", onclick: () => startOkt("oppgavetype", { typar: [p.typeId], kapittel: p.kapittel, tittel: p.namn }) }, "Øv på dette"),
           fro ? h("button", { type: "button", class: "btn sm sec", onclick: () => startOkt("igjen", { feilPost: fro, tittel: p.namn }) }, "Prøv same oppgåve att") : null,
@@ -894,42 +1007,11 @@ function minefeilSkjerm(rot) {
 }
 const KATEGORI_NAMN = { forteikn: "forteikn", komma: "komma", avrunding: "avrunding", parentes: "parentes", brok: "brøk", prosent: "prosent", eining: "einingar", rekkjefolgje: "rekkjefølgje", formel: "formel" };
 
-// ===== MODUL: js/ui/ovingsark.js =====
-function ovingsarkSkjerm(rot) {
-  const tr = trinn(), kap = L.kapittelFor(tr);
-  rot.append(topp("Øvingsark", { tilbake: true }));
-  let kjelde = kap[0] ? kap[0].id : "feil", medNamn = false;
-  const sel = h("select", { id: "ark-kjelde", class: "inp sel", onchange: e => { kjelde = e.target.value; } }, kap.map(c => h("option", { value: c.id, tekst: c.n })), h("option", { value: "feil", tekst: "Mine feil" }));
-  const p = profil();
-  rot.append(h("section", { class: "card noprint" }, h("p", { tekst: "Lag eit ark med 20 oppgåver som du kan skrive ut eller lagre som PDF. Fasiten kjem på siste side." }),
-    h("div", { class: "felt" }, h("label", { for: "ark-kjelde", tekst: "Oppgåver frå" }), sel),
-    p && p.namn ? h("div", { class: "row" }, h("input", { type: "checkbox", id: "ark-namn", onchange: e => { medNamn = e.target.checked; } }), h("label", { for: "ark-namn", tekst: "Ta med namnet mitt på arket" })) : null,
-    h("button", { type: "button", class: "btn full", id: "lag-ark", onclick: () => {
-      const H = M.nyHistorikk(T.lesJsonTrygt(A.lager, M.SETT_NOKKEL)), rng = lagRng(nyttFro());
-      const lagOppg = id => { const r = M.nyOppgave(H, id, tr, { rng, begrensa: true }); /* LRU berre for nøklar ≥ 500 kort gamle */ if (r) { M.registrer(H, r.oppgave); r.oppgave.typeId = id; } return r && r.oppgave; };
-      const feilT = Object.values(T.mineFeil(A.S.log, A.S.feilSkjult).grupper).flat().map(x => x.typeId);
-      const ark = T.lagOvingsark(kjelde, tr, lagOppg, rng, 20, feilT);
-      if (!ark) { toast(kjelde === "feil" ? "Mine feil er tom." : "Fann ingen oppgåver."); return; }
-      T.skrivJson(A.lager, M.SETT_NOKKEL, M.tilLagring(H));
-      A.S.ark = { kjelde, dato: iDag(), frø: ark.items.map(x => ({ g: x.typeId, fro: x.fro })) }; lagre();
-      A.ark = Object.assign(ark, { medNamn }); teikn(false);
-    } }, "Lag øvingsark")));
-  if (A.ark) {
-    const ark = A.ark, tittel = ark.kjelde === "feil" ? "Mine feil" : L.KAP[ark.kjelde].n;
-    rot.append(h("section", { class: "ark", "aria-label": "Øvingsark" },
-      h("h2", { tekst: "Øvingsark: " + tittel }), ark.medNamn && p && p.namn ? h("p", { tekst: T.medNamn("Namn: {namn}", "rapportforside", p, A.S.vis) }) : null,
-      h("p", { class: "small", tekst: "Dato: " + T.visDato(iDag()) }),
-      h("ol", { class: "arkliste" }, ark.items.map(x => h("li", null, oppgaveInnhald(x.oppgave), x.oppgave.delsporsmal ? h("ol", { type: "a" }, x.oppgave.delsporsmal.map(d => h("li", null, trygHtml(d.sporsmal)))) : null))),
-      h("div", { class: "arkfasit" }, h("h2", { tekst: "Fasit" }), h("ol", null, ark.items.map(x => h("li", null, x.oppgave.delsporsmal ? x.oppgave.delsporsmal.map(d => h("span", null, d.del + ") ", trygHtml(d.svar), " ")) : trygHtml(x.oppgave.svar))))),
-      h("p", { class: "small mut arkfot", tekst: X.VILKAAR_KORT })));
-    rot.append(h("div", { class: "actions noprint" }, h("button", { type: "button", class: "btn", id: "skriv-ut", onclick: () => window.print() }, "Skriv ut eller lagre som PDF")));
-  }
-}
 /** Utskrift: alltid lys, nøytral tittel, gjenoppretta etterpå. Namn kjem aldri i tittelen. */
 function kopleUtskrift() {
   let tema = null;
-  window.addEventListener("beforeprint", () => { tema = document.documentElement.getAttribute("data-theme"); document.documentElement.setAttribute("data-theme", "light"); document.title = A.skjerm === "rapport" ? "Matematikk som gir meining – status" : "Øvingsark – Matematikk som gir meining"; });
-  window.addEventListener("afterprint", () => { if (tema) document.documentElement.setAttribute("data-theme", tema); document.title = "Matematikk som gir meining"; });
+  window.addEventListener("beforeprint", () => { tema = document.documentElement.getAttribute("data-theme"); document.documentElement.setAttribute("data-theme", "light"); document.title = A.skjerm === "rapport" ? APPTITTEL + " – status" : APPTITTEL; });
+  window.addEventListener("afterprint", () => { if (tema) document.documentElement.setAttribute("data-theme", tema); document.title = APPTITTEL; });
 }
 
 // ===== MODUL: js/ui/blokker.js =====
@@ -962,44 +1044,20 @@ function omappenFull(rot) {
 function regelbokSkjerm(rot) {
   rot.append(topp("Regelboka", { tilbake: true }));
   rot.append(h("p", { class: "small", tekst: "Slik reknar appen ut tala. Verdiane under blir lesne direkte frå innstillingane i appen, og kvart døme er rekna ut av den same koden som appen bruker. Ingen av tala er kalibrerte mot elevdata." }));
-  X.regelbok().filter(r => trinn() === 10 || ["karakter", "prove", "plan"].indexOf(r.id) < 0).forEach(r => rot.append(h("section", { class: "card", "aria-labelledby": "rb-" + r.id }, h("h2", { id: "rb-" + r.id, tekst: r.tittel }), h("p", { tekst: r.kva }), h("p", { class: "small" }, h("b", { tekst: "Formel: " }), r.formel),
+  X.regelbok().forEach(r => rot.append(h("section", { class: "card", "aria-labelledby": "rb-" + r.id }, h("h2", { id: "rb-" + r.id, tekst: r.tittel }), h("p", { tekst: r.kva }), h("p", { class: "small" }, h("b", { tekst: "Formel: " }), r.formel),
     blokkDom({ t: "tabell", hovud: ["Parameter", "Verdi"], rader: r.parameterverdiar.map(([k, v]) => [k, Array.isArray(v) ? v.join(", ") : String(v)]) }),
     h("p", { class: "small", tekst: "Kvifor: " + r.kvifor }), h("p", { class: "small", tekst: "Avgrensing: " + r.avgrensing }), h("p", { class: "small callout", tekst: "Døme: " + r.dome.inn + " → " + r.dome.ut }), h("p", { class: "small mut", tekst: "Kjelde: " + r.kjelde }))));
-}
-
-// ===== MODUL: js/ui/plan.js =====
-function motProveFull(rot) {
-  const p = profil(), tr = trinn();
-  rot.append(topp("Mot tentamen/eksamen", { tilbake: true }));
-  if (tr !== 10) { rot.append(h("p", { class: "card", tekst: "Tentamen og eksamen er ikkje aktuelt på 7. trinn." })); return; }
-  const nd = T.nesteDato(p, iDag());
-  if (!nd) { rot.append(h("section", { class: "card" }, h("p", { tekst: "Legg inn datoar for tentamen eller eksamen under Profil, så får du ein plan her." }), h("button", { type: "button", class: "btn sm", onclick: () => gaaTil("innstillingar") }, "Opne profil"))); return; }
-  if (A.planLukka === nd.id) { rot.append(h("section", { class: "card" }, h("p", { tekst: "Planen er lukka." }), h("button", { type: "button", class: "btn sm sec", onclick: () => { A.planLukka = null; teikn(false); } }, "Vis planen att"))); return; }
-  const kap = T.relevanteKapittel(nd.type), typar = T.typePool(10, {}).filter(t => kap.indexOf(t.kapittel) >= 0).map(t => t.id);
-  const pl = T.lagPlan(iDag(), nd.dato, typar, A.S.log, T.kapasitet(A.S.log, iDag()), A.S.eigen), fb = T.forebuing(A.S.log, typar, kap, iDag());
-  rot.append(h("section", { class: "card", "aria-labelledby": "pl-h" }, h("h2", { id: "pl-h", tekst: T.medNamn(T.nedteljingTekst(nd) + ". Her er planen din, {namn}.", "plan", p, A.S.vis) }),
-    h("p", { tekst: pl.tekst }), pl.merknad ? h("p", { class: "callout small", tekst: pl.merknad }) : null,
-    h("p", { class: "small mut", tekst: (nd.type === "eksamen" || nd.type === "anna" ? "Alle kapittel er relevante." : "Kapitla er eit forslag til lokal planlegging og kjem ikkje frå læreplanen.") }),
-    h("div", { class: "actions" }, h("button", { type: "button", class: "btn sm ghost", onclick: () => { A.planLukka = nd.id; teikn(false); } }, "Lukk planen"))));
-  rot.append(h("section", { class: "card", "aria-labelledby": "fb-h" }, h("h2", { id: "fb-h", tekst: "Førebuing: " + fb.kategori }),
-    h("ul", { class: "tips" }, h("li", { tekst: fb.grunnlag.svar + " svar i relevante kapittel" }), h("li", { tekst: Math.round(100 * fb.grunnlag.dekning) + " % av oppgåvetypane har minst tre svar" }), h("li", { tekst: Math.round(100 * fb.grunnlag.tryggleik) + " % av kapitla er minst «På god veg»" }), h("li", { tekst: Math.round(100 * fb.grunnlag.repetisjonsgjeld) + " % av dei prøvde typane treng repetisjon" }), h("li", { tekst: fb.grunnlag.fritekstKapittel + " av " + fb.grunnlag.kapittel + " kapittel har minst fire fritekstsvar" })),
-    h("p", { class: "small mut", tekst: fb.merknad })));
-  rot.append(h("section", { class: "card", "aria-labelledby": "pk-h2" }, h("h2", { id: "pk-h2", tekst: "Kapittel som gir mest framgang" }),
-    pl.kapittel.length ? pl.kapittel.map(c => h("div", { class: "srow" }, h("span", { class: "grow" }, h("span", { tekst: c.n }), h("br"), merke(c.status)),
-      h("button", { type: "button", class: "btn sm", "aria-label": "Øv på " + c.n, onclick: () => startOkt("maalretta", { kapittel: c.id, typar: c.typar, tittel: c.n }) }, "Øv"))) : h("p", { tekst: "Alt ser godt dokumentert ut. Repeter av og til." })));
 }
 
 // ===== MODUL: js/ui/kunnskap.js =====
 const PROS = x => x == null ? "–" : Math.round(100 * x) + " %";
 function kunnskapSkjerm(rot) {
-  const tr = trinn(), p = profil(), k = T.kunnskap(A.S, tr, iDag(), A.S.eigen, A.S.kladd), mo = T.maaloppnaaing(A.S.log, tr), sm = T.samandragTekst(k, p, A.S.vis);
+  const tr = trinn(), p = profil(), k = T.kunnskap(A.S, tr, iDag()), mo = T.maaloppnaaing(A.S.log, tr), sm = T.samandragTekst(k, p, A.S.vis);
   rot.append(topp("Min kunnskap"));
   rot.append(h("section", { class: "card", "aria-labelledby": "mk-h" }, h("h2", { id: "mk-h", tekst: sm.tittel }), h("p", { tekst: sm.tekst }),
     h("p", { class: "small mut", tekst: "Status er ein intern indikator frå appen og ikkje ei vurdering." }),
     h("div", { class: "actions" }, h("button", { type: "button", class: "btn sm", id: "lag-rapport", onclick: () => eksportDialog() }, "Lag rapport"), h("button", { type: "button", class: "btn sm sec", onclick: () => delTekst(k, mo) }, "Del som tekst"))));
-  if (tr === 10 && A.S.vis.nedteljing !== false) { const nd = T.nesteDato(p, iDag()); if (nd) { const kap = T.relevanteKapittel(nd.type), typar = T.typePool(10, {}).filter(t => kap.indexOf(t.kapittel) >= 0).map(t => t.id), fb = T.forebuing(A.S.log, typar, kap, iDag());
-    rot.append(h("section", { class: "card", "aria-labelledby": "mk-d" }, h("h2", { id: "mk-d", tekst: T.nedteljingTekst(nd) }), h("p", { tekst: "Førebuing: " + fb.kategori + "." }), h("p", { class: "small mut", tekst: fb.merknad }), h("button", { type: "button", class: "lnk", onclick: () => gaaTil("motprove") }, "Opne planen"))); } }
-  const ins = T.innsikter(A.S.log, { iDag: iDag(), profil: p, trinn: tr, vis: A.S.vis });
+  const ins = T.innsikter(A.S.log, { iDag: iDag(), trinn: tr });
   if (ins.length) rot.append(h("section", { class: "card", "aria-labelledby": "mk-i" }, h("h2", { id: "mk-i", tekst: "Innsikt" }), ins.map(x => h("div", { class: "anb" }, h("p", { tekst: x.tekst }), h("p", { class: "small mut", tekst: x.grunnlag + " · tryggleik: " + x.tryggleik }),
     x.handling ? h("button", { type: "button", class: "btn sm sec", onclick: () => x.handling.typeId ? startOkt("oppgavetype", { typar: [x.handling.typeId], tittel: L.namnAv(x.handling.typeId) }) : x.handling.kapittel ? gaaTil("kapittel", x.handling.kapittel) : gaaTil(x.handling.skjerm) }, x.handling.tekst) : null))));
   // Måloppnåing
@@ -1014,16 +1072,16 @@ function kunnskapSkjerm(rot) {
   rot.append(h("section", { class: "card", "aria-labelledby": "mk-t" }, h("h2", { id: "mk-t", tekst: "Tal" }),
     h("div", { class: "stats" }, statBoks(k.mengd.svar, "oppgåver"), statBoks(k.mengd.aktiveDagar, "aktive dagar"), statBoks(PROS(k.dekning.del), "dekning av pensum")),
     h("details", { class: "rv" }, h("summary", null, h("span", { tekst: "Detaljar" })),
-      h("ul", { class: "tips" }, h("li", { tekst: "Mengd: " + k.mengd.svar + " oppgåver, " + k.mengd.aktiveDagar + (k.mengd.aktiveDagar === 1 ? " aktiv dag" : " aktive dagar") + (tr === 10 ? ", " + k.mengd.prover + (k.mengd.prover === 1 ? " prøve" : " prøver") : "") + "." }),
+      h("ul", { class: "tips" }, h("li", { tekst: "Mengd: " + k.mengd.svar + " oppgåver, " + k.mengd.aktiveDagar + (k.mengd.aktiveDagar === 1 ? " aktiv dag" : " aktive dagar") + "." }),
         h("li", { tekst: "Treffsikkerheit: " + PROS(k.treff.forste) + " rett på første forsøk, " + PROS(k.treff.andre) + " på andre." }),
         h("li", { tekst: "Fleirval: " + PROS(k.treff.fleirval) + " rett (" + k.treff.nFleirval + " svar). Fritekst: " + PROS(k.treff.fritekst) + " rett (" + k.treff.nFritekst + " svar)." }),
         h("li", { tekst: "Kunnskapsindeks (intern indikator): " + (k.indeks == null ? "–" : Math.round(100 * k.indeks)) + (k.usikker ? ". Usikker: lite grunnlag." : ".") }),
         h("li", { tekst: "Dekning: " + k.dekning.prova + " av " + k.dekning.typar + " oppgåvetypar prøvde." })),
       h("h3", { tekst: "Utvikling dei siste åtte vekene" }), blokkDom({ t: "tabell", hovud: ["Veke", "Svar", "Rett"], rader: k.utvikling.map(u => [u.veke === 0 ? "denne" : u.veke, u.svar, u.rett]) }),
-      tr === 10 && k.prover.length ? [h("h3", { tekst: "Tentamen og eksamen" }), blokkDom({ t: "tabell", hovud: ["Prøve", "Dato", "Poeng", "Anslag"], rader: k.prover.map(x => [({ haust: "Hausttentamen", var: "Vårtentamen", eksamen: "Mini-eksamen" })[x.type] || x.type, T.visDato(x.dato), x.ok + " av " + x.n, x.lo != null ? x.lo + "–" + x.hi : "–"]) }), h("p", { class: "small mut", tekst: "Karakterestimat er anslag med appens eigne grenser." })] : null),
+      ),
     h("details", { class: "rv" }, h("summary", null, h("span", { tekst: "Status per kapittel" })), k.kapittel.map(c => h("div", { class: "srow" }, h("span", { class: "grow", tekst: c.n + " (" + c.svar + " svar)" }), merke(c.status))))));
   // Kvalitativt
-  const KAT = [["sit", "Dette sit", "Typar med god og stabil dokumentasjon."], ["oppover", "På veg opp", "Svara i det siste er betre enn før."], ["ovMeir", "Øv meir på", "Grunnlaget er usikkert eller svakt."], ["repeter", "Repeter snart", "Det er ei stund sidan du øvde."], ["eigen", "Dette har du sjølv markert som vanskeleg", "Med ei konkret anbefaling for kvar."], ["uprovd", "Dette har du ikkje prøvd enno", "Uprøvd er ikkje det same som at du ikkje kan det."]];
+  const KAT = [["sit", "Dette sit", "Typar med god og stabil dokumentasjon."], ["oppover", "På veg opp", "Svara i det siste er betre enn før."], ["ovMeir", "Øv meir på", "Grunnlaget er usikkert eller svakt."], ["repeter", "Repeter snart", "Det er ei stund sidan du øvde."], ["uprovd", "Dette har du ikkje prøvd enno", "Uprøvd er ikkje det same som at du ikkje kan det."]];
   rot.append(h("section", { class: "card", "aria-labelledby": "mk-k" }, h("h2", { id: "mk-k", tekst: "Oppgåvetypar" }), KAT.map(([id, t, f]) => h("details", { class: "rv" }, h("summary", null, h("span", { tekst: t }), h("small", { tekst: String(k.kategori[id].length) })), h("p", { class: "small mut", tekst: f }),
     k.kategori[id].slice(0, 30).map(x => h("div", { class: "srow" }, h("span", { class: "grow" }, h("span", { tekst: x.namn }), x.anbefaling ? h("small", { class: "mut", tekst: " · " + x.anbefaling }) : null), h("button", { type: "button", class: "btn sm sec", "aria-label": "Øv på " + x.namn, onclick: () => startOkt("oppgavetype", { typar: [x.id], kapittel: x.kapittel, tittel: x.namn }) }, "Øv")))))));
   rot.append(h("p", { class: "c" }, h("button", { type: "button", class: "lnk", onclick: () => gaaTil("omappen") }, "Om appen"), h("button", { type: "button", class: "lnk", onclick: () => gaaTil("regelbok") }, "Regelboka")));
@@ -1033,14 +1091,14 @@ function maalKort(m) {
   const vurd = m.vurderbar === "ja" ? "direkte" : m.vurderbar === "delvis" ? "delvis" : m.vurderbar === "nei" ? "ikkje vurderbart i appen" : "ikkje dekt";
   return h("details", { class: "rv maal" }, h("summary", null, h("span", { class: "grow", tekst: (m.tema || m.id) }), merke(m.status)),
     h("p", { class: "small", tekst: "«" + m.tekst + "» (etter " + m.etterTrinn + ". trinn)" }), h("p", { class: "small mut", tekst: "Appen kan vurdere målet: " + vurd + "." + (m.grunngjeving ? " " + m.grunngjeving : "") }),
-    m.skaar != null ? h("p", { class: "small", tekst: "Intern skår " + Math.round(100 * m.skaar) + " (spenn " + Math.round(100 * m.spenn[0]) + "–" + Math.round(100 * m.spenn[1]) + "). Grunnlag: " + m.n + " svar på " + m.dagar + " dagar, " + m.fleirval + " fleirval og " + m.fritekst + " fritekst" + (m.trend != null ? ", trend " + (m.trend > 0.05 ? "opp" : m.trend < -0.05 ? "ned" : "stabil") : "") + "." }) : m.n ? h("p", { class: "small", tekst: "For lite grunnlag for skår (" + m.n + " svar)." }) : null,
+    m.skaar != null ? h("p", { class: "small", tekst: "Intern skår " + Math.round(100 * m.skaar) + " (spenn " + Math.round(100 * m.spenn[0]) + "–" + Math.round(100 * m.spenn[1]) + "). Grunnlag: " + m.n + " svar på " + m.dagar + " dagar, " + m.fleirval + " fleirval og " + m.fritekst + " fritekst" + (m.hjelp ? ", " + m.hjelp + " med hint eller løysing" : "") + (m.trend != null ? ", trend " + (m.trend > 0.05 ? "opp" : m.trend < -0.05 ? "ned" : "stabil") : "") + "." }) : m.n ? h("p", { class: "small", tekst: "For lite grunnlag for skår (" + m.n + " svar)." }) : null,
     m.typar && m.typar.length ? h("p", { class: "small mut", tekst: "Typar: " + m.typar.slice(0, 6).map(t => t.namn + (t.vekt < 1 ? " (delvis)" : "")).join(", ") + (m.typar.length > 6 ? " …" : "") }) : null,
     m.neste ? h("p", { class: "small", tekst: "Neste steg: " + m.neste }) : null,
     m.typar && m.typar.length ? h("button", { type: "button", class: "btn sm sec", onclick: () => startOkt("maalretta", { typar: m.typar.map(t => t.id), tittel: m.tema }) }, "Øv på målet") : null,
     h("button", { type: "button", class: "lnk", onclick: () => gaaTil("omappen") }, "Om læreplanen"));
 }
 function delTekst(k, mo) {
-  const t = ["Matematikk som gir meining – status", "Oppgåver: " + k.mengd.svar + ", aktive dagar: " + k.mengd.aktiveDagar, "Rett på første forsøk: " + PROS(k.treff.forste), "Mål med minst «Under utvikling»: " + mo.samla.minstUtvikling + " av " + mo.samla.vurderbare, "Dette er interne indikatorar frå appen og ikkje ei vurdering."].join("\n");
+  const t = [APPTITTEL + " – status", "Oppgåver: " + k.mengd.svar + ", aktive dagar: " + k.mengd.aktiveDagar, "Rett på første forsøk: " + PROS(k.treff.forste), "Mål med minst «Under utvikling»: " + mo.samla.minstUtvikling + " av " + mo.samla.vurderbare, "Dette er interne indikatorar frå appen og ikkje ei vurdering."].join("\n");
   (navigator.share ? navigator.share({ text: t }).catch(() => {}) : (navigator.clipboard ? navigator.clipboard.writeText(t).then(() => toast("Kopiert.")).catch(() => {}) : null));
 }
 
@@ -1064,21 +1122,18 @@ export function rapportSeksjonar(R, trinn) {
   const s = [], f = R.forside, er10 = trinn === 10, P = tekst => ({ t: "p", tekst }), LI = punkt => ({ t: "liste", punkt }), TB = (hovud, rader) => ({ t: "tabell", hovud, rader });
   const k = R.samandrag.nokkeltal;
   s.push({ id: "samandrag", tittel: "Samandrag og nøkkeltal", blokker: [P(R.samandrag.tekst), TB(["Nøkkeltal", "Verdi"], [["Oppgåver", k.mengd.svar], ["Aktive dagar", k.mengd.aktiveDagar], ["Rett på første forsøk", PROS(k.treff.forste)], ["Dekning av pensum", PROS(k.dekning.del)], ["Kunnskapsindeks (intern indikator)", k.indeks == null ? "–" : Math.round(100 * k.indeks)]]), P("Mengd, treffsikkerheit, kompetanse og dekning er ulike ting. Kunnskapsindeksen er usikker når grunnlaget er lite.")] });
-  if (er10 && R.datoar && R.datoar.neste) { const d = R.datoar; s.push({ id: "datoar", tittel: "Datoar, førebuing og plan", blokker: [P(T.nedteljingTekst(d.neste) + " (" + T.visDato(d.neste.dato) + ")."), P("Førebuing: " + d.forebuing.kategori + ". " + d.forebuing.merknad), P(d.plan.tekst + (d.plan.merknad ? " " + d.plan.merknad : "")), TB(["Kapittel", "Status"], d.plan.kapittel.map(c => [c.n, c.status]))] }); }
   s.push({ id: "innsikt", tittel: "Innsikt", blokker: R.innsikt.length ? R.innsikt.map(x => P(x.tekst + " (" + x.grunnlag + ")")) : [P("Ikkje nok grunnlag for innsikt enno.")] });
-  s.push({ id: "maal", tittel: "Måloppnåing mot læreplanen", blokker: [P(R.maal.avgrensing), TB(["Mål", "Status", "Skår", "Grunnlag", "Vurderbart"], R.maal.maal.map(m => [m.tema || m.id, m.status, m.skaar == null ? "–" : Math.round(100 * m.skaar) + " (" + Math.round(100 * m.spenn[0]) + "–" + Math.round(100 * m.spenn[1]) + ")", m.n + " svar", m.vurderbar || "–"])),
+  s.push({ id: "maal", tittel: "Måloppnåing mot læreplanen", blokker: [P(R.maal.avgrensing), TB(["Mål", "Status", "Skår", "Grunnlag", "Vurderbart"], R.maal.maal.map(m => [m.tema || m.id, m.status, m.skaar == null ? "–" : Math.round(100 * m.skaar) + " (" + Math.round(100 * m.spenn[0]) + "–" + Math.round(100 * m.spenn[1]) + ")", m.n + " svar" + (m.hjelp ? " (" + m.hjelp + " med hint eller løysing)" : ""), m.vurderbar || "–"])),
     er10 && R.maal.repetisjon.length ? TB(["Repetisjon frå 7. trinn", "Status"], R.maal.repetisjon.map(m => [m.tekst, m.status])) : null, LI(R.maal.maal.map(m => m.id + ": " + m.tekst))].filter(Boolean) });
   s.push({ id: "kapittel", tittel: "Kompetanse per tema og kapittel", blokker: [TB(["Kapittel", "Status", "Svar"], R.kapittel.map(c => [c.n, c.status, c.svar])), TB(["Tema", "Mål"], Object.keys(R.maal.tema).map(t => [t, R.maal.tema[t].join(", ")]))] });
   const kat = R.typar, nm = a => a.length ? a.slice(0, 25).map(x => x.namn).join(", ") + (a.length > 25 ? " …" : "") : "Ingen.";
-  s.push({ id: "typar", tittel: "Oppgåvetypar", blokker: [TB(["Gruppe", "Typar"], [["Dette sit", nm(kat.sit)], ["På veg opp", nm(kat.oppover)], ["Øv meir på", nm(kat.ovMeir)], ["Repeter snart", nm(kat.repeter)], ["Eigenvurderte", nm(kat.eigen)], ["Ikkje prøvd enno", kat.uprovd.length + " typar"], ["Mine feil", R.mineFeil.length ? R.mineFeil.map(x => x.namn + " (" + x.tal + ")").join(", ") : "Ingen."]])] });
+  s.push({ id: "typar", tittel: "Oppgåvetypar", blokker: [TB(["Gruppe", "Typar"], [["Dette sit", nm(kat.sit)], ["På veg opp", nm(kat.oppover)], ["Øv meir på", nm(kat.ovMeir)], ["Repeter snart", nm(kat.repeter)], ["Ikkje prøvd enno", kat.uprovd.length + " typar"], ["Mine feil", R.mineFeil.length ? R.mineFeil.map(x => x.namn + " (" + x.tal + ")").join(", ") : "Ingen."]])] });
   s.push({ id: "format", tittel: "Fleirval og fritekst", blokker: [TB(["Format", "Rett", "Svar"], [["Fleirval", PROS(R.format.fleirval), R.format.nFleirval], ["Fritekst", PROS(R.format.fritekst), R.format.nFritekst]]), P("Eit rett fleirvalssvar dokumenterer mindre enn eit rett fritekstsvar.")] });
   const FK = { forteikn: "Forteikn", komma: "Komma", avrunding: "Avrunding", parentes: "Parentesar", brok: "Brøk", prosent: "Prosent", eining: "Einingar", rekkjefolgje: "Rekkjefølgje", formel: "Formlar" };
   s.push({ id: "feil", tittel: "Typiske feil med tips", blokker: R.typiskeFeil.length ? [TB(["Feilkategori", "Tal", "Tips"], R.typiskeFeil.slice(0, 6).map(x => [FK[x.kategori] || x.kategori, x.tal, ((X.TIPSBANK.find(t => t.feilkategori === x.kategori) || {}).tekst || "").replace(/\{namn\}/g, "")]))] : [P("Ingen typiske feil er observerte.")] });
   s.push({ id: "utvikling", tittel: "Utvikling", blokker: [TB(["Veke", "Svar", "Rett"], R.utvikling.map(u => [u.veke === 0 ? "denne" : u.veke, u.svar, u.rett]))] });
-  if (er10) s.push({ id: "prover", tittel: "Tentamen og eksamen", blokker: R.prover && R.prover.length ? [TB(["Prøve", "Dato", "Poeng", "Anslag"], R.prover.map(x => [({ haust: "Hausttentamen", var: "Vårtentamen", eksamen: "Mini-eksamen" })[x.type] || x.type, T.visDato(x.dato), x.ok + " av " + x.n, x.lo != null ? "anslag " + x.lo + "–" + x.hi : "–"])), P("Karakterestimata er anslag med appens eigne grenser, ikkje frå Utdanningsdirektoratet.")] : [P("Ingen prøver enno.")] });
-  s.push({ id: "eigen", tittel: "Eigenvurderingar og kladd-markeringar", blokker: [P("Markert som vanskeleg: " + (R.eigenvurdering.length ? R.eigenvurdering.join(", ") : "ingen") + "."), P("Markert «treng kladd»: " + (R.kladd.length ? R.kladd.join(", ") : "ingen") + ".")] });
   s.push({ id: "neste", tittel: "Neste steg", blokker: [R.nesteSteg.length ? LI(R.nesteSteg) : P("Øv litt, så kjem det forslag.")] });
-  s.push({ id: "metode", tittel: "Slik er tala rekna ut", blokker: X.regelbok().filter(r => ["vekt", "skaar", "status", "maal", "gjette", "karakter", "adaptiv", "plan"].indexOf(r.id) >= 0 && (er10 || ["karakter", "plan"].indexOf(r.id) < 0)).map(r => P(r.tittel + ": " + r.formel + ". Parametrar: " + r.parameterverdiar.map(([a, b]) => a.split(".").slice(-1)[0] + " = " + (Array.isArray(b) ? b.join("/") : b)).join(", ") + ". Døme: " + r.dome.inn + " → " + r.dome.ut + ".")) });
+  s.push({ id: "metode", tittel: "Slik er tala rekna ut", blokker: X.regelbok().filter(r => ["vekt", "skaar", "status", "maal", "gjette", "adaptiv", "streak"].indexOf(r.id) >= 0).map(r => P(r.tittel + ": " + r.formel + ". Parametrar: " + r.parameterverdiar.map(([a, b]) => a.split(".").slice(-1)[0] + " = " + (Array.isArray(b) ? b.join("/") : b)).join(", ") + ". Døme: " + r.dome.inn + " → " + r.dome.ut + ".")) });
   s.push({ id: "personvern", tittel: "Metode, avgrensingar og personvern", blokker: [P("Alle tal er interne indikatorar frå appen og startverdiar som ikkje er kalibrerte mot elevdata. Rapporten er ikkje ei vurdering."), P("Alt er lagra berre på eininga. Namn er berre med når du har valt det. PDF-en er ikkje merka for skjermlesar, og metadata kan ikkje kontrollerast frå appen.")] });
   s.push({ id: "vilkaar", tittel: X.VILKAAR_TITTEL, blokker: [P(X.VILKAAR_KORT)] });
   return s;
@@ -1091,7 +1146,7 @@ function rapportSkjerm(rot) {
     f.namn ? h("p", { tekst: T.medNamn("Namn: {namn}", "rapportforside", { namn: f.namn }, { namn: true }) }) : null,
     h("p", { tekst: "Trinn: " + L.trinnTekst(f.trinn) }), h("p", { tekst: "Dato: " + T.visDato(f.dato) + ". Versjon " + f.versjon + "." }),
     h("p", { tekst: "Læreplan: " + f.laereplan.kode + " (" + (f.laereplan.verifisert === true ? "kontrollert" : "delvis kontrollert") + " " + T.visDato(f.laereplan.hentaDato) + ")." }),
-    h("p", { tekst: "Datagrunnlag: " + f.grunnlag.svar + " svar, " + f.grunnlag.aktiveDagar + (f.grunnlag.aktiveDagar === 1 ? " aktiv dag" : " aktive dagar") + (f.trinn === 10 ? ", " + f.grunnlag.prover + (f.grunnlag.prover === 1 ? " prøve" : " prøver") : "") + "." }));
+    h("p", { tekst: "Datagrunnlag: " + f.grunnlag.svar + " svar, " + f.grunnlag.aktiveDagar + (f.grunnlag.aktiveDagar === 1 ? " aktiv dag" : " aktive dagar") + "." }));
   rot.append(h("div", { class: "rapport" }, forside, ...seksjonar(rapportSeksjonar(R, tr), { prefiks: "r-", alleOpne: true }),
     h("section", { class: "card vedlegg", id: "r-vedlegg" }, h("h2", { tekst: "Vedlegg A: Om appen" }), ...seksjonar(X.omAppen(tr), { prefiks: "rv-", alleOpne: true }))));
 }
