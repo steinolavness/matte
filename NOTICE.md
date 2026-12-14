@@ -1,4 +1,4 @@
-Matematikk som gir meining – merknad
+Mattesveip – merknad
 Lisens: MIT (sjå LICENSE). Lisensen gjeld kjeldekode og alle tekstar, malar,
 tips, forklaringar og anna dokumentasjon i dette repoet. Oppgåver som appen lagar
 undervegs kan brukast fritt.

@@ -237,9 +237,12 @@ body.einskjerm .kortbar{grid-area:bar;margin:0;flex-wrap:wrap;gap:8px}
 .kside[data-lay=to] .opts.mc{grid-template-columns:1fr 1fr}
 .kside[data-lay=side]{grid-template-columns:minmax(0,1fr) minmax(150px,36%);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"inn meta" "inn opts"}
 .kside[data-lay=side] .opts.mc{align-content:center}
+.kside[data-lay=side2]{grid-template-columns:minmax(0,1fr) minmax(220px,48%);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"inn meta" "inn opts"}
+.kside[data-lay=side2] .opts.mc{grid-template-columns:1fr 1fr;align-content:center}
 .kside.rull .kinn{overflow-y:auto}
 .toppfelt{position:absolute;left:8px;right:8px;top:6px;z-index:3;display:flex;flex-direction:column;gap:6px;pointer-events:none}
 .kortflate:has(.oppgkort.en[data-lay=side]) .toppfelt{right:calc(38% + 8px)}
+.kortflate:has(.oppgkort.en[data-lay=side2]) .toppfelt{right:calc(50% + 8px)}
 /* v8.0 E: sveipemotor. Kortflata tek alle touch-gestar (ingen panorering i nettlesaren). Nabokorta ligg over og under det aktive kortet. */
 body.einskjerm .kortflate{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 /* touch-action blir ikkje arva forbi rullebehaldarar (overflow:hidden), så alle element i kortflata får none */
@@ -257,6 +260,8 @@ body.einskjerm .kortflate img,body.einskjerm .kortflate svg{-webkit-user-drag:no
 .ark .arkh{font-size:1rem;margin:0 0 6px}.ark .fb{margin:0 0 8px}.ark .fasit{margin:0}.ark .actions{margin-top:10px}
 @media (max-height:520px){.nav button{min-height:48px;flex-direction:row;gap:6px;justify-content:center}.nav{padding-top:2px;padding-bottom:calc(2px + env(safe-area-inset-bottom))}body.einskjerm .top{min-height:44px}}
 @media (max-height:520px) and (orientation:landscape){body.einskjerm #root{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"varsel varsel" "top bar" "flate flate";column-gap:12px}body.einskjerm .kortbar{align-self:center}}
+/* F1: svært låge liggjande skjermar (til dømes telefon på tvers med nettlesarlinje): litt tettare ramme, trykkflater framleis minst 44 px */
+@media (max-height:360px) and (orientation:landscape){.nav button{min-height:44px;padding:0}body.einskjerm .kortflate{margin:2px 0}body.einskjerm #root{padding-top:calc(env(safe-area-inset-top) + 2px);padding-bottom:calc(var(--navh,52px) + 2px)}}
 @media print{body.einskjerm,body.einskjerm #root{height:auto;overflow:visible}}
 </style>
 </head>

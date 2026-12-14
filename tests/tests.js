@@ -1092,6 +1092,7 @@ async function testarV8E(R, node) {
   const sv = (ui.match(/const SV = (\{[^}]*\});/) || [])[1], SV = sv ? Function("return " + sv)() : {};
   sjekk(SV.las === 10 && SV.terskel === 0.2 && SV.fart === 0.4 && SV.fartMs === 80 && SV.animMs === 250 && SV.hjul === 50 && SV.hjulStille === 200 && SV.hjulMaks === 600 && SV.diag >= 1, "E1/E2: tersklar etter spesifikasjonen " + sv);
   sjekk(/body\.einskjerm \.kortflate,body\.einskjerm \.kortflate \*\{touch-action:none\}/.test(idx), "E1: touch-action: none på kortflata og alle element i henne");
+  sjekk(/body\.einskjerm \.kortflate\{[^}]*overflow:hidden/.test(idx) && !/body\.einskjerm \.kortflate\{[^}]*overflow(-y)?:(auto|scroll)/.test(idx), "D1: kortflata har overflow: hidden (ingen rulling i kortflata, F1-mutasjon M8)");
   sjekk(/\.kortplass\.glid\{transition:transform \.25s/.test(idx) && !/\.kortplass\.glid\{[^}]*(top|height|margin)/.test(idx), "E1: animasjonen tek 250 ms og bruker berre transform");
   sjekk(/if \(reduserRorsle\(\)\) \{ p\.style\.transform = ""; if \(dir\) bytKort\(dir\); return; \}/.test(ui), "E1: redusert rørsle byter utan glideanimasjon");
   sjekk(/const SV_HINDRAR = "button,input,textarea,select,a,/.test(ui), "E1: start på knapp, felt, lenkje eller etikett startar ikkje drag");

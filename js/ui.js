@@ -800,7 +800,7 @@ function tilpassKort(art) {
   const W = flate.clientWidth, H = flate.clientHeight; if (!W || !H) return null;
   const rotPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, mobil = Math.min(innerWidth, innerHeight) < 600;
   const smin = Math.min(1, Math.max((mobil ? 15 : 16) / (1.08 * rotPx), 0.7));
-  const lag = W >= 560 ? (H < 330 ? ["side"] : ["to", "side"]) : ["ein", "to"], liste = [];
+  const lag = W >= 560 ? (H < 330 ? ["side", "side2"] : ["to", "side", "side2"]) : ["ein", "to"], liste = []; /* side2: alternativa 2 × 2 i sidekolonna (låge liggjande skjermar, F1) */
   for (let i = 0; i <= KORT_NIVA; i++) lag.forEach(l => { if (!(i > 0 && l === "ein")) liste.push({ l, i, s: Math.max(smin, 1 - 0.04 * i), m: Math.max(0.6, 1 - 0.06 * i), golv: Math.max(0.3, 0.8 - 0.07 * i) }); });
   art.classList.remove("rull");
   const sjekk = [".kinn", ".kinn > *", ".opts", ".alt", ".mathbox", "pre", ".tabwrap", ".figwrap"].join(",");
