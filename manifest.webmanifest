@@ -1,7 +1,7 @@
 {
-  "name": "Matematikk som gir meining",
-  "short_name": "Matte",
-  "description": "matematikktrening for 7. og 10. trinn",
+  "name": "Mattesveip",
+  "short_name": "Mattesveip",
+  "description": "matematikktrening med sveip for 7. og 10. trinn",
   "lang": "nn",
   "start_url": "./",
   "scope": "./",
