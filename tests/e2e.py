@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# Innhald: tests/e2e/e2e_playwright.py, tests/e2e/upgrade_playwright.py (nye). Underkommandoar: miljo, einingar, ui, oppgradering, p3, p4, p5, d1, ape, tusen, kontaktark, a3 (v8.0), d3 (v8.0 layout), e4 (v8.0 sveipemotor), alle
+# Innhald: tests/e2e/e2e_playwright.py, tests/e2e/upgrade_playwright.py (nye). Underkommandoar: miljo, einingar, ui, oppgradering, p3, p4, p5, d1, ape, tusen, kontaktark, a3 (v8.0), d3 (v8.0 layout), e4 (v8.0 sveipemotor), fps (v8.0 F1, BØR), alle
 # Køyr frå app/-mappa: python tests/e2e.py alle   (testverktøy, ikkje del av appen; Playwright berre i testmiljøet)
 import sys, json, threading, http.server, functools, os, re, base64, tempfile
 from playwright.sync_api import sync_playwright
@@ -256,12 +256,15 @@ def oppgradering():
     s.shutdown(); RES["matrise"].append("Chromium · 360×800 · oppgradering v6.1/v7-data → v8 (schema 11), SW-cache, offline")
     RES["ikkjeKoyrd"].append("oppgradering med ekte v6.1 service worker (v6.1 ikkje køyrbar her) – Samsung-testplanen")
 
+APE_FLATE = "(() => { const f = document.getElementById('kortflate'); if (!f) return null; const r = f.getBoundingClientRect(); return r.height > 50 ? [r.left + 10, r.top, r.width - 20, r.height] : null; })()"
+# Same kort (t) logga to gonger med same type, trinn og del innan 50 ms er ein dublett (to postar frå éitt kort).
+APE_DOBBEL = "(() => { const L = (JSON.parse(localStorage.getItem('matte.v8') || '{}').log || []); let n = 0; for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i]; if (a.g === b.g && a.del === b.del && Math.abs(b.t - a.t) < 50) n++; } return n; })()"
 def ape(sek=None, fro=int(os.environ.get("APE_FRO", "7"))):
     """Apetest (T8): seedbart, tilfeldige trykk, tastetrykk, tekst og sveip. Fangar JS-feil, blanke skjermar og vassrett overflow."""
     import random; rnd = random.Random(fro); sek = sek or int(os.environ.get("APE_SEK", "90"))
     s = server(); base = "http://127.0.0.1:%d" % s.server_port; import time
     with sync_playwright() as p:
-        b = start_ch(p); ctx = b.new_context(viewport={"width": 360, "height": 740}, has_touch=True); ov = Overvak(ctx, base); pg = ctx.new_page()
+        b = start_ch(p); ctx = b.new_context(viewport={"width": 360, "height": 740}, has_touch=True); ov = Overvak(ctx, base); pg = ctx.new_page(); cdp = ctx.new_cdp_session(pg); ape_n = {"touch": 0, "mus": 0, "hjul": 0}
         # Hovudlaus Chromium blokkerer på utskriftsdialogen. Utskrift er testa for seg (emulateMedia og page.pdf), så her blir print() talt i staden.
         ctx.add_init_script("window.print = () => { window.__utskrifter = (window.__utskrifter || 0) + 1; }")
         pg.on("dialog", lambda d: d.dismiss()); pg.goto(base + "/"); pg.wait_for_selector("h1")
@@ -284,9 +287,22 @@ def ape(sek=None, fro=int(os.environ.get("APE_FRO", "7"))):
                         if tag.startswith("INPUT") or tag.startswith("TEXTAREA"): e.fill(rnd.choice(STR), timeout=500)
                         elif tag.startswith("SELECT"): e.select_option(index=0, timeout=500)
                         else: e.click(timeout=500)
-                elif v < 0.75: pg.keyboard.press(rnd.choice(["Tab", "Enter", "Space", "Escape", "ArrowDown", "Shift+Tab"]))
-                elif v < 0.85: pg.go_back(timeout=1000)
-                elif v < 0.93: pg.mouse.move(300, 400); pg.mouse.down(); pg.mouse.move(40, 410, steps=4); pg.mouse.up()
+                elif v < 0.68: pg.keyboard.press(rnd.choice(["Tab", "Enter", "Space", "Escape", "ArrowDown", "ArrowUp", "PageDown", "PageUp", "Shift+Tab"]))
+                elif v < 0.72: pg.go_back(timeout=1000)
+                elif v < 0.82:  # v8.0 F1: touch-sveip (CDP) på kortflata, tilfeldig lengd, fart, retning og avbrot; eller to fingrar
+                    bb = pg.evaluate(APE_FLATE)
+                    if bb:
+                        x = bb[0] + rnd.random() * bb[2]; y = bb[1] + (0.3 + 0.4 * rnd.random()) * bb[3]; dy = rnd.choice([-1, 1]) * rnd.random() * 0.6 * bb[3]; dx = rnd.choice([0, 0, 0, rnd.uniform(-80, 80)])
+                        e4_drag(cdp, e4_linje(x, y, dx, dy, rnd.randint(1, 10)), rnd.randint(20, 400), fingrar=rnd.choice([1, 1, 1, 1, 2]), avbryt=rnd.random() < 0.1); ape_n["touch"] += 1
+                elif v < 0.88:  # musedrag (loddrett, diagonal eller vassrett)
+                    bb = pg.evaluate(APE_FLATE) or [20, 200, 320, 300]
+                    x = bb[0] + rnd.random() * bb[2]; y = bb[1] + (0.3 + 0.4 * rnd.random()) * bb[3]
+                    pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + rnd.choice([0, 0, rnd.uniform(-200, 200)]), y + rnd.uniform(-0.6, 0.6) * bb[3], steps=rnd.randint(1, 8)); pg.mouse.up(); ape_n["mus"] += 1
+                elif v < 0.92:  # hjul eller styreplatebølgje
+                    bb = pg.evaluate(APE_FLATE) or [20, 200, 320, 300]; pg.mouse.move(bb[0] + bb[2] / 2, bb[1] + bb[3] / 2)
+                    for _ in range(rnd.choice([1, 1, 5, 20])): pg.mouse.wheel(0, rnd.choice([-1, 1]) * rnd.choice([8, 50, 120]))
+                    ape_n["hjul"] += 1
+                elif v < 0.98: pg.locator("#nav >> text=Sveip").click(timeout=500)
                 else: pg.reload(); pg.wait_for_selector("h1", timeout=3000)
             except Exception: pass
             if n % 10 == 0:
@@ -294,6 +310,10 @@ def ape(sek=None, fro=int(os.environ.get("APE_FRO", "7"))):
                 if not pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth + 1"):
                     over += 1
                     if over == 1: print("OVERFLOW:", pg.evaluate("() => [history.state && history.state.s, [...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > innerWidth + 1).slice(0, 3).map(e => e.tagName + '.' + e.className + ' ' + Math.round(e.getBoundingClientRect().right) + ' ' + (e.value || e.textContent || '').slice(0, 40))]"))
+        nlog = len(S_(pg).get("log", [])); dobbel = pg.evaluate(APE_DOBBEL)
+        sjekk(dobbel == 0, "apetest: ingen kort logga to gonger (%d loggpostar, %d dublettar)" % (nlog, dobbel))
+        print("APE", json.dumps(dict(ape_n, handlingar=n, loggpostar=nlog)), flush=True)
+        sjekk(ape_n["touch"] > 0 and ape_n["mus"] > 0, "apetest: både touch- og musegestar er køyrde %s" % ape_n)
         sjekk(blank == 0, "apetest: ingen blanke skjermar (%d handlingar)" % n); sjekk(over == 0, "apetest: ingen vassrett overflow")
         ov.rapport("apetest %d s, frø %d, trinn %s" % (sek, fro, os.environ.get("APE_TRINN", "10"))); ctx.close(); b.close()
     s.shutdown(); RES["matrise"].append("Chromium · 360×740 touch · apetest %d s (frø %d, %d handlingar)" % (sek, fro, n))
@@ -432,9 +452,10 @@ def p3():
         # Mine feil
         pg.goto(base + "/"); pg.wait_for_selector("text=Om appen"); pg.click("#nav >> text=Øv meir"); pg.click("button:has-text('Mine feil')"); pg.wait_for_selector("h1"); h1_ein(pg, "Mine feil")
         txt = pg.inner_text("main"); sjekk("Viste løysinga" in txt, "C2: Mine feil viser «Viste løysinga»"); sjekk("Ida" not in txt and not re.search(r"(?<![a-zæøå])poeng(?![a-zæøå])", txt.lower()), "Mine feil: ingen namn, ingen poeng (oppgåvetypen «Prosentpoeng» er eit fagomgrep)"); utan_overflow(pg, "Mine feil 360")
+        sjekk(pg.locator("text=Prøv same oppgåve att").count() > 0, "F2: Mine feil har «Prøv same oppgåve att» (føresetnad for neste sjekk, var eit vilkår)")
         if pg.locator("text=Prøv same oppgåve att").count():
             pg.locator("text=Prøv same oppgåve att").first.click(); pg.wait_for_selector(".oppgkort"); sjekk(pg.locator(".oppgkort").count() == 1, "«Prøv same oppgåve att» viser oppgåva frå lagra frø"); pg.go_back(); pg.wait_for_selector("h1")
-        n = pg.locator(".mfrad").count()
+        n = pg.locator(".mfrad").count(); sjekk(n > 0, "F2: Mine feil har minst éin post (føresetnad for neste sjekk, var eit vilkår)")
         if n: pg.locator("text=Fjern frå lista").first.click(); pg.wait_for_timeout(100); sjekk(pg.locator(".mfrad").count() == n - 1, "fjern ein post frå Mine feil (loggen blir ikkje sletta)")
         # A1: øvingsarket er fjerna (e2e-testen for øvingsark og utskrift av arket er sletta)
         ov.rapport("Mine feil"); RES["matrise"].append("Chromium · 360 · Mine feil (prøv att, fjern)")
@@ -812,7 +833,10 @@ def e4_drag(cdp, pts, ms, slutt=True, fingrar=1, avbryt=False):
     if slutt: cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
 def e4_linje(x, y, dx, dy, n): return [(x + dx * i / n, y + dy * i / n) for i in range(n + 1)]
 def e4_ty(pg): return pg.evaluate("(() => { const t = getComputedStyle(document.getElementById('kortplass')).transform; return t === 'none' ? 0 : new DOMMatrix(t).m42; })()")
-def e4_klar(pg): pg.wait_for_timeout(380)  # animasjonen (250 ms) er ferdig
+def e4_klar(pg):
+    """Ventar til animasjonen (250 ms) er ferdig: minst 380 ms, deretter til kortplassen ikkje lenger glir (maks 2 s).
+    F1: ein fast pause gav eit kappløp under last (1 av 7 køyringar): kortet vart bytt etter pausen, og svaret gjekk til førre kort."""
+    pg.wait_for_timeout(380); vent(pg, "!document.querySelector('#kortplass.glid')", 2000)
 def e4_svar(pg):
     """Svarar til kortet er ferdig (maks to forsøk) via vanlege klikk på alternativ."""
     n = len(S_(pg).get("log", []))
@@ -825,7 +849,7 @@ def e4_fling(pg, cdp, kva):
     """Fling 50 px på ~50 ms. CDP gir forseinking per hending, så farten blir målt frå pointer-hendingane i sida og må vere ≥ 0,8 px/ms (2 × margin)."""
     pg.evaluate("() => { if (window.E4P) return; window.E4P = []; const f = document.getElementById('kortflate'); ['pointerdown', 'pointermove', 'pointerup'].forEach(t => f.addEventListener(t, e => E4P.push([e.timeStamp, e.clientY]), true)); }")
     fart = []
-    for forsok in range(4):
+    for forsok in range(8):  # F1: 8 forsøk (var 4). CDP-forseinkinga gav av og til fire gestar under 0,8 px/ms på rad; kravet til farten er uendra
         st = pg.evaluate(E4_START, 1); k = kortnr(pg); pg.evaluate("E4P.length = 0")
         e4_drag(cdp, e4_linje(st["x"], st["y"], 0, -50, 2), 30); e4_klar(pg)
         ev = pg.evaluate("E4P.slice()"); v = abs(ev[-1][1] - ev[0][1]) / max(1, ev[-1][0] - ev[0][0]); fart.append(round(v, 2))
@@ -846,6 +870,8 @@ def e4():
         sjekk(pg.evaluate("getComputedStyle(document.getElementById('kortflate')).touchAction") == "none", "E1: touch-action: none på kortflata")
         ta = pg.evaluate("[...document.querySelectorAll('#kortflate *')].filter(e => !e.closest('.rull .kinn') && getComputedStyle(e).touchAction !== 'none').length")
         sjekk(ta == 0, "E1: touch-action: none på alle element i kortflata (rullebehaldarar stoppar ikkje arven) (%d)" % ta)
+        ov_ = pg.evaluate("(() => { const f = document.getElementById('kortflate'), c = getComputedStyle(f); return [c.overflowY, c.overflowX, f.offsetWidth - f.clientWidth, f.offsetHeight - f.clientHeight]; })()")
+        sjekk(ov_[0] in ("hidden", "clip") and ov_[1] in ("hidden", "clip") and ov_[2] == 0 and ov_[3] == 0, "D1: kortflata kan ikkje rullast og har ikkje rullefelt %s" % ov_)
         n3 = pg.evaluate("[document.querySelectorAll('#kortplass .kside').length, document.querySelectorAll('#kortplass .nabo[inert][aria-hidden=true]').length, document.querySelectorAll('#kortplass .nabo button:not([disabled])').length]")
         sjekk(n3[0] == 2 and n3[1] == 1 and n3[2] == 0, "E1: kort 1: aktivt kort + neste kort rendra (inert, knappar avslått) %s" % n3)
         # sveip ved første kort: gummiband, ingen navigasjon
@@ -888,10 +914,12 @@ def e4():
         e4_drag(cdp, [(a["x"] + a["width"] / 2, a["y"] + a["height"] / 2), (a["x"] + a["width"] / 2, a["y"] + a["height"] / 2 - 5)], 60); pg.wait_for_timeout(150)
         valt = pg.locator("#kortplass .oppgkort .alt[aria-pressed=true]").count()
         sjekk(kortnr(pg) == k and valt == 1, "E4/AK4: trykk på alternativ (5 px rørsle) blir eit klikk, ingen navigasjon")
+        # F2: sjekken under vart hoppa over når første trykk var rett (kortet ferdig). No blir det brukt eit nytt kort då, så sjekken alltid blir køyrd.
         b2 = pg.locator("#kortplass .oppgkort .alt:not([disabled])")
-        if b2.count():
-            a = b2.first.bounding_box(); e4_drag(cdp, e4_linje(a["x"] + a["width"] / 2, a["y"] + a["height"] / 2, 0, -0.45 * H, 10), 250); e4_klar(pg)
-            sjekk(kortnr(pg) == k, "E4/AK4: drag som startar på eit alternativ gir ingen navigasjon")
+        if not b2.count(): pg.keyboard.press("Escape"); pg.locator("#s-neste").click(); e4_klar(pg); k = kortnr(pg)
+        sjekk(b2.count() > 0, "E4/AK4: kort med ope alternativ for drag-sjekken")
+        a = b2.first.bounding_box(); e4_drag(cdp, e4_linje(a["x"] + a["width"] / 2, a["y"] + a["height"] / 2, 0, -0.45 * H, 10), 250); e4_klar(pg)
+        sjekk(kortnr(pg) == k, "E4/AK4: drag som startar på eit alternativ gir ingen navigasjon")
         # to fingrar
         st = pg.evaluate(E4_START, 1); k = kortnr(pg)
         e4_drag(cdp, e4_linje(min(st["x"], 250), st["y"], 0, -0.45 * H, 12), 300, fingrar=2); e4_klar(pg)
@@ -922,7 +950,7 @@ def e4():
                 if st and st["y"] - st["top"] > 60: break
                 pg.keyboard.press("Escape"); st = pg.evaluate(E4_START, 1)
             if not st: bom += 1; continue
-            e4_drag(cdp, e4_linje(st["x"], st["y"], 0, -min(90, st["y"] - st["top"] - 2), 4), 45); pg.wait_for_timeout(300)
+            e4_drag(cdp, e4_linje(st["x"], st["y"], 0, -min(90, st["y"] - st["top"] - 2), 4), 45); e4_klar(pg)
             e4_svar(pg)
         H2 = json.loads(pg.evaluate("localStorage.getItem('matte.v8.sett')")); nk = sum(len(v) for v in H2["h"].values())
         sjekk(kortnr(pg) - k0 == 100 and bom == 0, "E4: 100 sveip på rad: nøyaktig 100 kort fram (%d, utan startpunkt %d)" % (kortnr(pg) - k0, bom))
@@ -988,6 +1016,26 @@ def e4():
     s.shutdown(); RES["matrise"].append("Chromium · 360×740 touch (CDP, isMobile) + 1280×680 mus · E4 sveipemotor: terskel, fling, diagonal, alternativ, to fingrar, pointercancel, første kort, transform, 100 sveip, mus, hjul, tastatur, redusert rørsle")
 
 # ===== v8.0 D3: layouttest for Sveip på éin skjerm =====
+FPS_JS = """() => { window.FPS = []; let s = performance.now(); const f = t => { FPS.push(t - s); s = t; if (FPS.length < 5000) requestAnimationFrame(f); }; requestAnimationFrame(f); }"""
+def fps():
+    """v8.0 F1 (BØR): frametid under drag målt med rAF, med og utan 4× CPU-throttling. Kvar måling: 6 sakte drag (25 % av høgda over 900 ms, 45 steg) med byte."""
+    s = server(); base = "http://127.0.0.1:%d" % s.server_port; ut = []
+    with sync_playwright() as p:
+        b = start_ch(p)
+        for rate in (1, 4):
+            ctx, ov, pg, cdp = e4_side(b, base); cdp.send("Emulation.setCPUThrottlingRate", {"rate": rate}); tider = []; k0 = kortnr(pg)
+            for i in range(6):
+                st = pg.evaluate(E4_START, 1); pg.evaluate(FPS_JS); pg.wait_for_timeout(60); pg.evaluate("FPS.length = 0")
+                e4_drag(cdp, e4_linje(st["x"], st["y"], 0, -0.25 * st["H"], 45), 900); tider += pg.evaluate("FPS.slice(1)"); e4_klar(pg)
+            tider.sort(); p95 = tider[int(len(tider) * 0.95)] if tider else None; med = tider[len(tider) // 2] if tider else None
+            rad = {"cpu": "%d×" % rate, "frames": len(tider), "medianMs": round(med, 1), "p95Ms": round(p95, 1), "maksMs": round(tider[-1], 1), "kortByte": kortnr(pg) - k0}
+            ut.append(rad); print("FPS", json.dumps(rad, ensure_ascii=False), flush=True)
+            sjekk(rad["kortByte"] == 6 and rad["frames"] > 100, "fps %s: målinga er gyldig (6 byte, %d frames)" % (rad["cpu"], rad["frames"]))
+            cdp.send("Emulation.setCPUThrottlingRate", {"rate": 1}); ov.rapport("fps %s" % rad["cpu"]); ctx.close()
+        b.close()
+    s.shutdown(); RES["matrise"].append("Chromium headless · 360×740 touch · fps under drag: " + "; ".join("%s p95 %.1f ms (median %.1f)" % (r["cpu"], r["p95Ms"], r["medianMs"]) for r in ut))
+    RES.setdefault("bor", []).append({"fps": ut, "krav": "p95 ≤ 20 ms (BØR)", "oppfylt_utan_throttling": ut[0]["p95Ms"] <= 20})
+
 D3_M = [(360, 640), (360, 700), (412, 892), (780, 360), (800, 1180), (1280, 680), (1366, 650)]
 D3_L = D3_M + [(360, 780), (384, 760), (412, 820), (640, 300), (892, 340), (1280, 700), (1440, 780), (1280, 600)]
 D3_BILETE = [(360, 700), (412, 892), (800, 1180), (1280, 680)]
@@ -1087,6 +1135,6 @@ def miljo():
 if __name__ == "__main__":
     k = sys.argv[1] if len(sys.argv) > 1 else "alle"
     if k == "miljo": miljo(); sys.exit(0)
-    for f in ({"ui": [ui], "oppgradering": [oppgradering], "einingar": [einingar], "ape": [ape], "kontaktark": [kontaktark], "p3": [p3], "tusen": [tusen], "p4": [p4], "d1": [d1], "p5": [p5], "a3": [a3], "d3": [d3], "e4": [e4], "alle": [einingar, ui, oppgradering, p3, p4, p5, a3]}[k]): f()
+    for f in ({"ui": [ui], "oppgradering": [oppgradering], "einingar": [einingar], "ape": [ape], "kontaktark": [kontaktark], "p3": [p3], "tusen": [tusen], "p4": [p4], "d1": [d1], "p5": [p5], "a3": [a3], "d3": [d3], "e4": [e4], "fps": [fps], "alle": [einingar, ui, oppgradering, p3, p4, p5, a3]}[k]): f()
     print(json.dumps(RES, ensure_ascii=False))
     sys.exit(1 if RES["feila"] else 0)
