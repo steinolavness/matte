@@ -45,6 +45,40 @@ python tests/e2e.py ui
 
 `tests.html` køyrer einingstestane i nettlesaren.
 
+## Releaseplan
+
+### Gjeldande versjon: v9.0
+
+v9.0 er publisert med støtte for 7. og 10. trinn, vanskegrad A/B/C og kompetansemål etter MAT01-06. Mål utan tilgjengelege oppgåvetypar er merkte i appen. Vidare arbeid skjer på eiga utviklingsgrein, utan å endre den publiserte versjonen før kvalitetsportane er beståtte.
+
+### Planlagd v9.1: full dekning og kladdoppgåver
+
+| Økt | Leveranse | Ferdig når |
+|---|---|---|
+| **4b1** | Fem nye typar for ulikskapar og statistikk på 7. trinn; opne seks eksisterande statistikktypar. | M07-07–M07-09 er dekte; R7/R8 gjeld berre M07-10 og M07-11. |
+| **4b2** | Seks nye typar for overslag, økonomi og programmering på 7. trinn. | Alle måla på 7. trinn er dekte; R7/R8 er fjerna. |
+| **4c1** | Ni nye typar for brøkfunksjonar, kreditt og utforskande økonomi på 10. trinn. | Alle måla på 10. trinn er dekte; R9 er fjerna. |
+| **4c2** | Gjer oppgåvetypar som krev kladd, tilgjengelege i **Øv meir**, ikkje Sveip. | Talet på kladdtypar er kontrollert; logging, måloppnåing og e2e er testa. |
+| **4d** | Versjon 9.1, cacheoppdatering, README, endelege testar og release-dokumentasjon. | Alle kvalitetsportar er grøne og appen er klar for PR. |
+
+**Kvalitetskrav før release:**
+
+1. Baseline før kvar økt og regresjonstestar etter endringar. Null feila einingstestar og relevante `v9v`- og Playwright-e2e-testar.
+2. Simulering av oppgåver for begge trinn utan brot på kravet om kladdefrie oppgåver i Sveip. Eksisterande generatorar på 10. trinn skal ikkje endrast utilsikta (AK9).
+3. Fagleg kontroll av nye oppgåvetypar, fasit, vanskegrad og kopling til kompetansemål.
+4. Test av trinnbyte, lagra framgang, offline-funksjon og kladdoppgåver i Øv meir på faktisk eining.
+5. Dokumenterte testresultat og kjende avvik i overleveringa. Ingen release ved uløyste kritiske feil.
+
+**Arbeidsflyt for v9.1:**
+
+1. Klon GitHub-repoet og opprett utviklingsgreina `v9.1` frå `main`.
+2. Følg øktene 4b1 → 4b2 → 4c1 → 4c2 → 4d. Commit og push etter kvar godkjend økt.
+3. Bruk `dokumentasjon/todo-v9.1/STARTMELDINGAR.md` og `KONTEKST_v9.1.md`. Ved arbeid i separate AI-chattar blir **maksimalt 20 lause filer** lasta opp per økt; zip-opplasting er ikkje støtta.
+4. Etter fullført 4d: opprett pull request frå `v9.1` til `main`, kontroller endringane og slå saman når testane er grøne.
+5. Opprett tag `v9.1` på `main`, publiser GitHub Release og kontroller GitHub Pages og appen på mobil.
+
+Dette er ein **plan**, ikkje dokumentasjon på at v9.1 er ferdig. Detaljerte instruksar og ferdige commit-, PR- og releasemeldingar ligg i `dokumentasjon/todo-v9.1/PUBLISERING_v9.1.md`.
+
 ## Lisens
 
 MIT. Sjå `LICENSE` og `NOTICE.md`.
