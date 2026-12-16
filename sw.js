@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
-// Innhald: sw.js (offline-støtte, cache matte-v15)
+// Innhald: sw.js (offline-støtte, cache matte-v16)
 // ===== MODUL: sw.js =====
 // Reglar: (1) alle filer blir mellomlagra atomisk – feil blir ikkje svelgde, då feilar installasjonen,
 // (2) ny versjon tek ikkje over før sida ber om det (ingen omlasting midt i økt eller velkomst),
 // (3) aktivering slettar berre eigne gamle cachar (prefiks «matte-»), (4) berre appfiler, aldri elevdata.
-const VERSION = "matte-v15";
+const VERSION = "matte-v16";
 const FILES = [
   "./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png",
   "./js/main.js", "./js/config.js", "./js/kjerne.js", "./js/motor.js", "./js/lareplan.js",

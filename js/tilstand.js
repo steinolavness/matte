@@ -5,7 +5,7 @@ import * as __m from "./motor.js";
 import { KOPLING, KOMPETANSEMAAL } from "./lareplan.js";
 import * as __kapittel from "./lareplan.js";
 import * as __oppgavemeta from "./lareplan.js";
-// Innhald: js/state/tid.js, js/state/lagring.js, js/state/analyse.js (v6.1), js/state/kalender.js, js/state/robustlager.js, js/state/profil.js, js/state/migrering.js (schema 11 i v8.0), js/state/sikkerheitskopi.js, js/ui/personleg.js (DOM-fri namnemodul), js/state/kompetanse.js, js/state/okt.js, js/state/adaptiv.js, js/state/tipsval.js, js/state/milepael.js, js/state/tilbakemelding.js, js/state/anbefaling.js, js/state/minefeil.js, js/state/innsikt.js, js/state/maaloppnaaing.js, js/state/kunnskap.js, js/state/rapport.js
+// Innhald: js/state/tid.js, js/state/lagring.js, js/state/analyse.js (v6.1), js/state/kalender.js, js/state/robustlager.js, js/state/profil.js, js/state/trinn.js (v9.0: aktivtTrinn, per-trinn-tilstand, byttTrinn), js/state/migrering.js (schema 12 i v9.0), js/state/sikkerheitskopi.js, js/ui/personleg.js (DOM-fri namnemodul), js/state/kompetanse.js, js/state/okt.js, js/state/adaptiv.js, js/state/tipsval.js, js/state/milepael.js, js/state/tilbakemelding.js, js/state/anbefaling.js, js/state/minefeil.js, js/state/innsikt.js, js/state/maaloppnaaing.js, js/state/kunnskap.js, js/state/rapport.js
 // v8.0 (A1): prøver, karakterar, datoar, plan, førebuing, øvingsark, dagsmål og eigenvurdering er fjerna.
 // ===== MODUL: js/state/tid.js =====
 const __tid = (() => {
@@ -234,28 +234,143 @@ export function fjernNamn(lager) { const p = hentProfil(lager); if (!p) return t
 /** Slettar alle nøklar som tilhøyrer appen (prefiks «matte.»). Async-delen (cache) blir gjort i UI-laget. */
 export function nullstillAlt(lager) { const k = []; for (let i = 0; i < lager.length; i++) { const x = lager.key(i); if (x && x.indexOf("matte.") === 0) k.push(x); } k.forEach(x => lager.removeItem(x)); return k.length; }
 
+// ===== MODUL: js/state/trinn.js (v9.0 A1/A3) =====
+// Styrande prinsipp: eitt lager, to trinnvisningar. Alle data blir lagra éin gong med trinnmerke; visningar og avleidde tal
+// (streak, kompetanse, status, anbefalingar, måloppnåing) blir rekna frå loggen filtrert på k. Data blir aldri kopierte eller flytte mellom trinn.
+// Felles tilstand: namn og valt trinn (profilen), tema (theme), tekststorleik (fs), visningsval inkl. streakbrytaren (vis.rekkje). Redusert rørsle
+// og høgkontrast følgjer systeminnstillingane (CSS) og er dermed felles. Per trinn (S.trinn["7"], S.trinn["10"]): days[], milepael, parkert
+// (parkert økt med kapittelval og fokus), feilSkjult (Mine feil), sisteTips. Repetisjonsminnet (sett/LRU) ligg per trinn i matte.v8.sett.
+export const TRINNFELT = ["days", "milepael", "parkert", "feilSkjult", "sisteTips", "vanske"];
+export const FELLESFELT = ["namn", "trinn", "theme", "fs", "vis"];
+export function gyldigK(k) { return k === 7 || k === 10; }
+/** Trinnet til ein loggpost. «ukjend» (og manglande k i eldre data) blir lese som 10 og blir aldri skrive om. */
+export function kAv(e) { return e && e.k === 7 ? 7 : 10; }
+/** Einaste kjelde for aktivt trinn. Tek profilen (eller lageret). Ingen annan modul les profil.trinn direkte. */
+export function aktivtTrinn(kjelde) {
+  const p = kjelde && typeof kjelde.getItem === "function" ? hentProfil(kjelde) : kjelde;
+  const t = p && typeof p === "object" ? +p.trinn : NaN;
+  return gyldigK(t) ? t : TRINN.standard;
+}
+export function tomTrinnTilstand() { return { days: [], milepael: reinsMilepael({}), parkert: null, feilSkjult: {}, sisteTips: [], vanske: __m.VANSKE_STANDARD }; }
+/** v9.0 (2c): vanskegrada til ein loggpost. Postar utan v (eldre enn 2c) blir lesne som B og blir aldri skrivne om. */
+export function vAv(e) { return e && (e.v === "A" || e.v === "B" || e.v === "C") ? e.v : __m.VANSKE_STANDARD; }
+/** v9.0 (2c): vald vanskegrad for trinnet (standard B). Les berre. */
+export function vanskeFor(S, trinn) { const t = S && S.trinn && S.trinn[tk(trinn)]; return t && __m.VANSKAR.indexOf(t.vanske) >= 0 ? t.vanske : __m.VANSKE_STANDARD; }
+/** v9.0 (2c, AK15): set vanskegrad for eitt trinn og lagrar. Slettar og endrar ingen andre data. Same vanskegrad gjer ingenting. */
+export function settVanske(lager, S, trinn, v) {
+  if (__m.VANSKAR.indexOf(v) < 0) return { ok: false, endra: false, S };
+  if (vanskeFor(S, trinn) === v) return { ok: true, endra: false, S };
+  trinnTilstand(S, trinn).vanske = v; const w = lagreV7(lager, S); return { ok: w.ok, endra: w.ok, S: w.S };
+}
+/** Reinsar per-trinn-tilstand. Idempotent. Ukjende felt blir bevarte. */
+export function reinsTrinnTilstand(o) {
+  o = o && typeof o === "object" && !Array.isArray(o) ? o : {};
+  const fs = {}; if (o.feilSkjult && typeof o.feilSkjult === "object") Object.keys(o.feilSkjult).forEach(k => { if (Number.isFinite(o.feilSkjult[k])) fs[k] = o.feilSkjult[k]; });
+  return Object.assign({}, o, {
+    days: Array.from(new Set((Array.isArray(o.days) ? o.days : []).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)))).sort().slice(-1000),
+    milepael: reinsMilepael(o.milepael && typeof o.milepael === "object" ? o.milepael : {}),
+    parkert: o.parkert && typeof o.parkert === "object" && !Array.isArray(o.parkert) ? o.parkert : null,
+    feilSkjult: fs, sisteTips: (Array.isArray(o.sisteTips) ? o.sisteTips : []).filter(x => typeof x === "string").slice(-40),
+    vanske: __m.VANSKAR.indexOf(o.vanske) >= 0 ? o.vanske : __m.VANSKE_STANDARD /* v9.0 (2c): standard B, også ved migrering frå v8 */
+  });
+}
+function tk(trinn) { return String(gyldigK(+trinn) ? +trinn : TRINN.standard); }
+/** Per-trinn-tilstand for skriving. Lagar tom tilstand når ho manglar (gamle objekt i testar og minne). */
+export function trinnTilstand(S, trinn) {
+  if (!S.trinn || typeof S.trinn !== "object" || Array.isArray(S.trinn)) S.trinn = {};
+  const k = tk(trinn); if (!S.trinn[k] || typeof S.trinn[k] !== "object") S.trinn[k] = tomTrinnTilstand();
+  return S.trinn[k];
+}
+/** Loggen for eitt trinn (filtrert på k). */
+export function loggFor(S, trinn) { const k = +tk(trinn); return (S && Array.isArray(S.log) ? S.log : []).filter(e => kAv(e) === k); }
+/** Aktive dagar for eitt trinn. Objekt utan S.trinn (eldre form) bruker S.days. */
+export function dagarFor(S, trinn) { const t = S && S.trinn && S.trinn[tk(trinn)]; return t && Array.isArray(t.days) ? t.days : (S && Array.isArray(S.days) ? S.days : []); }
+/** Lesevising for eitt trinn: same form som S, men logg, days, feilSkjult, sisteTips og feilFro gjeld berre trinnet. Skriv ingenting. */
+export function trinnVising(S, trinn) {
+  const k = +tk(trinn), t = S && S.trinn && S.trinn[String(k)];
+  return Object.assign({}, S, { log: loggFor(S, k), days: dagarFor(S, k).slice(), feilSkjult: t ? t.feilSkjult : (S.feilSkjult || {}), sisteTips: t ? t.sisteTips : (S.sisteTips || []),
+    feilFro: (Array.isArray(S.feilFro) ? S.feilFro : []).filter(x => kAv(x) === k), trinn: t ? { [String(k)]: t } : undefined, visTrinn: k }); /* det andre trinnet er ikkje med i visinga */
+}
+/** Felt på eit kort som blir parkerte (A3). Oppgåva sjølv blir laga på nytt frå type, frø og trinn (deterministisk). */
+export const KORTFELT = ["fmt", "fv", "status", "forsok", "r", "valt", "hint", "logga", "losning", "delsvar", "delLogga", "svartekst", "fb"];
+/** Serialiserbar skildring av eit kort, eller null når kortet ikkje kan lagast på nytt (komprimert eller utan frø). */
+export function kortSkildring(k) {
+  const o = k && k.oppgave; if (!o || k.komprimert || !Number.isFinite(o.fro) || !gyldigK(k.k)) return null;
+  const s = { g: o.typeId, fro: o.fro, k: k.k }; if (o.vanske) s.v = o.vanske; /* v9.0 (2c): kortet blir laga att på same vanskegrad */ KORTFELT.forEach(f => { if (k[f] !== undefined) s[f] = JSON.parse(JSON.stringify(k[f])); }); return s;
+}
+/** Kort frå skildring. oppgave: resultatet av motor.lag(s.g, s.fro, s.k, s.v). Kortet får same trinn (k) og same loggstatus som då det vart parkert. */
+export function kortFraSkildring(s, oppgave) {
+  if (!s || !oppgave) return null; oppgave.typeId = s.g;
+  const k = nyttKort(oppgave, s.fmt, s.fv, s.k); KORTFELT.forEach(f => { if (s[f] !== undefined) k[f] = JSON.parse(JSON.stringify(s[f])); }); k.vist = true; return k;
+}
+/** Oppstart av lageret (same rekkjefølgje som i v8.0, utvida med schema 12). Kallast éin gong frå ui.start. Returnerer { S, ok }. */
+export function oppstartLager(lager, iDag) {
+  migrerLager(lager); // v8.0 (A2): slettar datoar i profilen og gjer milepælane stille første gong
+  let S = lastV7(lager); // v9.0 (A2): schema 12 i minnet; skrive i éin operasjon under
+  oppgraderProfil(lager, S, iDag);
+  migrerSett(lager, aktivtTrinn(lager)); // v9.0 (A2): repetisjonsminnet per trinn (eigen nøkkel, eigen atomisk skriving)
+  let ok = true; if (lesJsonTrygt(lager, NOKKEL) || S.log.length) { const w = lagreV7(lager, S); ok = w.ok; if (w.ok) S = w.S; }
+  return { S, ok };
+}
+/** Trinnbyte (A3). Parkerer pågåande arbeid på det gamle trinnet, lagrar tilstand og profil og set nytt trinn.
+ *  parkert: serialiserbar skildring av pågåande arbeid (eller null). Slettar aldri noko. Byte til same trinn gjer ingenting.
+ *  Returnerer { endra, fra, til, S, parkert } der parkert er det som låg parkert på det nye trinnet (blir teke opp att og fjerna frå lageret). */
+export function byttTrinn(lager, S, nytt, parkert, iDag) {
+  const p = hentProfil(lager) || standardProfil(iDag || null), fra = aktivtTrinn(p), til = +nytt;
+  if (!gyldigK(til)) return { endra: false, feil: "ugyldig", fra, til: fra, S, parkert: null };
+  if (til === fra) return { endra: false, fra, til, S, parkert: null };
+  if (parkert) trinnTilstand(S, fra).parkert = parkert;
+  const tilT = trinnTilstand(S, til), tilbake = tilT.parkert || null; tilT.parkert = null;
+  const w = lagreV7(lager, S); if (!w.ok) return { endra: false, feil: "lagring", fra, til: fra, S, parkert: null };
+  const r = lagreProfil(lager, Object.assign({}, p, { trinn: til }), iDag || idag());
+  if (!r.ok) return { endra: false, feil: "lagring", fra, til: fra, S: w.S, parkert: null };
+  return { endra: true, fra, til, S: w.S, parkert: tilbake };
+}
+
 // ===== MODUL: js/state/migrering.js =====
-export const SCHEMA_V7 = 11; /* v8.0: schema 11 (namnet SCHEMA_V7 er behalde for kompatibilitet med kallarane) */
+export const SCHEMA_V7 = 12; /* v9.0 (A2): schema 12 med per-trinn-tilstand (namnet SCHEMA_V7 er behalde for kompatibilitet med kallarane) */
 export const STANDARD_VIS = { rekkje: true, framgang: true, namn: true };
 /** Aktive dagar rekonstruerte frå loggen: lokal kalenderdato med minst «terskel» ferdige svar (delspørsmål tel ikkje). */
 export function aktiveDagarFraLogg(logg, terskel) {
   const n = {}; (logg || []).forEach(e => { if (!e || e.del || e.losning || !Number.isFinite(e.t)) return; const d = dstr(new Date(e.t)); n[d] = (n[d] || 0) + 1; });
   return Object.keys(n).filter(d => n[d] >= (terskel || STREAK.svarPerDag)).sort();
 }
-/** v8/v9 → v10. Deterministisk og idempotent. Gamle loggpostar får k = «ukjend». */
-export function migrerV7(raa) {
+const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
+function dagUnion(a, b) { return Array.from(new Set([].concat(Array.isArray(a) ? a : [], Array.isArray(b) ? b : []).filter(d => ISO_RE.test(d)))).sort(); }
+/** v8/v9/v10/v11 → schema 12. Deterministisk og idempotent. Gamle loggpostar får k = «ukjend» (blir lesne som 10, aldri skrivne om).
+ *  opts: { trinn: trinnet i profilen (7 eller 10), milepael: registeret frå matte.v8.milepael (berre ved migrering frå schema < 12) }.
+ *  v9.0 (A2): days[], milepælar, feilSkjult og sisteTips blir flytte til S.trinn["10"], eller til S.trinn["7"] når profilen står på 7.
+ *  Det andre trinnet startar tomt. Alt blir skrive i éin operasjon av kallaren (lagreV7), så eit avbrot gir anten gammal eller ny tilstand. */
+export function migrerV7(raa, opts) {
+  opts = opts || {};
   const ukjendFramtid = raa && typeof raa === "object" && +raa.schema > SCHEMA_V7;
+  const alt12 = !!(raa && typeof raa === "object" && +raa.schema === 12 && raa.trinn && typeof raa.trinn === "object" && !Array.isArray(raa.trinn));
   const s = migrer(raa && typeof raa === "object" ? Object.assign({}, raa, ukjendFramtid ? { schema: 9 } : {}) : raa);
   s.log = (Array.isArray(s.log) ? s.log : []).filter(e => e && typeof e.g === "string" && typeof e.t === "number" && isFinite(e.t) && (e.r === 0 || e.r === 1 || e.r === 2))
     .map(e => (e.k === 7 || e.k === 10 || e.k === "ukjend") ? e : Object.assign({}, e, { k: "ukjend" }));
   s.vis = Object.assign({}, STANDARD_VIS, s.vis && typeof s.vis === "object" ? s.vis : {});
   Object.keys(STANDARD_VIS).forEach(k => { if (typeof s.vis[k] !== "boolean") s.vis[k] = STANDARD_VIS[k]; });
   delete s.vis.nedteljing; /* v8.0 (A2): brytaren for nedteljing og plan finst ikkje lenger */
-  // v8.0 (A2): days[] blir rekna på nytt frå loggen med terskelen STREAK.svarPerDag. Dagar som ikkje kan rekonstruerast (til dømes fordi loggen er avkorta), blir bevarte.
   // tests[], eigen, kladd og ark blir liggjande urørte i lagringa, men blir ikkje lesne av appen.
-  if (!ukjendFramtid) s.days = Array.from(new Set((Array.isArray(s.days) ? s.days : []).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).concat(aktiveDagarFraLogg(s.log, STREAK.svarPerDag)))).sort();
   s.rev = Number.isInteger(s.rev) && s.rev >= 0 ? s.rev : 0;
-  s.schema = ukjendFramtid ? +raa.schema : SCHEMA_V7;
+  if (ukjendFramtid) { s.schema = +raa.schema; return s; }
+  if (!alt12) {
+    // v9.0 (A2): éingongsflytting av per-brukar-tilstand til trinnet i profilen. v8.0-regelen for days[] gjeld framleis:
+    // dagar som ikkje kan rekonstruerast frå loggen (avkorta logg), blir bevarte.
+    const maal = opts.trinn === 7 ? "7" : "10", t = { "7": tomTrinnTilstand(), "10": tomTrinnTilstand() };
+    t[maal].days = dagUnion(s.days, aktiveDagarFraLogg(s.log, STREAK.svarPerDag));
+    if (opts.milepael && typeof opts.milepael === "object") t[maal].milepael = Object.assign({}, opts.milepael, { stille: true }); /* stille ved første oppstart etter migreringa */
+    if (s.feilSkjult && typeof s.feilSkjult === "object") t[maal].feilSkjult = s.feilSkjult;
+    if (Array.isArray(s.sisteTips)) t[maal].sisteTips = s.sisteTips;
+    delete s.feilSkjult; delete s.sisteTips;
+    s.trinn = t;
+  }
+  const inn = s.trinn;
+  s.trinn = { "7": reinsTrinnTilstand(inn["7"]), "10": reinsTrinnTilstand(inn["10"]) };
+  // Per trinn: dagar frå loggen filtrert på k blir lagde til (idempotent union). Ingenting blir flytt mellom trinna.
+  [7, 10].forEach(k => { s.trinn[String(k)].days = dagUnion(s.trinn[String(k)].days, aktiveDagarFraLogg(loggFor(s, k), STREAK.svarPerDag)); });
+  s.days = []; /* v9.0: days[] ligg per trinn. Feltet på toppnivå er tomt og blir ikkje lese. */
+  s.schema = SCHEMA_V7;
   return s;
 }
 /** Oppretta profil for oppgraderte brukarar (logg finst, ingen profil): trinn 10 utan spørsmål, profilkort i staden for velkomst. */
@@ -277,24 +392,43 @@ export function migrerLager(lager) {
 }
 /** Milepælsregister frå gjeldande statusar utan meldingar. */
 export function startMilepael(lager) { if (lesJsonTrygt(lager, NOKKEL_MILEPAEL)) return; skrivJson(lager, NOKKEL_MILEPAEL, { v: 1, sett: [], meldingarVist: 0 }); }
-/** Historikk (matte.v8.sett): v6.1 lagra ein array av base36-fingeravtrykk. Behald gyldige, forkast resten utan feil. */
-export function migrerSett(lager) {
-  const a = lesJsonTrygt(lager, SETT_NOKKEL);
-  if (a === null) return { v: 2, h: {} };
-  if (a && a.v === 2 && a.h && typeof a.h === "object") return a;
-  const gamle = Array.isArray(a) ? a.filter(x => typeof x === "string" && /^[0-9a-z]{1,8}$/.test(x)).slice(-6000) : [];
-  const ny = { v: 2, h: { "v61": gamle } }; skrivJson(lager, SETT_NOKKEL, ny); return ny;
+/** Historikk (matte.v8.sett). v6.1: array av fingeravtrykk. v8.0: { v: 2, h }. v9.0: { v: 3, t: { "10": {v:2,…}, "7": {v:2,…} } }.
+ *  Gamal historikk blir flytt til trinnet i profilen (7) eller 10. Ugyldige verdiar blir forkasta utan feil. Idempotent, éin skriveoperasjon. */
+export function migrerSett(lager, trinn) {
+  const a = lesJsonTrygt(lager, SETT_NOKKEL), maal = tk(trinn);
+  if (a && a.v === 3 && a.t && typeof a.t === "object") return a;
+  if (a === null) return { v: 3, t: {} };
+  let v2;
+  if (a && a.v === 2 && a.h && typeof a.h === "object") v2 = a;
+  else { const gamle = Array.isArray(a) ? a.filter(x => typeof x === "string" && /^[0-9a-z]{1,8}$/.test(x)).slice(-6000) : []; v2 = { v: 2, h: Array.isArray(a) ? { "v61": gamle } : {} }; }
+  const ny = { v: 3, t: { [maal]: v2 } }; skrivJson(lager, SETT_NOKKEL, ny); return ny;
+}
+let _settBuffer = null; /* { lager, o }: siste lesne/skrivne sett, slik at skriving per kort ikkje må parse heile historikken */
+/** Repetisjonsminne (sett/LRU) for eitt trinn i v2-form, eller null. */
+export function lesSett(lager, trinn) {
+  const a = lesJsonTrygt(lager, SETT_NOKKEL); const o = a && a.v === 3 && a.t && typeof a.t === "object" ? a : { v: 3, t: {} };
+  _settBuffer = { lager, o }; const t = o.t[tk(trinn)]; return t && t.v === 2 ? t : null;
+}
+/** Skriv repetisjonsminnet for eitt trinn. Det andre trinnet blir ikkje endra. */
+export function skrivSett(lager, trinn, v2) {
+  const o = _settBuffer && _settBuffer.lager === lager ? _settBuffer.o : (() => { const a = lesJsonTrygt(lager, SETT_NOKKEL); return a && a.v === 3 && a.t ? a : { v: 3, t: {} }; })();
+  o.t = Object.assign({}, o.t, { [tk(trinn)]: v2 }); _settBuffer = { lager, o };
+  return skrivJson(lager, SETT_NOKKEL, o);
 }
 const SETT_NOKKEL = "matte.v8.sett";
 /** Last hovudtilstand, migrer og lagre éin gong. */
-export function lastV7(lager) { const raa = lesJsonTrygt(lager, NOKKEL); const s = migrerV7(raa || {}); return s; }
-/** Fletting når to faner har skrive: union av logg (t,g), days og tests. */
+export function lastV7(lager) {
+  const raa = lesJsonTrygt(lager, NOKKEL), ny = !(raa && +raa.schema >= 12);
+  return migrerV7(raa || {}, { trinn: aktivtTrinn(hentProfil(lager)), milepael: ny ? lesJsonTrygt(lager, NOKKEL_MILEPAEL) : null });
+}
+/** Fletting når to faner har skrive: union av logg (t,g,del), days per trinn og tests. Anna per-trinn-tilstand kjem frå a (fana som skriv). */
 export function flett(a, b) {
   const nk = e => e.t + "|" + e.g + "|" + (e.del || ""), m = new Map();
   [].concat(a.log || [], b.log || []).forEach(e => { if (!m.has(nk(e))) m.set(nk(e), e); });
   const ut = Object.assign({}, a, { log: Array.from(m.values()).sort((x, y) => x.t - y.t) });
   ut.days = Array.from(new Set([].concat(a.days || [], b.days || []))).sort();
-  const tk = new Map(); [].concat(a.tests || [], b.tests || []).forEach(x => tk.set(x.ts + "|" + x.type, x)); ut.tests = Array.from(tk.values()).sort((x, y) => (x.ts || 0) - (y.ts || 0));
+  if (a.trinn || b.trinn) { ut.trinn = {}; ["7", "10"].forEach(k => { const ta = a.trinn && a.trinn[k], tb = b.trinn && b.trinn[k]; ut.trinn[k] = reinsTrinnTilstand(Object.assign({}, tb || {}, ta || {}, { days: dagUnion(ta && ta.days, tb && tb.days) })); }); }
+  const tk2 = new Map(); [].concat(a.tests || [], b.tests || []).forEach(x => tk2.set(x.ts + "|" + x.type, x)); ut.tests = Array.from(tk2.values()).sort((x, y) => (x.ts || 0) - (y.ts || 0));
   ut.rev = Math.max(a.rev || 0, b.rev || 0) + 1; return avgrens(ut);
 }
 /** Lagrar med versjonssjekk: har ei anna fane skrive (høgare rev), blir loggane fletta, ingenting går tapt. */
@@ -308,29 +442,34 @@ export function lagreV7(lager, S) {
 }
 
 // ===== MODUL: js/state/sikkerheitskopi.js =====
-export const KOPI_VERSJON = 12;
-/** Lagar sikkerheitskopi. Namn er ikkje med som standard. Oppgåvehistorikken er ikkje med. */
+export const KOPI_VERSJON = 13;
+/** Lagar sikkerheitskopi (format 13). Inneheld begge trinn: felles logg med trinnmerke og S.trinn["7"] og S.trinn["10"] (milepælar inkludert).
+ *  Namn er ikkje med som standard. Oppgåvehistorikken (sett) er ikkje med. */
 export function lagKopi(S, profil, opts) {
   opts = opts || {}; const p = profil ? Object.assign({}, profil) : null;
   if (p && !opts.medNamn) delete p.namn;
   const data = Object.assign({}, S); delete data.sett;
-  return JSON.stringify({ app: "matte", v: KOPI_VERSJON, dato: opts.dato || null, data, profil: p, milepael: opts.milepael || null });
+  return JSON.stringify({ app: "matte", v: KOPI_VERSJON, dato: opts.dato || null, data, profil: p });
 }
 export function kopiFilnamn(iDag) { return "matte-sikkerheitskopi-" + iDag + ".json"; }
-/** Les kopi (v8–v12). Tolererer BOM, tekst rundt JSON og innliming. Skriv ingenting. Datoar i importerte kopiar blir ignorerte (v8.0). */
+/** Les kopi (v8–v13). Tolererer BOM, tekst rundt JSON og innliming. Skriv ingenting. Datoar i importerte kopiar blir ignorerte (v8.0).
+ *  v8–v12: data og milepælsregister blir migrerte til schema 12 og lagde på trinnet i kopien (7) eller 10, som ved oppgradering. */
 export function lesKopi(tekst) {
   let t = String(tekst == null ? "" : tekst).replace(/^\uFEFF/, "");
   const a = t.indexOf("{"), b = t.lastIndexOf("}");
   if (a < 0 || b <= a) return { ok: false, feil: "Fann ingen sikkerheitskopi i teksten. Vel fila du lagra frå appen, eller lim inn heile innhaldet." };
   let o; try { o = JSON.parse(t.slice(a, b + 1)); } catch (e) { return { ok: false, feil: "Fila ser ut til å vere øydelagd eller ufullstendig. Prøv å lagre ein ny kopi." }; }
   if (!o || o.app !== "matte" || !o.data || typeof o.data !== "object") return { ok: false, feil: "Fila er ikkje ein sikkerheitskopi frå denne appen." };
-  if ([8, 9, 10, 11, 12].indexOf(o.v) < 0) return { ok: false, feil: o.v > 12 ? "Kopien er laga i ein nyare versjon av appen. Oppdater appen og prøv igjen." : "Kopien er frå ein for gammal versjon." };
-  const data = migrerV7(o.data), profil = reinsProfil(o.profil);
+  if ([8, 9, 10, 11, 12, 13].indexOf(o.v) < 0) return { ok: false, feil: o.v > 13 ? "Kopien er laga i ein nyare versjon av appen. Oppdater appen og prøv igjen." : "Kopien er frå ein for gammal versjon." };
+  const profil = reinsProfil(o.profil), kt = aktivtTrinn(profil);
+  const gml = o.v < 13 || !(+o.data.schema >= 12);
+  const data = migrerV7(o.data, { trinn: kt, milepael: gml && o.milepael && typeof o.milepael === "object" ? o.milepael : null });
   const harNamn = !!(profil && profil.namn);
-  return { ok: true, data, profil, milepael: o.milepael && typeof o.milepael === "object" ? o.milepael : null,
-    info: { dato: tolkDato(o.dato) || null, svar: data.log.length, dagar: data.days.length, trinn: profil ? profil.trinn : null, harNamn } };
+  return { ok: true, data, profil,
+    info: { dato: tolkDato(o.dato) || null, svar: data.log.length, dagar: dagarFor(data, kt).length, trinn: profil ? profil.trinn : null, harNamn,
+      svarPerTrinn: { 7: loggFor(data, 7).length, 10: loggFor(data, 10).length } } };
 }
-/** Bruk ein lesen kopi. erstattNamn styrer om namnet i kopien skal erstatte namnet på eininga. */
+/** Bruk ein lesen kopi. erstattNamn styrer om namnet i kopien skal erstatte namnet på eininga. Kopien erstattar framgangen for begge trinn. */
 export function brukKopi(lager, kopi, iDag, erstattNamn) {
   const notid = hentProfil(lager);
   let p = kopi.profil ? Object.assign({}, kopi.profil) : (notid || Object.assign(standardProfil(iDag), { trinn: 10, oppgradert: true }));
@@ -339,7 +478,6 @@ export function brukKopi(lager, kopi, iDag, erstattNamn) {
   const w1 = lagreV7(lager, Object.assign({}, kopi.data, { rev: 0 }));
   if (!w1.ok) return { ok: false, feil: "Klarte ikkje å lagre kopien. Det som var på eininga frå før, er urørt." };
   skrivJson(lager, NOKKEL_PROFIL, reinsProfil(p));
-  if (kopi.milepael) skrivJson(lager, NOKKEL_MILEPAEL, Object.assign({}, kopi.milepael, { importert: true }));
   return { ok: true };
 }
 
@@ -416,7 +554,8 @@ export function hentStatus(niva, id, logg) {
     const vekt = {}; m.oppgavetypar.forEach(t => { vekt[t.id] = t.vekt; });
     // Delvis kopla typar tel halvt: kvart svar på ein delvis type får halv dokumentasjonsvekt (vekta blir lagd inn som eigen faktor).
     const svar = logg.filter(e => vekt[e.g] != null);
-    const r = statusFor(svar);
+    const r = Object.assign({}, statusFor(svar));
+    if (r.status === STATUS.GODT && !svar.some(e => !e.losning && e.r >= 1 && vAv(e) !== "A")) r.status = STATUS.GOD_VEG; /* v9.0 (2c, AK18) */
     const delvis = svar.filter(e => vekt[e.g] < 1).length;
     return Object.assign(r, { vurderbar: m.vurderbar, delvisDel: svar.length ? delvis / svar.length : 0 });
   }
@@ -431,7 +570,11 @@ export const KREV_FRITEKST = new Set(["1.4", "2.1", "3.3", "7.2", "8.5", "8.8", 
 const _berreValg = {};
 export function berreFleirval(id) { if (!(id in _berreValg)) { const o = __m.lag(id, 12345, 10); _berreValg[id] = !!(o && o.retting && o.retting.t === "choice"); } return _berreValg[id]; }
 /** Ny kortstatus. */
-export function nyttKort(oppgave, fmt, fv) { return { oppgave, fmt, fv: fv || null, status: "ny", forsok: 0, r: null, valt: [], hint: false, logga: false, delsvar: {}, delLogga: {} }; }
+export function nyttKort(oppgave, fmt, fv, trinn) {
+  /* v9.0 (A1): k blir sett frå trinnet i augneblinken kortet blir laga (parameter eller oppgåva sitt trinn), ikkje når det blir svart. */
+  const k = gyldigK(+trinn) ? +trinn : (oppgave && gyldigK(+oppgave.trinn) ? +oppgave.trinn : undefined);
+  return { oppgave, fmt, fv: fv || null, k, status: "ny", forsok: 0, r: null, valt: [], hint: false, logga: false, delsvar: {}, delLogga: {} };
+}
 /** Registrerer eit svar på eit kort. Returnerer { ferdig, r, logg } der logg er true første gong kortet blir ferdig (berre éin logging). */
 export function svarKort(kort, rett, maksForsok) {
   if (kort.status === "svart" || kort.status === "fasit") return { ferdig: true, r: kort.r, logg: false };
@@ -447,16 +590,20 @@ export function rFraForsok(forsok, hint) { return Math.max(forsok, hint ? KOMPET
 export function opneFasit(kort) { if (kort.status === "ny") { kort.status = "fasit"; if (!kort.logga) { kort.logga = true; kort.r = 0; kort.losning = true; } } return kort.status; }
 /** Loggpost for eit ferdig kort (rein funksjon). x: { t, fmt, trinn, alt, f, del, losning }. Hint blir alltid med når kortet har opna hint. */
 export function loggPost(kort, r, x) {
-  x = x || {}; const o = kort.oppgave, e = { t: x.t, g: o.typeId, c: __lp.kapittelAv(o.typeId), r, fmt: x.fmt, k: x.trinn };
+  x = x || {}; const o = kort.oppgave, k = gyldigK(kort.k) ? kort.k : (gyldigK(+x.trinn) ? +x.trinn : TRINN.standard), e = { t: x.t, g: o.typeId, c: __lp.kapittelAv(o.typeId), r, fmt: x.fmt, k };
+  if (o.vanske) e.v = o.vanske; /* v9.0 (2c): vanskegrada kortet vart laga med */
   if (x.alt) e.alt = x.alt; if (x.f) e.f = x.f; if (x.del) e.del = x.del; if (kort.hint) e.hint = true; if (x.losning) e.losning = true; return e;
 }
 /** v8.0: registrerer dagen som aktiv når det er minst STREAK.svarPerDag ferdige svar (erstattar registrerAktivDag med dagsmål). */
-export function oppdaterAktivDag(S, iDag) { if (svarIDag(S.log, iDag) >= STREAK.svarPerDag && S.days.indexOf(iDag) < 0) { S.days.push(iDag); S.days.sort(); return true; } return false; }
+export function oppdaterAktivDag(S, iDag, trinn) {
+  const k = gyldigK(+trinn) ? +trinn : TRINN.standard, d = S.trinn ? trinnTilstand(S, k).days : (S.days || (S.days = [])); /* v9.0 (A1): per trinn */
+  if (svarIDag(loggFor(S, k), iDag) >= STREAK.svarPerDag && d.indexOf(iDag) < 0) { d.push(iDag); d.sort(); return true; } return false;
+}
 /** Talet på fullførte svar ein kalenderdag (delspørsmål tel ikkje). */
 export function svarIDag(logg, iDag) { return logg.filter(e => !e.del && !e.losning && dstr(new Date(e.t)) === iDag).length; }
 /** v8.0 (C1): visinga av dagar på rad. null når brytaren er av eller rekkja er 0. Aldri «x av 3», aldri melding når rekkja er broten. */
-export function rekkjeVising(S, vis) {
-  if (vis && vis.rekkje === false) return null; const n = dagRekkje(S).cur; if (!(n >= 1)) return null;
+export function rekkjeVising(S, vis, trinn) {
+  if (vis && vis.rekkje === false) return null; const n = dagRekkje({ days: dagarFor(S, trinn) }).cur; /* v9.0 (A1): streak for trinnet */ if (!(n >= 1)) return null;
   return { n, tekst: "\uD83D\uDD25 " + n, etikett: n === 1 ? "1 dag på rad" : n + " dagar på rad" };
 }
 
@@ -483,10 +630,14 @@ export function indeks(logg) { const ix = {}; (logg || []).forEach(e => { if (e.
 export function typePool(trinn, opts) {
   opts = opts || {}; const ok = new Set(__lp.oppgavetyparFor(trinn));
   return __m.OPPGAVETYPAR.filter(t => ok.has(t.id) && (opts.samansett || !t.samansett) && (!opts.kapittel || t.kapittel === opts.kapittel)
-    && (!opts.fleirval || (!KREV_FRITEKST.has(t.id))) && (!opts.typar || opts.typar.indexOf(t.id) >= 0));
+    && (!opts.fleirval || (!KREV_FRITEKST.has(t.id))) && (!opts.typar || opts.typar.indexOf(t.id) >= 0)
+    && (!opts.vanske || vanskeIOkt(trinn, t.id, opts.vanske, !!opts.typar) != null) /* v9.0 (2c, AK16): berre typar på vald vanskegrad */
+    && (!opts.tilgjengeleg || __m.harVanske(trinn, t.id)));
 }
+/** v9.0 (2c, AK16): vanskegrada ein type blir laga på i ei økt med vald vanskegrad v. Utvalde typar (eksplisitt) bruker næraste vanskegrad typen har. */
+export function vanskeIOkt(trinn, id, v, eksplisitt) { return eksplisitt ? __m.vanskeEksplisitt(trinn, id, v) : __m.vanskeForType(trinn, id, v); }
 function gjentekneFeil(L) { return L.filter(e => !e.ubesvart).slice(-ADAPTIV.gjentekneFeil.av).filter(e => e.r === 0).length; }
-/** Klassifiserer typar i dei fire kategoriane med vekter. kapasitet: { typeId: "A"|"B"|"C" }. */
+/** Klassifiserer typar i dei fire kategoriane med vekter. kapasitet: { typeId: "V1"|"V2"|"V3" } (variasjonsklasse, ikkje vanskegrad). */
 export function klassifiser(logg, pool, ctx) {
   ctx = ctx || {}; const ix = indeks(logg), V = ADAPTIV.vekt;
   const kat = { meistring: [], utfordring: [], kunnskapshol: [], nye: [] };
@@ -497,7 +648,7 @@ export function klassifiser(logg, pool, ctx) {
     else if (!L.length) { k = "nye"; w = t.niva === 1 ? 1.5 : t.niva === 2 ? 1 : 0.5; }
     else if (st === STATUS.GOD_VEG || st === STATUS.GODT) { k = "meistring"; w = repeterSnart(L, ctx.iDag || idag(), ADAPTIV.repetisjonsintervallDagar) ? V.repetisjon : (stabil ? V.stabil : 1); }
     else { k = "utfordring"; w = L.length && L[L.length - 1].r === 0 ? 1.2 : 1; }
-    if (ctx.kapasitet && ctx.kapasitet[t.id] === "C") w *= V.nivaC;
+    if (ctx.kapasitet && ctx.kapasitet[t.id] === "V3") w *= V.nivaC; /* variasjonsklasse V3 (tidlegare nivå C) */
     kat[k].push({ id: t.id, w, kapittel: t.kapittel, niva: t.niva });
   });
   return kat;
@@ -516,7 +667,7 @@ function trekk(arr, rng) { const tot = arr.reduce((a, x) => a + x.w, 0); if (!(t
 /** Vel neste type. ctx: { trinn, rng, okt: [nylege typeId], oktNiva: [nylege nivå], oktKapittel: [], kapasitet, utan: Set, iDag, fleirval }. */
 export function velType(logg, ctx) {
   ctx = ctx || {}; const rng = ctx.rng || Math.random, V = ADAPTIV.vekt;
-  const pool = typePool(ctx.trinn || TRINN.standard, { fleirval: ctx.fleirval !== false, kapittel: ctx.kapittel, typar: ctx.typar }).filter(t => !(ctx.utan && ctx.utan.has(t.id)));
+  const pool = typePool(ctx.trinn || TRINN.standard, { fleirval: ctx.fleirval !== false, kapittel: ctx.kapittel, typar: ctx.typar, vanske: ctx.vanske }).filter(t => !(ctx.utan && ctx.utan.has(t.id)));
   if (!pool.length) return null;
   const kat = klassifiser(logg, pool, ctx), f = fordeling(logg), siste = (ctx.okt || []).slice(-V.ikkjeSisteTypar), sisteKap = (ctx.oktKapittel || []).slice(-2), sisteNiva = (ctx.oktNiva || []).slice(-V.lettSerie);
   const lettSerie = sisteNiva.length === V.lettSerie && sisteNiva.every(n => n === 1), tungSerie = sisteNiva.length === V.lettSerie && sisteNiva.every(n => n === 3);
@@ -530,7 +681,8 @@ export function velType(logg, ctx) {
 /** Vel eit tips. ctx: { trinn, kortSidanTips (berre nye oppgåvekort), siste: [tips-id], typeId, kapittel, logg, rng }. Returnerer tips eller null. */
 export function velTips(bank, ctx) {
   ctx = ctx || {}; if (!bank || !bank.length || (ctx.kortSidanTips || 0) < TIPS.minKortMellom) return null;
-  const tilg = bank.filter(t => ctx.trinn >= t.trinnFra && ctx.trinn <= t.trinnTil);
+  const kap7 = ctx.trinn === 7 ? new Set(__lp.kapittelFor(7).map(c => c.id)) : null; /* v9.0 (B4): på 7. trinn berre tips frå kapittel som finst på 7. trinn (10. trinn er uendra) */
+  const tilg = bank.filter(t => ctx.trinn >= t.trinnFra && ctx.trinn <= t.trinnTil && (!kap7 || kap7.has(t.kapittel)));
   const N = Math.min(TIPS.ikkjeGjentaSiste, Math.floor(TIPS.ikkjeGjentaDel * tilg.length)), unnga = new Set((ctx.siste || []).slice(-N));
   // Berre feilkategoriar som faktisk er observerte minst to gonger i dei siste 20 svara (ingen påstått misoppfatning).
   const obs = {}; (ctx.logg || []).filter(e => !e.del).slice(-20).forEach(e => { if (e.r === 0 && e.f && e.f !== "anna") obs[e.f] = (obs[e.f] || 0) + 1; });
@@ -549,9 +701,20 @@ export function velTips(bank, ctx) {
 
 // ===== MODUL: js/state/milepael.js =====
 export const RANG = { [STATUS.IKKJE]: 0, [STATUS.LITE]: 1, [STATUS.UTVIKLING]: 2, [STATUS.GOD_VEG]: 3, [STATUS.GODT]: 4 };
+/** v9.0 (4a): milepælsregisteret lagrar status per mål-ID. Måla etter 10. trinn fekk nye ID-ar (MAT01-06, 11 mål).
+ *  Register utan mv (målversjon) har gamle ID-ar og blir mappa éin gong (MAALMAPPING10; høgaste rang vinn ved samanslåing).
+ *  Idempotent: register med mv = MAALVERSJON blir ikkje endra. Rein funksjon: tolerer avbrot, sidan resultatet først blir lagra saman med resten av tilstanden. */
+export function migrerMaalStatus(status, mv) {
+  const st = status && typeof status === "object" ? status : {};
+  if (mv === __lp.MAALVERSJON) return st;
+  const ut = {}, M = __lp.MAALMAPPING10;
+  Object.keys(st).forEach(k => { if (!M[k]) ut[k] = st[k]; });
+  Object.keys(st).forEach(k => { if (M[k]) M[k].forEach(n => { ut[n] = Math.max(ut[n] || 0, +st[k] || 0); }); });
+  return ut;
+}
 export function reinsMilepael(raa) {
   const o = raa && typeof raa === "object" ? raa : {};
-  return { v: 1, status: o.status && typeof o.status === "object" ? o.status : {}, utforska: o.utforska && typeof o.utforska === "object" ? o.utforska : {}, hol: o.hol && typeof o.hol === "object" ? o.hol : {},
+  return { v: 1, mv: __lp.MAALVERSJON, status: migrerMaalStatus(o.status, o.mv), utforska: o.utforska && typeof o.utforska === "object" ? o.utforska : {}, hol: o.hol && typeof o.hol === "object" ? o.hol : {},
     meldingarVist: +o.meldingarVist || 0, stille: o.stille !== false || !!o.importert };
 }
 /** Gjer registeret stille: neste vurdering lagrar gjeldande statusar utan melding (migrering, import, trinnbyte, velkomst). */
@@ -599,10 +762,15 @@ export function oppdaterMilepael(reg, logg, ctx) {
 const KAT_TEKST = { forteikn: "Feilen ser ut til å vere forteiknet. Skriv ut kvart steg og sjekk minusteikna.", komma: "Kommaet ser ut til å ha hamna feil stad. Gjer eit overslag.", avrunding: "Sjekk avrundinga. Behald fleire desimalar til siste steg.",
   parentes: "Sjekk parentesen. Talet framfor skal gongast med kvart ledd inni.", brok: "Sjekk brøken. Er nemnarane like før du legg saman?", prosent: "Sjekk kva prosenten skal reknast av.", eining: "Sjekk eininga. Ein time har 60 minutt.",
   rekkjefolgje: "Sjekk rekkjefølgja: parentes, potens, gonging og deling, så pluss og minus.", formel: "Sjekk formelen du har brukt." };
+/** v9.0 (B4): tekstar som blir viste på 7. trinn. Same tekst som på 10. trinn der han allereie passar 7. trinn (korte setningar, omgrep frå mål etter 7. trinn).
+ *  Rekkjefølgja nemner ikkje potens (ingen oppgåvetype på 7. trinn har potensar), og «formel» blir «reknemåte». */
+const KAT_TEKST7 = { rekkjefolgje: "Sjekk rekkjefølgja: parentes først, så gonging og deling, og til slutt pluss og minus.", formel: "Sjekk reknemåten du har brukt." };
+/** Tekst for ein feilkategori på eit trinn. 10. trinn (og manglande trinn) får uendra v8-tekst. */
+export function katTekst(kategori, trinn) { return (trinn === 7 && KAT_TEKST7[kategori]) || KAT_TEKST[kategori]; }
 export function tilbakemelding(x) {
   x = x || {};
   if (x.rett) { if (x.forsok > 1) return "Rett på andre forsøk. Du retta opp sjølv."; if (x.hint) return "Rett. Du brukte hint og fann svaret sjølv."; return "Rett."; }
-  const base = x.forklaring || KAT_TEKST[x.kategori] || "Ikkje heilt. Sjå på framgangsmåten.";
+  const base = x.forklaring || katTekst(x.kategori, x.trinn) || "Ikkje heilt. Sjå på framgangsmåten.";
   return x.kanProve ? base + " Prøv ein gong til." : base;
 }
 
@@ -613,10 +781,10 @@ export function hjelpOfte(siste) { const K = KOMPETANSE.meistring, n = (siste ||
 /** «Dette bør du øve på no». Reine data. Kvar anbefaling: { typeId, kategori, tittel, kvifor, observert, maal, laereplan, vekt }. «Ikkje prøvd» er aldri «kan ikkje». */
 export function anbefalingar(logg, trinn, iDag, maks) {
   const P = ADAPTIV.prioritering, ix = indeks(logg), ut = [];
-  typePool(trinn, {}).forEach(t => {
+  typePool(trinn, { tilgjengeleg: true }).forEach(t => { /* v9.0 (2c): berre typar som finst på minst éi vanskegrad */
     const L = ix[t.id] || [], st = statusFor(L), gf = gjentekneFeil(L), siste = L.slice(-ADAPTIV.gjentekneFeil.av);
     let kat = null, kvifor = "", obs = "";
-    if (gf >= 3 || (gf >= ADAPTIV.gjentekneFeil.min && siste.length >= 4 && gf * 2 >= siste.length)) { kat = "gjentekneFeil"; obs = "Du har svart feil på " + gf + " av dei siste " + siste.length + " oppgåvene."; const f = {}; siste.filter(e => e.r === 0 && e.f).forEach(e => { f[e.f] = (f[e.f] || 0) + 1; }); const fk = Object.keys(f).sort((a, b) => f[b] - f[a])[0]; kvifor = fk && f[fk] >= 2 && KAT_TEKST[fk] ? "Det kan tyde på at dette er vanskeleg: " + KAT_TEKST[fk].charAt(0).toLowerCase() + KAT_TEKST[fk].slice(1) : "Det kan vere nyttig å sjå på framgangsmåten på nytt."; }
+    if (gf >= 3 || (gf >= ADAPTIV.gjentekneFeil.min && siste.length >= 4 && gf * 2 >= siste.length)) { kat = "gjentekneFeil"; obs = "Du har svart feil på " + gf + " av dei siste " + siste.length + " oppgåvene."; const f = {}; siste.filter(e => e.r === 0 && e.f).forEach(e => { f[e.f] = (f[e.f] || 0) + 1; }); const fk = Object.keys(f).sort((a, b) => f[b] - f[a])[0], kt = fk && katTekst(fk, trinn); kvifor = fk && f[fk] >= 2 && kt ? "Det kan tyde på at dette er vanskeleg: " + kt.charAt(0).toLowerCase() + kt.slice(1) : "Det kan vere nyttig å sjå på framgangsmåten på nytt."; }
     else if (hjelpOfte(siste)) { kat = "hjelp"; obs = "Du brukte hint eller såg løysinga på " + siste.filter(e => e.hint || e.losning).length + " av dei siste " + siste.length + " oppgåvene."; kvifor = "Prøv å starte sjølv først, og opne hintet når du står fast."; }
     else if (paaVegOpp(L) && st.status !== STATUS.GODT) { kat = "positiv"; obs = "Svara dine i det siste er betre enn før."; kvifor = "Litt meir øving kan gjere det sikkert."; }
     else if (L.length >= 3 && (st.status === STATUS.LITE || st.status === STATUS.UTVIKLING)) { kat = "usikker"; obs = L.slice(-6).filter(e => e.r >= 1).length + " av dei siste " + Math.min(6, L.length) + " svara er rette."; kvifor = "Grunnlaget er usikkert, så litt meir øving gir eit tydelegare bilete."; }
@@ -664,7 +832,7 @@ export function mineFeil(logg, skjult) {
   return { grupper, sit };
 }
 /** Lagra frø for dei siste feila (maks 200) slik at «Prøv same oppgåve att» kan lage nøyaktig same oppgåve. */
-export function lagreFeilFro(liste, post) { const l = (Array.isArray(liste) ? liste : []).filter(x => x && x.g && Number.isFinite(x.fro)); l.push({ g: post.g, fro: post.fro, t: post.t }); return l.slice(-200); }
+export function lagreFeilFro(liste, post) { const l = (Array.isArray(liste) ? liste : []).filter(x => x && x.g && Number.isFinite(x.fro)); const n = { g: post.g, fro: post.fro, t: post.t }; if (gyldigK(post.k)) n.k = post.k; if (__m.VANSKAR.indexOf(post.v) >= 0) n.v = post.v; /* v9.0 (2c): Mine feil bruker vanskegrada oppgåva hadde */ l.push(n); return l.slice(-200); }
 
 // ===== MODUL: js/state/innsikt.js =====
 const PRO = x => Math.round(100 * x) + " %";
@@ -699,12 +867,15 @@ export function maaloppnaaing(logg, trinn) {
     if (!k) return Object.assign(base, { status: STATUS.IKKJE_DEKT, skaar: null, spenn: null, typar: [], kapittel: [], n: 0 });
     if (k.vurderbar === "nei") return Object.assign(base, { status: STATUS.IKKJE_VURDERBART, skaar: null, spenn: null, grunngjeving: k.grunngjeving, typar: [], kapittel: [], n: 0 });
     const typar = k.oppgavetypar.filter(t => tilg.has(t.id)); if (!typar.length) return Object.assign(base, { status: STATUS.IKKJE_DEKT, skaar: null, spenn: null, typar: [], kapittel: [], n: 0 });
-    const vekt = {}; typar.forEach(t => { vekt[t.id] = t.vekt; }); const L = L0.filter(e => vekt[e.g] != null), st = statusFor(L);
+    const vekt = {}; typar.forEach(t => { vekt[t.id] = t.vekt; }); const L = L0.filter(e => vekt[e.g] != null), st = Object.assign({}, statusFor(L));
+    /* v9.0 (2c, AK18): alle svar på trinnet tel, uansett vanskegrad. Høgaste status krev rette svar på B eller C innan målet. */
+    const rettBC = L.some(e => !e.losning && e.r >= 1 && vAv(e) !== "A"); if (st.status === STATUS.GODT && !rettBC) st.status = STATUS.GOD_VEG;
+    const vTal = { A: 0, B: 0, C: 0 }; L.forEach(e => { vTal[vAv(e)]++; }); const mestOvd = L.length ? __m.VANSKAR.slice().sort((a, b) => vTal[b] - vTal[a] || (a < b ? 1 : -1))[0] : null;
     let sw = 0, sv = 0; typar.forEach(t => { const Lt = ix[t.id] || [], s = skaar(Lt); if (s == null) return; const w = t.vekt * Math.min(Lt.length, KOMPETANSE.vindauge); sw += w; sv += w * s; });
     const nok = st.status !== STATUS.IKKJE && st.status !== STATUS.LITE, sk = nok && sw ? sv / sw : null, halv = sk == null ? null : Math.min(0.25, 0.5 / Math.sqrt(L.length));
     const dagar = new Set(L.map(e => dstr(new Date(e.t)))).size;
     return Object.assign(base, { status: st.status, skaar: sk, spenn: sk == null ? null : [Math.max(0, sk - halv), Math.min(1, sk + halv)], trend: trend(L), n: L.length, dagar, fleirval: L.filter(e => erFleirval(e) && !e.losning).length, fritekst: L.filter(e => !erFleirval(e) && !e.losning).length, hjelp: L.filter(e => e.hint || e.losning).length,
-      sist: L.length ? L[L.length - 1].t : null, typar: typar.map(t => ({ id: t.id, vekt: t.vekt, namn: __lp.namnAv(t.id) })), kapittel: Array.from(new Set(typar.map(t => __lp.kapittelAv(t.id)))),
+      sist: L.length ? L[L.length - 1].t : null, mestOvd, vanskeTal: vTal, typar: typar.map(t => ({ id: t.id, vekt: t.vekt, namn: __lp.namnAv(t.id) })), kapittel: Array.from(new Set(typar.map(t => __lp.kapittelAv(t.id)))),
       neste: L.length ? (st.status === STATUS.GODT ? "Repeter av og til." : "Øv vidare med fritekst på typane under.") : "Prøv nokre oppgåver for å sjå kor du står." });
   };
   const hovud = __lp.maalFor(trinn).map(ein), rep = trinn === 10 ? __lp.maalFor(7).map(ein) : [];
@@ -718,7 +889,9 @@ export function maaloppnaaing(logg, trinn) {
 // ===== MODUL: js/state/kunnskap.js =====
 /** Kvantitativt og kvalitativt grunnlag for Min kunnskap og rapporten. Alt blir rekna mot trinnet. */
 export function kunnskap(S, trinn, iDag) {
-  const L = (S.log || []).filter(e => !e.del), ov0 = L.filter(e => !e.prove), ov = ov0.filter(e => !e.losning), typar = typePool(trinn, { samansett: true }), ix = indeks(L);
+  S = trinnVising(S, trinn); /* v9.0 (A1): berre data for trinnet */
+  const L = (S.log || []).filter(e => !e.del), ov0 = L.filter(e => !e.prove), ov = ov0.filter(e => !e.losning), ix = indeks(L);
+  const typar = typePool(trinn, { samansett: true }).filter(t => __m.harVanske(trinn, t.id) || (ix[t.id] || []).length); /* v9.0 (2c): typar som blir tilbodne, og typar med svar */
   const prova = typar.filter(t => (ix[t.id] || []).length), svarPerType = id => ix[id] || [];
   const r2 = ov.filter(e => e.r === 2).length, r1 = ov.filter(e => e.r === 1).length, mc = ov.filter(erFleirval), ft = ov.filter(e => !erFleirval(e));
   const s = skaar(ov0);
@@ -747,14 +920,17 @@ export function samandragTekst(k, profil, vis) {
 }
 
 // ===== MODUL: js/state/rapport.js =====
+/** v9.0 (B3): tittelen på rapporten og namnet på utskrifta (blir filnamnet på PDF-en) har trinnet, aldri namn. */
+export function rapportTittel(trinn) { const t = gyldigK(+trinn) ? +trinn : TRINN.standard; return "Mattesveip – Status i matematikk, " + t + ". trinn"; }
+export function utskriftTittel(trinn) { const t = gyldigK(+trinn) ? +trinn : TRINN.standard; return "Mattesveip – status – " + t + ". trinn"; }
 /** Éin datakjelde for skjerm, tekst og PDF. namn: berre når eleven har valt det i eksportdialogen. */
 export function rapportObjekt(S, profil, trinn, iDag, opts) {
-  opts = opts || {}; const k = kunnskap(S, trinn, iDag), mo = maaloppnaaing(S.log, trinn), L = (S.log || []).filter(e => !e.del && !e.prove);
+  opts = opts || {}; S = trinnVising(S, trinn); /* v9.0 (A1): rapporten gjeld berre trinnet */ const k = kunnskap(S, trinn, iDag), mo = maaloppnaaing(S.log, trinn), L = (S.log || []).filter(e => !e.del && !e.prove);
   const namn = opts.medNamn ? normaliserNamn(opts.namn || "").namn : "";
   const feil = mineFeil(S.log, S.feilSkjult), feilListe = Object.values(feil.grupper).flat();
   const fkTal = {}; L.filter(e => e.r === 0 && e.f && e.f !== "anna").forEach(e => { fkTal[e.f] = (fkTal[e.f] || 0) + 1; });
   return {
-    forside: { tittel: "Mattesveip – Status i matematikk", trinn, namn, dato: iDag, versjon: JURIDISK.versjon, laereplan: mo.kjelde, grunnlag: { svar: k.mengd.svar, aktiveDagar: k.mengd.aktiveDagar } },
+    forside: { tittel: rapportTittel(trinn), trinn, namn, dato: iDag, versjon: JURIDISK.versjon, laereplan: mo.kjelde, grunnlag: { svar: k.mengd.svar, aktiveDagar: k.mengd.aktiveDagar } },
     samandrag: { tekst: samandragTekst(k, namn ? { namn } : null, { namn: !!namn }).tekst, nokkeltal: k },
     innsikt: innsikter(S.log, { iDag, trinn }),
     maal: mo, kapittel: k.kapittel, typar: k.kategori, mineFeil: feilListe.slice(0, 20),

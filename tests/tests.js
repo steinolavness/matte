@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
-// Innhald: tests/rammeverk.js, tests/t_retting.js (110 kantilfelle), gullstandard (204 typar, éin hash per type over 50 frø), t_profil, t_dato, t_migrering, t_lagring, t_kopi, t_namn, t_personvern, t_juridisk, t_pwa, t_trinn, t_v8e (v8.0 E: sveipemotor, statisk)
-// Køyr: node tests/tests.js   (helst med TZ=Europe/Oslo for dato-testane)   ·   node tests/tests.js kapasitet
+// Innhald: tests/rammeverk.js, tests/t_retting.js (110 kantilfelle), gullstandard (204 typar, éin hash per type over 50 frø), t_profil, t_dato, t_migrering, t_lagring, t_kopi, t_namn, t_personvern, t_juridisk, t_pwa, t_trinn, t_v8e (v8.0 E: sveipemotor, statisk), t_v9a (v9.0 økt 1a: AK3–AK6, AK9-referanse, AK10, statisk; fixturen FIX_V8_TILSTAND), t_v9b (v9.0 økt 1b: B1 inventar, B2 regelbok, B3 rapport, B4 tekst på 7. trinn), t_v9c (v9.0 økt 2a: AK7), t_v9d (v9.0 økt 2b: AK8 og kvalitetsporten for 7. trinn, uavhengig fasit)
+// Variasjonsklasse V1/V2/V3 (tidlegare kalla nivå A/B/C) er talet på unike oppgåver per type. Vanskegrad A/B/C (v9.0 2c) er noko anna.
+// Køyr: node tests/tests.js   (helst med TZ=Europe/Oslo for dato-testane)   ·   node tests/tests.js kapasitet   ·   node tests/tests.js v9a (berre v9.0-testane frå økt 1a)   ·   node tests/tests.js v9b (berre økt 1b)   ·   node tests/tests.js v9d (berre økt 2b)   ·   node tests/tests.js v9v (økt 2c: vanskegrad, full kladdefri-test og kvalitetsport per vanskegrad)   ·   node tests/tests.js vanskekart   ·   node tests/tests.js simulering9 [kort] [trinn] [vanske] (økt 3: L-nivå per trinn og vanskegrad)   ·   node tests/tests.js mutasjon (økt 3: delsett for mutasjonstesten)
 // ===== MODUL: tests/tests.js =====
 import {lagMedFro, OPPGAVETYPAR} from '../js/motor.js';
 import * as M from '../js/motor.js';
@@ -10,6 +11,7 @@ import * as T from '../js/tilstand.js';
 import * as L from '../js/lareplan.js';
 import * as X from '../js/tekst.js';
 import * as C from '../js/config.js';
+import { PARAM7 } from '../js/oppgaver-3.js';
 import * as KJ from '../js/kjerne.js';
 const N = v => ({t:'num',v:String(v)});
 export const KANTILFELLE = [
@@ -65,6 +67,11 @@ const DAG = "2026-12-13";
 const FIX_S9 = { schema: 9, profile: "eksamen", dagens: "fritt", theme: "dark", fs: 1.15, log: [{ t: 1765000000000, g: "3.1", c: "h2", r: 2, s: "o" }, { t: 1765000100000, g: "p.alg.fakt", c: "h5", r: 0, s: "t", f: "forteikn" }], days: ["2026-12-01", "2026-12-02"], tests: [{ type: "haust", date: "2026-12-02", ts: 1765000200000, ok: 9, n: 12, grade: 4, lo: 3, hi: 5, sec: 900, items: [] }] };
 const FIX_V8 = { profile: "haust", log: [{ t: 1700000000000, g: "1.1", r: 1 }, { t: "x", g: 1, r: 9 }], days: ["2025-01-01", "feil"], tests: [{ type: "var", grade: 3 }, null] };
 
+/* v9.0 (1a): FIX_V8_TILSTAND er ein ekte serialisert v8.0-tilstand (localStorage-nøklar og -verdiar ordrett), laga 15.12.2026 ved å køyre den uendra
+ * v8.0-appen frå main i Chromium: ein v6.1-tilstand (schema 9) vart oppgradert av v8.0 (5 postar med k «ukjend»), deretter 14 kort i Sveip (med hint og
+ * «Vis løysinga») og 4 kort i Øv meir på 10. trinn. Profil utan namn. Brukt i A5 (migrering) og reservert for økt 3 (L-nivå, mutasjon 6 og 7). */
+export const FIX_V8_TILSTAND = {"matte.v8": "{\"schema\":11,\"profile\":\"haust\",\"dagens\":\"malretta\",\"theme\":\"dark\",\"fs\":1.15,\"log\":[{\"t\":1765090800000,\"g\":\"3.1\",\"c\":\"h2\",\"r\":2,\"k\":\"ukjend\"},{\"t\":1765090860000,\"g\":\"3.1\",\"c\":\"h2\",\"r\":0,\"k\":\"ukjend\"},{\"t\":1765090920000,\"g\":\"1.1\",\"c\":\"h1\",\"r\":2,\"k\":\"ukjend\"},{\"t\":1765090980000,\"g\":\"p.alg.fakt\",\"c\":\"h5\",\"r\":1,\"k\":\"ukjend\"},{\"t\":1765091040000,\"g\":\"5.3\",\"c\":\"h3\",\"r\":0,\"k\":\"ukjend\"},{\"t\":1797319477515,\"g\":\"p.likn.tekst\",\"c\":\"h6\",\"r\":0,\"fmt\":\"mc\",\"k\":10,\"alt\":4,\"f\":\"anna\"},{\"t\":1797319477964,\"g\":\"5.3\",\"c\":\"h3\",\"r\":1,\"fmt\":\"mc\",\"k\":10,\"alt\":4},{\"t\":1797319478280,\"g\":\"2.6\",\"c\":\"h1\",\"r\":2,\"fmt\":\"mc\",\"k\":10,\"alt\":4},{\"t\":1797319479046,\"g\":\"p.prog.if\",\"c\":\"v8\",\"r\":1,\"fmt\":\"mc\",\"k\":10,\"alt\":3,\"hint\":true},{\"t\":1797319479363,\"g\":\"6.1\",\"c\":\"h8\",\"r\":2,\"fmt\":\"mc\",\"k\":10,\"alt\":4},{\"t\":1797319479748,\"g\":\"6.3\",\"c\":\"h8\",\"r\":2,\"fmt\":\"mc\",\"k\":10,\"alt\":3},{\"t\":1797319480134,\"g\":\"5.3\",\"c\":\"h3\",\"r\":0,\"fmt\":\"mc\",\"k\":10,\"alt\":4,\"losning\":true},{\"t\":1797319480563,\"g\":\"7.5\",\"c\":\"h5\",\"r\":2,\"fmt\":\"mc\",\"k\":10,\"alt\":4},{\"t\":1797319481065,\"g\":\"p.tal.neg\",\"c\":\"h1\",\"r\":0,\"fmt\":\"mc\",\"k\":10,\"alt\":4,\"f\":\"komma\"},{\"t\":1797319481480,\"g\":\"8.1\",\"c\":\"h6\",\"r\":1,\"fmt\":\"mc\",\"k\":10,\"alt\":3},{\"t\":1797319481896,\"g\":\"p.prog.if\",\"c\":\"v8\",\"r\":1,\"fmt\":\"mc\",\"k\":10,\"alt\":4},{\"t\":1797319482330,\"g\":\"7.5\",\"c\":\"h5\",\"r\":0,\"fmt\":\"mc\",\"k\":10,\"alt\":4,\"f\":\"anna\"},{\"t\":1797319482746,\"g\":\"p.likn.tekst\",\"c\":\"h6\",\"r\":1,\"fmt\":\"mc\",\"k\":10,\"alt\":4},{\"t\":1797319483164,\"g\":\"7.4\",\"c\":\"h5\",\"r\":0,\"fmt\":\"mc\",\"k\":10,\"alt\":4,\"f\":\"forteikn\"},{\"t\":1797319486330,\"g\":\"2.6\",\"c\":\"h1\",\"r\":0,\"fmt\":\"ft\",\"k\":10},{\"t\":1797319486713,\"g\":\"1.3\",\"c\":\"h1\",\"r\":0,\"fmt\":\"mc\",\"k\":10,\"alt\":4,\"f\":\"forteikn\"},{\"t\":1797319487231,\"g\":\"p.tal.neg\",\"c\":\"h1\",\"r\":0,\"fmt\":\"ft\",\"k\":10},{\"t\":1797319487513,\"g\":\"1.1\",\"c\":\"h1\",\"r\":2,\"fmt\":\"mc\",\"k\":10,\"alt\":4}],\"days\":[\"2025-12-07\",\"2026-12-15\"],\"tests\":[],\"vis\":{\"rekkje\":true,\"framgang\":true,\"namn\":true},\"rev\":23,\"feilFro\":[{\"g\":\"p.likn.tekst\",\"fro\":646774916,\"t\":1797319477515},{\"g\":\"5.3\",\"fro\":2212008930,\"t\":1797319480134},{\"g\":\"p.tal.neg\",\"fro\":1245660320,\"t\":1797319481065},{\"g\":\"7.5\",\"fro\":982783435,\"t\":1797319482330},{\"g\":\"7.4\",\"fro\":3842056417,\"t\":1797319483164},{\"g\":\"2.6\",\"fro\":1653864239,\"t\":1797319486330},{\"g\":\"1.3\",\"fro\":2518153556,\"t\":1797319486713},{\"g\":\"p.tal.neg\",\"fro\":2100076362,\"t\":1797319487231}],\"sisteTips\":[\"t040\",\"t092\",\"t089\",\"t003\"]}", "matte.v8.milepael": "{\"v\":1,\"status\":{},\"utforska\":{},\"hol\":{\"5.3\":false,\"p.tal.neg\":false},\"meldingarVist\":0,\"stille\":false}", "matte.v8.profil": "{\"namn\":\"\",\"trinn\":10,\"velkomstFerdig\":true,\"oppretta\":\"2026-12-15\",\"sistEndra\":\"2026-12-15\",\"kortLukka\":0,\"oppgradert\":true}", "matte.v8.sett": "{\"v\":2,\"h\":{\"p.likn.tekst\":[\"10qhgew\",\"paagkh\"],\"5.3\":[\"1ph3il0\",\"2kb4hj\"],\"2.6\":[\"z6yfsv\",\"wmxn34\",\"f6jlmj\"],\"p.prog.if\":[\"1d29ebm\",\"4otlf7\"],\"6.1\":[\"1wqfxd\"],\"6.3\":[\"1ge1f3o\"],\"7.5\":[\"1i6vw7n\",\"h8izab\"],\"p.tal.neg\":[\"1kl5m4r\",\"8grye8\"],\"8.1\":[\"1ctnv3r\"],\"7.4\":[\"dsdzcx\"],\"1.1\":[\"wg5lvr\",\"1m931gp\"],\"6.5\":[\"14u5wbo\"],\"1.3\":[\"jpkpb1\"]},\"n\":21,\"sist\":{\"10qhgew\":1,\"1ph3il0\":2,\"z6yfsv\":3,\"1d29ebm\":4,\"1wqfxd\":5,\"1ge1f3o\":6,\"2kb4hj\":7,\"1i6vw7n\":8,\"1kl5m4r\":9,\"1ctnv3r\":10,\"4otlf7\":11,\"h8izab\":12,\"paagkh\":13,\"dsdzcx\":14,\"wg5lvr\":15,\"14u5wbo\":16,\"wmxn34\":17,\"jpkpb1\":18,\"8grye8\":19,\"1m931gp\":20,\"f6jlmj\":21}}"};
+
 export async function kjor(arg) {
   const R = lagRammeverk(), { gruppe, sjekk } = R, lik = R.lik.bind(R);
   const node = typeof process !== "undefined" && process.versions?.node;
@@ -113,27 +120,28 @@ export async function kjor(arg) {
 
   gruppe("B trinn og læreplan");
   lik(L.trinnTekst(10), "10. trinn", "trinnTekst"); lik(L.trinnTekst(8), "", "8. trinn finst ikkje"); lik(L.trinnOpna(9), false, "9. trinn finst ikkje");
-  lik(L.trinnOpna(10), true, "10 opna"); lik(L.trinnOpna(7), false, "7 ikkje opna før målista er stadfesta komplett (PROMPT 5)");
+  lik(L.trinnOpna(10), true, "10 opna"); lik(L.trinnOpna(7), true, "7 opna (v9.0 F1: verifisert7 = true)");
   sjekk(["PROF", "TESTS", "KARAKTERGRENSER", "erTilgjengeleg"].every(f => !(f in L)), "A1: PROF, TESTS, KARAKTERGRENSER og BERRE10 (erTilgjengeleg) er fjerna frå lareplan.js");
-  lik(L.maalFor(10).length, 10, "10 mål etter 10. trinn"); sjekk(L.KOMPETANSEMAAL.every(m => m.kjelde.indexOf("https://www.udir.no/lk20/mat01-06/") === 0), "kjelde på kvart mål");
+  lik(L.maalFor(10).length, 11, "11 mål etter 10. trinn (v9.0 4a: MAT01-06)"); sjekk(L.KOMPETANSEMAAL.every(m => m.kjelde.indexOf("https://www.udir.no/lk20/mat01-06/") === 0), "kjelde på kvart mål");
   sjekk(new Set(L.KOMPETANSEMAAL.map(m => m.id)).size === L.KOMPETANSEMAAL.length, "unike mål-id");
   lik(L.klassingTekst(10), "10.\u2011klassing", "hard bindestrek");
 
   gruppe("B migrering (T12)");
   const m9 = T.migrerV7(JSON.parse(JSON.stringify(FIX_S9)));
   sjekk(m9.log.length === 2 && m9.log.every(e => e.k === "ukjend") && m9.log[1].f === "forteikn", "logg bevart, k=ukjend, f bevart");
-  sjekk(m9.days.length === 2 && m9.tests.length === 1 && m9.theme === "dark" && m9.fs === 1.15, "dagar, gamle prøveresultat (ikkje lesne) og val bevarte");
-  lik(m9.schema, 11, "schema 11"); lik(m9.vis, T.STANDARD_VIS, "visningsval standard");
+  sjekk(m9.trinn["10"].days.length === 2 && m9.days.length === 0 && m9.tests.length === 1 && m9.theme === "dark" && m9.fs === 1.15, "dagar, gamle prøveresultat (ikkje lesne) og val bevarte");
+  lik(m9.schema, 12, "schema 12 (v9.0)"); lik(m9.vis, T.STANDARD_VIS, "visningsval standard");
   lik(T.migrerV7(JSON.parse(JSON.stringify(m9))), m9, "idempotent");
   const m8 = T.migrerV7(JSON.parse(JSON.stringify(FIX_V8)));
-  sjekk(m8.log.length === 1 && m8.log[0].c === "h1" && m8.days.length === 1 && m8.tests.length === 1, "v8 reinsa trygt");
-  for (const raa of [null, undefined, "x", 42, [], { log: "y", days: {}, tests: 7 }, { schema: "abc" }]) { let ok = true; try { const r = T.migrerV7(raa); ok = Array.isArray(r.log) && r.schema === 11; } catch (e) { ok = false; } sjekk(ok, "øydelagd data: " + JSON.stringify(raa)); }
+  sjekk(m8.log.length === 1 && m8.log[0].c === "h1" && m8.trinn["10"].days.length === 1 && m8.tests.length === 1, "v8 reinsa trygt");
+  for (const raa of [null, undefined, "x", 42, [], { log: "y", days: {}, tests: 7 }, { schema: "abc" }]) { let ok = true; try { const r = T.migrerV7(raa); ok = Array.isArray(r.log) && r.schema === 12; } catch (e) { ok = false; } sjekk(ok, "øydelagd data: " + JSON.stringify(raa)); }
   const fram = T.migrerV7({ schema: 99, log: [], nyttFelt: 1 }); sjekk(fram.schema === 99 && fram.nyttFelt === 1, "ukjend framtidig schema: ikkje nedgradert, felt bevarte");
   { const lg = mockLager(); const p = T.oppgraderProfil(lg, m9, DAG); sjekk(p && p.trinn === 10 && p.velkomstFerdig && p.oppgradert && !p.namn, "oppgradert: trinn 10, ingen namn, ingen velkomst");
     sjekk(T.visProfilkort(T.hentProfil(lg)) && !T.trengVelkomst(lg, m9), "profilkort i staden for velkomst");
     T.startMilepael(lg); lik(T.lesJsonTrygt(lg, T.NOKKEL_MILEPAEL).meldingarVist, 0, "ingen milepælsmeldingar ved første oppstart");
-    lg.setItem("matte.v8.sett", JSON.stringify(["abc12", "zz9", 5, "<x>"])); lik(T.migrerSett(lg).h.v61, ["abc12", "zz9"], "gamal matte.v8.sett migrert");
-    lg.setItem("matte.v8.sett", "{øydelagd"); lik(T.migrerSett(lg), { v: 2, h: {} }, "øydelagd sett forkasta utan feil"); }
+    lik(m9.trinn["10"].milepael.stille, true, "v9.0: nytt milepælsregister per trinn er stille ved første oppstart");
+    lg.setItem("matte.v8.sett", JSON.stringify(["abc12", "zz9", 5, "<x>"])); lik(T.migrerSett(lg).t["10"].h.v61, ["abc12", "zz9"], "gamal matte.v8.sett migrert (v9.0: til trinn 10)");
+    lg.setItem("matte.v8.sett", "{øydelagd"); lik(T.migrerSett(lg), { v: 3, t: {} }, "øydelagd sett forkasta utan feil"); }
   { const lg = mockLager(); sjekk(T.trengVelkomst(lg, { log: [] }), "ny brukar får velkomst"); }
   { const lg = mockLager(); lg.setItem(T.NOKKEL_PROFIL, JSON.stringify({ namn: "<b>X</b>", trinn: 8, tentamen: "feil", eksamen: "31.02.2027", ukjend: "behald" }));
     const p = T.hentProfil(lg); sjekk(p.namn === "X" && p.trinn === null && !("tentamen" in p) && !("eksamen" in p) && p.ukjend === "behald", "øydelagd profil: trygge standardverdiar, datoar sletta, ukjende felt bevart"); }
@@ -143,11 +151,11 @@ export async function kjor(arg) {
     const raa = { schema: 10, log: [e(1, 9), e(1, 10), e(1, 11), e(2, 9), e(2, 10), e(3, 9), e(3, 10, { del: "a" }), e(3, 11, { del: "b" }), e(3, 12), e(3, 13), e(4, 9, { prove: true, fmt: "ft" }), e(4, 9, { prove: true }), e(4, 9, { prove: true })],
       days: ["2026-10-20", "2026-11-02", "øydelagd"], tests: [{ type: "haust", grade: 4, ts: 1 }], eigen: { "1.1": { aktiv: true } }, kladd: { "1.1": 1 }, ark: { kjelde: "h1" }, vis: { rekkje: false, nedteljing: true, framgang: true, namn: true } };
     const m = T.migrerV7(JSON.parse(JSON.stringify(raa)));
-    lik(m.schema, 11, "schema 11");
+    lik(m.schema, 12, "schema 12 (v9.0)");
     lik(m.log.length, raa.log.length, "alle loggpostar bevarte, også postar med prove: true");
     sjekk(m.log.filter(x => x.prove).length === 3, "prøvepostar tel framleis som kompetansedata (bevarte i loggen)");
-    lik(m.days, ["2026-10-20", "2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04"], "days rekna frå loggen med terskel 3 (1., 3. og 4. nov), 2. nov og 20. okt bevarte sjølv om dei ikkje kan rekonstruerast, ugyldig dato fjerna");
-    sjekk(m.days.indexOf("2026-11-02") >= 0, "dag i days[] med for få loggpostar blir bevart (ikkje rekonstruerbar)");
+    lik(m.trinn["10"].days, ["2026-10-20", "2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04"], "days rekna frå loggen med terskel 3 (1., 3. og 4. nov), 2. nov og 20. okt bevarte sjølv om dei ikkje kan rekonstruerast, ugyldig dato fjerna");
+    sjekk(m.trinn["10"].days.indexOf("2026-11-02") >= 0, "dag i days[] med for få loggpostar blir bevart (ikkje rekonstruerbar)");
     sjekk(JSON.stringify(m.tests) === JSON.stringify(raa.tests) && m.eigen["1.1"].aktiv === true && m.kladd["1.1"] === 1 && m.ark.kjelde === "h1", "tests[], eigen, kladd og ark blir liggjande i lagringa");
     sjekk(!("nedteljing" in m.vis) && m.vis.rekkje === false, "vis.nedteljing fjerna, andre visningsval bevarte");
     lik(T.migrerV7(JSON.parse(JSON.stringify(m))), m, "migreringa er idempotent");
@@ -159,12 +167,14 @@ export async function kjor(arg) {
     sjekk(Object.values(T.allLagring(lg)).every(v => v.indexOf("2027-06-02") < 0 && v.indexOf("2027-01-10") < 0), "datoar for tentamen og eksamen sletta frå profil og utkast");
     const pr = JSON.parse(lg.getItem(T.NOKKEL_PROFIL)); sjekk(pr.namn === "Ida" && pr.trinn === 10 && pr.velkomstFerdig === true, "resten av profilen bevart");
     const mp = JSON.parse(lg.getItem(T.NOKKEL_MILEPAEL)); sjekk(mp.stille === true && mp.meldingarVist === 3 && mp.status.h1 === 2, "milepælsregisteret blir stille ved første oppstart etter migrering");
+    { const S12 = T.lastV7(lg); sjekk(S12.trinn["10"].milepael.stille === true && S12.trinn["10"].milepael.meldingarVist === 3 && S12.trinn["10"].milepael.status.h1 === 2, "v9.0: registeret er flytt til S.trinn[\"10\"] og er stille"); }
     sjekk(T.oppdaterMilepael(mp, m.log, { trinn: 10, sisteRett: true, kortSidanMelding: 99, kortSidanTips: 99, vis: true }).melding === null, "stille register gir ingen melding ved første svar");
     const S = T.lastV7(lg); T.lagreV7(lg, S); lg.setItem(T.NOKKEL_MILEPAEL, JSON.stringify(Object.assign(mp, { stille: false })));
+    sjekk(T.lastV7(lg).trinn["10"].milepael.stille === true, "v9.0: etter migreringa blir matte.v8.milepael ikkje lese (registeret ligg i S.trinn)");
     const r2 = T.migrerLager(lg); sjekk(r2.gammal === false && JSON.parse(lg.getItem(T.NOKKEL_MILEPAEL)).stille === false, "idempotent: andre oppstart rører ikkje milepælsregisteret");
-    lik(JSON.parse(lg.getItem(T.NOKKEL)).schema, 11, "lagra som schema 11"); lik(JSON.parse(lg.getItem(T.NOKKEL)).log.length, raa.log.length, "ingen loggpostar tapte ved lagring");
-    T.setNo(() => new Date(2026, 10, 6, 12)); const S2 = T.migrerV7({ log: [e(6, 9), e(6, 10)], days: [] }); sjekk(!T.oppdaterAktivDag(S2, "2026-11-06") && S2.days.length === 0, "oppdaterAktivDag: 2 svar gir ingen aktiv dag");
-    S2.log.push(e(6, 11)); sjekk(T.oppdaterAktivDag(S2, "2026-11-06") && S2.days[0] === "2026-11-06" && !T.oppdaterAktivDag(S2, "2026-11-06"), "oppdaterAktivDag: 3 svar gir aktiv dag, registrert éin gong"); T.setNo(null); }
+    lik(JSON.parse(lg.getItem(T.NOKKEL)).schema, 12, "lagra som schema 12 (v9.0)"); lik(JSON.parse(lg.getItem(T.NOKKEL)).log.length, raa.log.length, "ingen loggpostar tapte ved lagring");
+    T.setNo(() => new Date(2026, 10, 6, 12)); const S2 = T.migrerV7({ log: [e(6, 9), e(6, 10)], days: [] }); sjekk(!T.oppdaterAktivDag(S2, "2026-11-06", 10) && S2.trinn["10"].days.length === 0, "oppdaterAktivDag: 2 svar gir ingen aktiv dag");
+    S2.log.push(e(6, 11)); sjekk(T.oppdaterAktivDag(S2, "2026-11-06", 10) && S2.trinn["10"].days[0] === "2026-11-06" && !T.oppdaterAktivDag(S2, "2026-11-06", 10), "oppdaterAktivDag: 3 svar gir aktiv dag, registrert éin gong"); T.setNo(null); }
 
   gruppe("B robust lagring (T8)");
   { const r = T.lagLager({ setItem() { throw new Error("SecurityError"); }, removeItem() {} }); sjekk(r.modus === "minne" && r.lager.getItem("x") === null, "avslått lagring → minnemodus"); }
@@ -185,12 +195,12 @@ export async function kjor(arg) {
     const k = T.lagKopi(S, prof, { dato: DAG }); sjekk(k.indexOf("Ida") < 0, "namn ikkje med som standard"); sjekk(T.lagKopi(S, prof, { dato: DAG, medNamn: true }).indexOf("Ida Ås") > 0, "namn med når valt");
     sjekk(k.indexOf("matte.v8.sett") < 0 && !JSON.parse(k).data.sett, "historikk ikkje med");
     const l = T.lesKopi(k); sjekk(l.ok && l.info.svar === 2 && l.info.trinn === 10 && !("datoar" in l.info) && !("prover" in l.info) && l.info.harNamn === false && l.info.dato === DAG, "førehandsvising av innhald (utan datoar og prøver)");
-    sjekk(k.indexOf("2027-06-02") < 0 && k.indexOf("2027-01-10") < 0 && JSON.parse(k).v === 12, "ny kopi (versjon 12) har ingen datoar");
+    sjekk(k.indexOf("2027-06-02") < 0 && k.indexOf("2027-01-10") < 0 && JSON.parse(k).v === 13, "ny kopi (versjon 13, v9.0) har ingen datoar");
     sjekk(T.lesKopi("\uFEFF" + k).ok, "BOM"); sjekk(T.lesKopi("Her er fila mi:\n" + k + "\nhelsing").ok, "tekst rundt JSON");
     for (const v of [8, 9, 10, 11, 12]) sjekk(T.lesKopi(JSON.stringify({ app: "matte", v, dato: DAG, data: v === 8 ? FIX_V8 : FIX_S9 })).ok, "kopi v" + v);
     { const gk = T.lesKopi(JSON.stringify({ app: "matte", v: 11, dato: DAG, data: FIX_S9, profil: { namn: "", trinn: 10, tentamen: [{ id: "a", type: "haust", dato: "2027-01-10" }], eksamen: "2027-06-02", velkomstFerdig: true } }));
       const lgk = mockLager(); T.brukKopi(lgk, gk, DAG, false); sjekk(gk.ok && Object.values(T.allLagring(lgk)).every(v => v.indexOf("2027-01-10") < 0 && v.indexOf("2027-06-02") < 0), "A2: datoar i importert kopi v11 blir ignorerte"); }
-    const f = [T.lesKopi(""), T.lesKopi("{øyde"), T.lesKopi(JSON.stringify({ app: "anna", v: 9, data: {} })), T.lesKopi(JSON.stringify({ app: "matte", v: 13, data: {} })), T.lesKopi(JSON.stringify({ app: "matte", v: 5, data: {} }))];
+    const f = [T.lesKopi(""), T.lesKopi("{øyde"), T.lesKopi(JSON.stringify({ app: "anna", v: 9, data: {} })), T.lesKopi(JSON.stringify({ app: "matte", v: 14, data: {} })), T.lesKopi(JSON.stringify({ app: "matte", v: 5, data: {} }))];
     sjekk(f.every(x => !x.ok && typeof x.feil === "string" && x.feil.length > 10), "forståelege feilmeldingar");
     const lg = mockLager(); T.fullforVelkomst(lg, { namn: "Kari", trinn: 10 }, DAG); const forLog = lg.getItem("matte.v8");
     sjekk(!T.lesKopi("søppel").ok && lg.getItem("matte.v8") === forLog, "eksisterande data uendra ved feil");
@@ -224,7 +234,7 @@ export async function kjor(arg) {
     const app = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
     const BUDSJETT = ["index.html", "sw.js", "manifest.webmanifest", "tests.html", "js/config.js", "js/kjerne.js", "js/motor.js", "js/lareplan.js", "js/oppgaver-1.js", "js/oppgaver-2.js", "js/oppgaver-3.js", "js/tekst.js", "js/tilstand.js", "js/ui.js", "js/main.js", "tests/tests.js", "tests/e2e.py"];
     const alle = []; const gaa = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => { const p = path.join(d, e.name); if (e.isDirectory()) gaa(p); else alle.push(path.relative(app, p).split(path.sep).join("/")); }); gaa(app);
-    const appfiler = alle.filter(f => !/^(LICENSE|NOTICE\.md|README\.md|icon-\d+\.png)$/.test(f));
+    const appfiler = alle.filter(f => !/^(LICENSE|NOTICE\.md|README\.md|icon-\d+\.png)$/.test(f) && !/^(dokumentasjon|\.git|\.github)\//.test(f)); /* v9.0 F3: dokumentasjon/ er ikkje appfiler */
     sjekk(appfiler.length <= 17, "filbudsjett ≤ 17 (" + appfiler.length + ")"); lik(appfiler.filter(f => BUDSJETT.indexOf(f) < 0), [], "ingen filer utanfor filkartet"); lik(BUDSJETT.filter(f => alle.indexOf(f) < 0), [], "alle 17 budsjettfiler finst");
     const kjelder = appfiler.filter(f => /\.(js|html|py)$/.test(f));
     kjelder.forEach(f => { const t = fs.readFileSync(path.join(app, f), "utf8"); const n = (t.match(/^(\/\/|#|<!--) SPDX-License-Identifier: MIT/gm) || []).length; sjekk(n === 1 && t.split("\n").slice(0, 2).join("\n").indexOf("SPDX-License-Identifier: MIT") >= 0, "éi SPDX-linje øvst: " + f); });
@@ -239,12 +249,12 @@ export async function kjor(arg) {
       sjekk(!/\beval\s*\(|new\s+Function\s*\(/.test(t), "ingen eval/Function: " + f);
     });
     const FORBODE = [/garanterer/i, /\bgaranti\b/i, /100 % original/i, /feilfri/i, /fullt GDPR/i, /GDPR-kompatibel/i, /godkjend av/i, /offisiell/i, /sikker prediksjon/i, /vil gi deg karakter/i, /\blovleg\b/i, /i samsvar med lova/i];
-    const LOV = [/utan nokon form for garanti/g, /«som (det|han) er», utan garanti/g, /ikkje (ei |eit )?offisiell[e]?/g, /Den offisielle lisensteksten/g, /ikkje (utvikla, )?godkjend( eller støtta)? av/g, /ikkje offisielle prøver/g, /ikkje ei offisiell fortolking/g];
+    const LOV = [/utan nokon form for garanti/g, /«som (det|han) er», utan garanti/g, /ikkje (ei |eit )?offisiell[e]?/g, /Den offisielle lisensteksten/g, /ikkje (utvikla, )?godkjend( eller støtta)? av/g, /ikkje offisielle prøver/g, /ikkje ei offisiell fortolking/g, /den offisielle bokmålsomsetjinga/g, /offisiell nynorsk tekst/g]; /* v9.0 4a: kjeldeteksten og opphavsnamnet i A4 er bindande */
     kode.forEach(([f, t]) => { let r = t; LOV.forEach(a => { r = r.replace(a, ""); }); FORBODE.forEach(re => sjekk(!re.test(r), "forbode formulering " + re + " i " + f)); });
     const sw = fs.readFileSync(path.join(app, "sw.js"), "utf8"), filer = JSON.parse(sw.match(/const FILES = (\[[\s\S]*?\]);/)[1].replace(/'/g, '"'));
     gruppe("B PWA (T7, statisk)");
     filer.filter(f => f !== "./").forEach(f => { const p = path.join(app, f); if (/icon-\d+\.png$/.test(f) && !fs.existsSync(p)) R.ikkje(f + ": ikkje kontrollert, ikkje opplasta"); else sjekk(fs.existsSync(p), "sw.js-fil finst: " + f); });
-    sjekk(/const VERSION = "matte-v15"/.test(sw) && /indexOf\("matte-"\) === 0/.test(sw) && !/catch\s*\(\s*\(\s*\)\s*=>\s*\{\s*\}\s*\)/.test(sw), "ny cacheversjon, slettar berre eigne, svelgjer ikkje feil");
+    sjekk(/const VERSION = "matte-v16"/.test(sw) && /indexOf\("matte-"\) === 0/.test(sw) && !/catch\s*\(\s*\(\s*\)\s*=>\s*\{\s*\}\s*\)/.test(sw), "ny cacheversjon, slettar berre eigne, svelgjer ikkje feil");
     sjekk(!/skipWaiting\(\)\s*;?\s*\}\s*\)\s*;?\s*$/m.test(sw.split("install")[1].split("message")[0]), "ingen skipWaiting ved installasjon (ingen omlasting midt i økt)");
     const man = JSON.parse(fs.readFileSync(path.join(app, "manifest.webmanifest"), "utf8"));
     sjekk(man.name === "Mattesveip" && man.short_name === "Mattesveip" && man.description === "matematikktrening med sveip for 7. og 10. trinn" && man.display === "standalone" && man.start_url === "./" && man.scope === "./" && man.background_color === "#f4f6f8" && man.theme_color === "#16384a" && man.lang === "nn" && man.icons.length === 2 && man.icons.every(i => i.purpose === "any maskable"), "manifest etter spesifikasjon");
@@ -274,6 +284,12 @@ export async function kjor(arg) {
   await testarA3(R, node);
   await testarV8BC(R, node);
   await testarV8E(R, node);
+  await testarV9A(R, node);
+  await testarV9B(R, node);
+  await testarV9C(R, node);
+  await testarV9D(R, node);
+  for (const v of M.VANSKAR) await testarV9D(R, node, v, node ? 100 : 5); /* v9.0 (2c): kvalitetsporten for kvar vanskegrad (1 000 frø i «v9v») */
+  await testarV9V(R, node);
   R.ikkje("velkomstflyt, Heim, Innstillingar og vilkårsside: testa i tests/e2e.py (Chromium), ikkje i einingstestane");
   return R.res;
 }
@@ -422,6 +438,42 @@ export function simuler(kort, trinn, fro, opts) {
   return { kort, eksakteAB, eksakteBegrensa, naerInnan200, typebyte, begrensa: begrensa.size, avvisteSnitt: forsokEkstra / kort, p95ms: tid[Math.floor(tid.length * 0.95)], maksDelType: Math.max(...Object.values(bruk)) / kort, historikkByte: JSON.stringify(M.tilLagring(H)).length };
 }
 
+/** v9.0 økt 3 (L-nivå): simulering per trinn og vanskegrad gjennom same utvalsveg som Sveip i ui.js (T.velType → M.nyOppgave med
+ *  vanskeIOkt → M.fleirval → M.registrer). Svar blir simulerte (70 % rett) og logga med k og v, slik at klassifiseringa endrar seg undervegs.
+ *  Kvart kort blir kontrollert: rett trinn (typen er i poolen), rett vanskegrad (o.vanske = vanskeIOkt), kladdefri (KF), formatering og fleirval. */
+export function simulerV9(kort, trinn, vanske, fro) {
+  const rng = lagRng(fro || 1), H = M.nyHistorikk(null), logg = [], pool7 = new Set(L.oppgavetyparFor(trinn)), tid = [], bruk = {}, utan = new Set();
+  const ut = { trinn, vanske, kort: 0, mal: kort, nullkort: 0, feilTrinn: 0, feilVanske: 0, kladdBrot: 0, format: 0, fleirvalFeil: 0, fleirvalHoppa: 0, eksakte: 0, lru: 0, fallbackKort: 0, typar: 0, dome: [] };
+  const sett = new Set(); let sisteLRU = -1e9, i = 0;
+  const FORMAT = /NaN|undefined|Infinity|−0(?![,\d])|\d[.,]\d{7,}/;
+  for (; i < kort; i++) {
+    const siste = logg.slice(-6).map(e => e.g), ctx = { trinn, rng, okt: siste, oktNiva: siste.map(g => M.TYPE[g].niva), oktKapittel: siste.slice(-2).map(g => M.TYPE[g].kapittel), utan, iDag: "2026-12-15", vanske };
+    let r = null, typeId = null; const t0 = performance.now();
+    let fv = null;
+    for (let f = 0; f < 40 && !r; f++) { const v = T.velType(logg, ctx); if (!v) { utan.clear(); continue; } typeId = v.id;
+      r = M.nyOppgave(H, typeId, trinn, { rng, begrensa: i - sisteLRU >= 500, vanske: T.vanskeIOkt(trinn, typeId, vanske, false) }); if (!r) { utan.add(typeId); continue; }
+      fv = M.fleirval(r.oppgave, rng); if (!fv) { ut.fleirvalHoppa++; utan.add(typeId); r = null; } /* som i ui.js: Sveip hoppar over kort utan gyldig fleirval og vel ein annan type */ }
+    tid.push(performance.now() - t0);
+    if (!r) { ut.nullkort++; utan.clear(); continue; }
+    if (utan.size > 40) utan.clear();
+    const o = r.oppgave, vv = T.vanskeIOkt(trinn, typeId, vanske, false); ut.kort++;
+    if (!pool7.has(typeId)) { ut.feilTrinn++; if (ut.dome.length < 5) ut.dome.push("trinn " + typeId); }
+    if (o.vanske !== vv || !vv) { ut.feilVanske++; if (ut.dome.length < 5) ut.dome.push("vanske " + typeId + " " + o.vanske + "≠" + vv); }
+    if (vv !== vanske) ut.fallbackKort++;
+    const kf = KF.sjekk(o); if (kf) { ut.kladdBrot++; if (ut.dome.length < 5) ut.dome.push("kladd " + typeId + "/" + vv + ": " + kf); }
+    const tekst = [o.sporsmal, o.uttrykk, o.fasit].map(x => String(x == null ? "" : x).replace(/<[^>]+>/g, "")).join(" ");
+    if (FORMAT.test(tekst)) { ut.format++; if (ut.dome.length < 5) ut.dome.push("format " + typeId + ": " + tekst.slice(0, 60)); }
+    if ((!fv || !Array.isArray(fv.alternativ) || new Set(fv.alternativ.map(String)).size !== fv.alternativ.length || !(fv.k >= 0 && fv.k < fv.alternativ.length))) { ut.fleirvalFeil++; if (ut.dome.length < 5) ut.dome.push("fleirval " + typeId); }
+    if (r.kjelde === "lru") { ut.lru++; sisteLRU = i; } else if (sett.has(o.nokkel)) ut.eksakte++;
+    sett.add(o.nokkel); M.registrer(H, o); bruk[typeId] = (bruk[typeId] || 0) + 1;
+    logg.push({ t: 1765800000000 + i * 60000, g: typeId, c: M.TYPE[typeId].kapittel, r: rng() < 0.7 ? 2 : 0, fmt: "mc", alt: 4, k: trinn, v: vv });
+    if (logg.length > 3000) logg.splice(0, logg.length - 3000);
+  }
+  const t1000 = tid.slice(0, 1000).sort((a, b) => a - b); ut.p95ms1000 = +t1000[Math.floor(t1000.length * 0.95)].toFixed(2); /* same lengd som «tusen» i v8.0 */
+  tid.sort((a, b) => a - b); ut.typar = Object.keys(bruk).length; ut.p95ms = +tid[Math.floor(tid.length * 0.95)].toFixed(2); ut.maksDelType = +(Math.max(...Object.values(bruk)) / ut.kort).toFixed(3);
+  return ut;
+}
+
 // ===== MODUL: tests/kapasitet.js (underkommando «kapasitet») =====
 export function kapasitet(ids, maksUnike, maksTrekk) {
   const ut = {};
@@ -432,7 +484,7 @@ export function kapasitet(ids, maksUnike, maksTrekk) {
 /** Kapasitet med kanonisk nøkkel (delmål C): unike nøklar per type, stopp ved maksUnike eller maksTrekk. */
 export function kapasitetKanonisk(maksUnike, maksTrekk, del, delar) {
   const ut = {}; del = del || 0; delar = delar || 1;
-  for (const t of OPPGAVETYPAR.filter((x, i) => i % delar === del)) { const s = new Set(); let n = 0, tom = 0; while (s.size < maksUnike && n < maksTrekk && tom < 40000) { const o = M.lag(t.id, (Math.imul(n, 2654435761) + 777) >>> 0 || 1, 10); n++; if (o) { const f = s.size; s.add(o.nokkel); tom = s.size === f ? tom + 1 : 0; } } ut[t.id] = { R: s.size, trekk: n, niva: s.size >= 5000 ? "A" : s.size >= 1500 ? "B" : "C" }; }
+  for (const t of OPPGAVETYPAR.filter((x, i) => i % delar === del)) { const s = new Set(); let n = 0, tom = 0; while (s.size < maksUnike && n < maksTrekk && tom < 40000) { const o = M.lag(t.id, (Math.imul(n, 2654435761) + 777) >>> 0 || 1, 10); n++; if (o) { const f = s.size; s.add(o.nokkel); tom = s.size === f ? tom + 1 : 0; } } ut[t.id] = { R: s.size, trekk: n, niva: s.size >= 5000 ? "V1" : s.size >= 1500 ? "V2" : "V3" }; }
   return ut;
 }
 
@@ -543,7 +595,7 @@ async function testarP2(R, node) {
     lik(T.filter(t => t.tekst.length > 220).map(t => t.id), [], "tipsa er korte (≤ 220 teikn)"); }
   gruppe("P2-C læreplankopling");
   { lik(L.validerKopling(), [], "koplinga er gyldig (skjema, ID-ar, alle typar kopla eller støtte, alle vurderbare mål har type, trinnkonsistens)");
-    sjekk(L.KOPLING.find(m => m.id === "M10-07").vurderbar === "nei", "M10-07 (utforskande arbeid) er ikkje vurderbart");
+    sjekk(L.KOPLING.find(m => m.id === "M10-08").vurderbar === "delvis", "M10-08 (utforskande arbeid) er delvis vurderbart (v9.0 4a: budsjettdelen kan prøvast)");
     sjekk(L.KOPLING.every(m => m.grunngjeving && m.tema), "alle mål har tema og grunngjeving");
     sjekk(L.maalFor(10).every(m => L.KOPLING.some(k => k.id === m.id)), "alle mål etter 10. trinn er med i koplinga");
     sjekk(L.KAPITTEL.every(c => c.g.some(id => L.koplingFor(id).length) || L.STOTTE_KAPITTEL[c.id]), "kvart kapittel har eit mål eller ei grunngjeven støtteferdigheit");
@@ -569,8 +621,8 @@ async function testarP2(R, node) {
     sjekk(T.repeterSnart([e(0, 2)], "2026-12-13") === true, "«Repeter snart» etter lang pause");
     // konsistens: same data gir same status på type-, kapittel- og målnivå når berre éin type er brukt
     const ein = []; for (let i = 0; i < 14; i++) ein.push(Object.assign(e(i, 2, i % 2 ? "ft" : "mc", "p.alg.kvadset"), { c: "h5" }));
-    const a1 = T.hentStatus("type", "p.alg.kvadset", ein), a2 = T.hentStatus("kapittel", "h5", ein), a3 = T.hentStatus("maal", "M10-01", ein);
-    lik([a1.status, a2.status, a3.status], [a1.status, a1.status, a1.status], "konsistens mellom type, kapittel og mål"); lik(T.hentStatus("maal", "M10-07", ein).status, "Ikkje vurderbart i appen", "mål som ikkje kan vurderast"); }
+    const a1 = T.hentStatus("type", "p.alg.kvadset", ein), a2 = T.hentStatus("kapittel", "h5", ein), a3 = T.hentStatus("maal", "M10-02", ein); /* v9.0 4a: kvadratsetningane er M10-02 */
+    lik([a1.status, a2.status, a3.status], [a1.status, a1.status, a1.status], "konsistens mellom type, kapittel og mål"); { const k8 = L.KOPLING.find(m => m.id === "M10-08"), gv = k8.vurderbar; k8.vurderbar = "nei"; const st = T.hentStatus("maal", "M10-08", ein).status; k8.vurderbar = gv; lik(st, "Ikkje vurderbart i appen", "mål som ikkje kan vurderast (mellombels mutasjon, v9.0 4a)"); } }
 }
 
 
@@ -616,8 +668,8 @@ async function testarP3(R, node) {
     sjekk(Object.keys(tel).every(k => Math.abs(tel[k] / n0 - f[k] / tot) < 0.03), "fordelinga over " + n0 + " trekk følgjer ADAPTIV (±3 prosentpoeng)");
     const kl1 = T.klassifiser(logg, T.typePool(10, { fleirval: true }), { iDag: "2026-12-13" }), kl2 = T.klassifiser(logg, T.typePool(10, { fleirval: true }), { iDag: "2026-12-13", datoFaktor: 1 });
     lik(JSON.stringify(kl1), JSON.stringify(kl2), "A1: datofaktoren finst ikkje lenger (ctx-feltet blir ignorert)");
-    const kc = T.klassifiser([], T.typePool(10, { typar: ["1.1"] }), { kapasitet: { "1.1": "C" } }).nye[0].w, ka = T.klassifiser([], T.typePool(10, { typar: ["1.1"] }), {}).nye[0].w;
-    sjekk(Math.abs(kc / ka - C.ADAPTIV.vekt.nivaC) < 1e-9, "nivå C-typar blir sjeldnare trekte (vekt × " + C.ADAPTIV.vekt.nivaC + ")");
+    const kc = T.klassifiser([], T.typePool(10, { typar: ["1.1"] }), { kapasitet: { "1.1": "V3" } }).nye[0].w, ka = T.klassifiser([], T.typePool(10, { typar: ["1.1"] }), {}).nye[0].w;
+    sjekk(Math.abs(kc / ka - C.ADAPTIV.vekt.nivaC) < 1e-9, "typar i variasjonsklasse V3 blir sjeldnare trekte (vekt × " + C.ADAPTIV.vekt.nivaC + ")");
     const eig = T.klassifiser([], T.typePool(10, { typar: ["1.1"] }), { eigen: { "1.1": { aktiv: true } } }); sjekk(eig.kunnskapshol.length === 0 && eig.nye.length === 1, "A1: eigenvurdering blir ikkje lesen i klassifiser");
     const ein = [E(0, "4.4", 0)], k1 = T.klassifiser(ein, T.typePool(10, { typar: ["4.4"] }), {}); sjekk(k1.utfordring.length === 1 && !k1.kunnskapshol.length, "enkeltfeil er ikkje gjentekne feil");
     const v1 = T.velType(logg, { trinn: 10, rng, okt: ["1.1", "1.2", "3.1"], typar: ["1.1", "1.2", "3.1", "5.3"], fleirval: false }); sjekk(v1 && v1.id === "5.3", "dei siste typane i økta blir ikkje valde att");
@@ -776,20 +828,20 @@ async function testarP4(R, node) {
     sjekk(T.innsikter(fm.concat(gl, fk, hi), { iDag: "2026-11-20", trinn: 10 }).length <= 3, "maks tre innsikter");
     sjekk(T.innsikter(fm.concat(gl, fk), { iDag: "2026-11-20", trinn: 10 }).every(x => x.id && x.tekst && x.grunnlag && x.tryggleik), "kvar innsikt har id, tekst, grunnlag og tryggleik"); }
   gruppe("P4-A måloppnåing");
-  { const m0 = T.maaloppnaaing([], 10); lik(m0.maal.length, 10, "10 mål etter 10. trinn"); lik(m0.repetisjon.length, L.maalFor(7).length, "samanleggbar repetisjon frå 7. trinn");
+  { const m0 = T.maaloppnaaing([], 10); lik(m0.maal.length, 11, "11 mål etter 10. trinn"); lik(m0.repetisjon.length, L.maalFor(7).length, "samanleggbar repetisjon frå 7. trinn");
     sjekk(m0.maal.filter(m => m.vurderbar !== "nei").every(m => m.status === "Ikkje prøvd" && m.skaar === null), "«Ikkje prøvd» har aldri talskår (aldri låg måloppnåing)");
-    const m7 = m0.maal.find(m => m.id === "M10-07"); sjekk(m7.status === "Ikkje vurderbart i appen" && m7.skaar === null, "mål utan vurderbarheit får aldri talskår");
-    sjekk(m0.repetisjon.every(m => m.status === "Ikkje prøvd" && m.skaar === null), "repetisjon frå 7. trinn: kopla (PROMPT 5), utan svar «Ikkje prøvd» og inga talskår");
+    { const k8 = L.KOPLING.find(m => m.id === "M10-08"), gv = k8.vurderbar; k8.vurderbar = "nei"; const m7 = T.maaloppnaaing([], 10).maal.find(m => m.id === "M10-08"); k8.vurderbar = gv; sjekk(m7.status === "Ikkje vurderbart i appen" && m7.skaar === null, "mål utan vurderbarheit får aldri talskår (mellombels mutasjon, v9.0 4a)"); }
+    sjekk(m0.repetisjon.filter(m => m.vurderbar !== "nei").every(m => m.status === "Ikkje prøvd" && m.skaar === null) && m0.repetisjon.every(m => m.skaar === null), "repetisjon frå 7. trinn: kopla (PROMPT 5), utan svar «Ikkje prøvd» og inga talskår (v9.0 4a: mål som ikkje er dekte enno, er unnatekne frå «Ikkje prøvd»)");
     sjekk(m0.maal.every(m => L.KOMPETANSEMAAL.find(x => x.id === m.id).tekst === m.tekst), "måla er ordrett lik laereplan.js");
-    const lite = [E(0, "13.1", 2), E(1, "13.1", 2)], ml = T.maaloppnaaing(lite, 10).maal.find(m => m.id === "M10-01"); sjekk(ml.status === "Lite grunnlag" && ml.skaar === null, "Lite grunnlag: ingen skår");
-    let prev = -1, mono = true; for (let k = 0; k <= 10; k++) { const l = []; for (let i = 0; i < 10; i++) l.push(E(i, "13.1", i < k ? 2 : 0)); const m = T.maaloppnaaing(l, 10).maal.find(x => x.id === "M10-01"); const s = m.skaar == null ? 0 : m.skaar; if (s < prev - 1e-12) mono = false; prev = s; } sjekk(mono, "monotoni: fleire rette gir aldri lågare målskår");
-    const go = []; for (let i = 0; i < 14; i++) go.push(E(i, "13.1", 2, { fmt: i % 2 ? "ft" : "mc" })); const mg = T.maaloppnaaing(go, 10).maal.find(m => m.id === "M10-01"); lik(mg.status, "Godt dokumentert", "Godt dokumentert"); sjekk(mg.spenn[0] <= mg.skaar && mg.skaar <= mg.spenn[1], "skår med spenn");
-    const fe = []; for (let i = 0; i < 8; i++) fe.push(E(i, "13.1", 0)); lik(T.maaloppnaaing(fe, 10).maal.find(m => m.id === "M10-01").status, "Under utvikling", "Under utvikling");
-    const pg = []; for (let i = 0; i < 8; i++) pg.push(E(i, "13.1", 2)); lik(T.maaloppnaaing(pg, 10).maal.find(m => m.id === "M10-01").status, "På god veg", "På god veg");
-    const dl = []; for (let i = 0; i < 8; i++) dl.push(E(i, "13.4", 2)); const md = T.maaloppnaaing(dl, 10).maal.find(m => m.id === "M10-01"), mdD = T.maaloppnaaing(pg, 10).maal.find(m => m.id === "M10-01"); sjekk(md.typar.find(t => t.id === "13.4").vekt === C.KOMPETANSE.maal.delvis && mdD.typar.find(t => t.id === "13.1").vekt === C.KOMPETANSE.maal.direkte, "koplingsvekt direkte 1,0 og delvis 0,5");
-    lik(T.maaloppnaaing(go, 10).maal.find(m => m.id === "M10-01").status, T.hentStatus("maal", "M10-01", go).status, "konsistens: måloppnåing og hentStatus gir same status");
+    const lite = [E(0, "13.1", 2), E(1, "13.1", 2)], ml = T.maaloppnaaing(lite, 10).maal.find(m => m.id === "M10-02"); sjekk(ml.status === "Lite grunnlag" && ml.skaar === null, "Lite grunnlag: ingen skår");
+    let prev = -1, mono = true; for (let k = 0; k <= 10; k++) { const l = []; for (let i = 0; i < 10; i++) l.push(E(i, "13.1", i < k ? 2 : 0)); const m = T.maaloppnaaing(l, 10).maal.find(x => x.id === "M10-02"); const s = m.skaar == null ? 0 : m.skaar; if (s < prev - 1e-12) mono = false; prev = s; } sjekk(mono, "monotoni: fleire rette gir aldri lågare målskår");
+    const go = []; for (let i = 0; i < 14; i++) go.push(E(i, "13.1", 2, { fmt: i % 2 ? "ft" : "mc" })); const mg = T.maaloppnaaing(go, 10).maal.find(m => m.id === "M10-02"); lik(mg.status, "Godt dokumentert", "Godt dokumentert"); sjekk(mg.spenn[0] <= mg.skaar && mg.skaar <= mg.spenn[1], "skår med spenn");
+    const fe = []; for (let i = 0; i < 8; i++) fe.push(E(i, "13.1", 0)); lik(T.maaloppnaaing(fe, 10).maal.find(m => m.id === "M10-02").status, "Under utvikling", "Under utvikling");
+    const pg = []; for (let i = 0; i < 8; i++) pg.push(E(i, "13.1", 2)); lik(T.maaloppnaaing(pg, 10).maal.find(m => m.id === "M10-02").status, "På god veg", "På god veg");
+    const dl = []; for (let i = 0; i < 8; i++) dl.push(E(i, "14.5", 2)); const md = T.maaloppnaaing(dl, 10).maal.find(m => m.id === "M10-02"), mdD = T.maaloppnaaing(pg, 10).maal.find(m => m.id === "M10-02"); sjekk(md.typar.find(t => t.id === "14.5").vekt === C.KOMPETANSE.maal.delvis && mdD.typar.find(t => t.id === "13.1").vekt === C.KOMPETANSE.maal.direkte, "koplingsvekt direkte 1,0 og delvis 0,5");
+    lik(T.maaloppnaaing(go, 10).maal.find(m => m.id === "M10-02").status, T.hentStatus("maal", "M10-02", go).status, "konsistens: måloppnåing og hentStatus gir same status");
     sjekk(m0.avgrensing === "Dette viser kva du har dokumentert i denne appen. Det er ikkje ei offisiell vurdering, og mange kompetansemål handlar om meir enn det appen kan måle.", "fast avgrensingstekst");
-    lik([m0.samla.vurderbare, m0.samla.uprovd], [9, 9], "samla indikator (vurderbare og uprøvde)"); }
+    lik([m0.samla.vurderbare, m0.samla.uprovd], [11, 11], "samla indikator (vurderbare og uprøvde) (v9.0 4a: 11 mål, alle vurderbare)"); }
   gruppe("P4-A namn aldri i negativ samanheng (kunstig svak elev)");
   { const svak = []; for (let i = 0; i < 60; i++) svak.push(E(i % 10, ["1.1", "3.1", "7.5", "13.1"][i % 4], i % 7 ? 0 : 2, { f: "forteikn", hint: true })); const pr = { namn: "Zelda", trinn: 10 };
     const S = { log: svak, days: [], tests: [], eigen: {}, kladd: {} }, k = T.kunnskap(S, 10, "2026-11-12"), sm = T.samandragTekst(k, pr, { namn: true });
@@ -814,8 +866,8 @@ async function testarP4(R, node) {
     const gml = C.KOMPETANSE.vekt.fritekst1; C.KOMPETANSE.vekt.fritekst1 = 0.9; const rb2 = X.regelbok().find(r => r.id === "vekt"); C.KOMPETANSE.vekt.fritekst1 = gml;
     sjekk(rb2.parameterverdiar.some(([k, v]) => k === "KOMPETANSE.vekt.fritekst1" && v === 0.9) && /^0,9;/.test(rb2.dome.ut), "regelboka endrar seg når konfigurasjonen endrar seg (parameter og levande døme)");
     const ut = id => rb.find(r => r.id === id).dome.ut;
-    const HAND = { vekt: "1; 0,5; 0,6; 0,15", skaar: String(Math.round(1 / (1 + Math.pow(0.5, 1 / 5)) * 1e4) / 1e4).replace(".", ","), status: "Godt dokumentert", maal: "Ikkje vurderbart i appen", gjette: "0,3333",
-      adaptiv: "meistring 0,1, utfordring 0,35, kunnskapshol 0,25, nye 0,3", repetisjon: "Repeter snart", nokkel: "same nøkkel, ulik nøkkel", tips: "ingen tips", milepael: "ingen melding", streak: "aktiv dag", meistring: "r = 1; r = 0, vekt 0,5", trinn: "nei", innsikt: "0 innsikter", namn: "«Åse Marie»", lagring: "6000" };
+    const HAND = { vekt: "1; 0,5; 0,6; 0,15", skaar: String(Math.round(1 / (1 + Math.pow(0.5, 1 / 5)) * 1e4) / 1e4).replace(".", ","), status: "Godt dokumentert", maal: "Ikkje prøvd", /* v9.0 4a: dømet viser M10-08, som no er delvis vurderbart */ gjette: "0,3333",
+      adaptiv: "meistring 0,1, utfordring 0,35, kunnskapshol 0,25, nye 0,3", repetisjon: "Repeter snart", nokkel: "same nøkkel, ulik nøkkel", tips: "ingen tips", milepael: "ingen melding", streak: "aktiv dag", meistring: "r = 1; r = 0, vekt 0,5", trinn: "ja" /* v9.0 F1: 7. trinn er opna */, innsikt: "0 innsikter", namn: "«Åse Marie»", lagring: "6000", data: "0 svar" };
     sjekk(["karakter", "prove", "plan", "dagsmaal"].every(id => !rb.some(r => r.id === id)) && rb.some(r => r.id === "streak") && rb.some(r => r.id === "meistring"), "A1/C2: regelbokoppføringane karakter, prove, plan og dagsmaal er fjerna, streak og meistring er lagde til");
     Object.keys(HAND).forEach(id => lik(ut(id), HAND[id], "levande døme «" + id + "» lik handrekna forventning"));
     sjekk(/^Gjentekne feil: Du har svart feil på 3 av dei siste 3/.test(ut("prioritering")), "levande døme «prioritering»"); sjekk(/^[345] alternativ, rett: /.test(ut("fleirval")), "levande døme «fleirval»"); }
@@ -847,7 +899,7 @@ async function testarP4(R, node) {
     lik(dup.slice(0, 3), [], "ingen fleirvalssett med to alternativ som har same verdi"); }
   gruppe("P4-C rapportobjekt");
   { const tom = T.rapportObjekt({ log: [], days: [], tests: [] }, null, 10, "2026-12-13", {});
-    sjekk(tom.forside.tittel === "Mattesveip – Status i matematikk" && tom.forside.namn === "" && tom.samandrag.nokkeltal.mengd.svar === 0, "tom historikk gir gyldig rapport");
+    sjekk(tom.forside.tittel === "Mattesveip – Status i matematikk, 10. trinn" && tom.forside.namn === "" && tom.samandrag.nokkeltal.mengd.svar === 0, "tom historikk gir gyldig rapport");
     sjekk(!("datoar" in T.rapportObjekt({ log: [], days: [], tests: [] }, { trinn: 7 }, 7, "2026-12-13", {})), "7. trinn: inga dato-seksjon");
     const stor = []; for (let i = 0; i < 6000; i++) stor.push(E(i % 60, T.typePool(10, {})[i % 200].id, i % 3 ? 2 : 0, { fmt: i % 2 ? "ft" : "mc", alt: 4 }));
     const a = performance.now(), R6 = T.rapportObjekt({ log: stor, days: [], tests: [] }, null, 10, "2027-01-05", {}), ms = performance.now() - a;
@@ -866,15 +918,15 @@ async function testarP5(R, node) {
     lik(av, [], "lag(id, frø, 10) for alle " + Object.keys(FIX10_P5).length + " typar × 20 frø er lik fixturen frå v7.0");
     lik(Object.keys(FIX10_P5).length, M.OPPGAVETYPAR.length, "fixturen dekkjer alle typar"); }
   gruppe("P5-A læreplan og kopling for 7. trinn");
-  { lik(L.maalFor(7).length, 7, "sju mål etter 7. trinn (kontrollerte ordrett)"); sjekk(L.maalFor(7).every(m => /^M07-0[1-7]$/.test(m.id) && /kv1026/.test(m.kjelde)), "id og kjelde for måla");
+  { lik(L.maalFor(7).length, 11, "11 mål etter 7. trinn (MAT01-06 s. 12)"); sjekk(L.maalFor(7).every(m => /^M07-(0[1-9]|1[01])$/.test(m.id) && /kv1026/.test(m.kjelde)), "id og kjelde for måla");
     sjekk(L.maalFor(7).some(m => m.tekst === "bruke tal, tekst, teikning og konkret til å løyse ulikskapar og teste og forklare løysingar"), "M07-07 ordrett");
-    lik(L.validerKopling(), [], "koplinga er gyldig for begge trinna"); lik(L.koplingTrinn(7).map(m => m.id), ["M07-01", "M07-02", "M07-03", "M07-04", "M07-05", "M07-06", "M07-07"], "alle sju mål er kopla");
+    lik(L.validerKopling(), [], "koplinga er gyldig for begge trinna"); lik(L.koplingTrinn(7).map(m => m.id), ["M07-01", "M07-02", "M07-03", "M07-04", "M07-05", "M07-06", "M07-07", "M07-08", "M07-09", "M07-10", "M07-11"], "alle 11 mål er med i koplinga");
     sjekk(L.koplingTrinn(7).every(m => m.oppgavetypar.every(t => L.TRINNKART[t.id].fraTrinn <= 7)), "fraTrinn ≤ etterTrinn for alle koplingar");
     sjekk(L.oppgavetyparFor(7).every(id => L.koplingFor(id, 7).length > 0), "kvar 7.-trinnstype er kopla til eit mål etter 7. trinn");
     sjekk(L.koplingFor("1.1").every(k => /^M10/.test(k.maal)) && L.koplingFor("1.1", 7).some(k => k.maal === "M07-03"), "koplingFor utan trinn gjeld 10. trinn (uendra)");
     lik(L.stotteFor("1.1"), L.STOTTE_KAPITTEL.h1, "støttetekst på 10. trinn uendra for typar som òg finst på 7. trinn");
-    lik(L.trinnOpna(7), false, "7. trinn er ikkje opna når målista ikkje er stadfesta komplett");
-    const gml = L.LAEREPLAN_META.verifisert7; L.LAEREPLAN_META.verifisert7 = true; const o7 = L.trinnOpna(7); L.LAEREPLAN_META.verifisert7 = gml; lik(o7, true, "7. trinn blir opna når målista er stadfesta (hardt minimum nådd)");
+    lik(L.trinnOpna(7), true, "7. trinn er opna (v9.0 F1)");
+    const gml = L.LAEREPLAN_META.verifisert7; L.LAEREPLAN_META.verifisert7 = "delvis"; const o7 = L.trinnOpna(7); L.LAEREPLAN_META.verifisert7 = gml; lik(o7, false, "porten verkar framleis: utan verifisert7 = true er 7. trinn stengt");
     const kap = L.synlegeKapittelFor(7); sjekk(L.oppgavetyparFor(7).length >= C.TRINN.minTypar[7] && kap.length >= C.TRINN.fullStotte.minKapittel, "hardt minimum: " + L.oppgavetyparFor(7).length + " typar i " + kap.length + " kapittel");
     sjekk(L.oppgavetyparFor(7).every(id => L.META[id][2] <= C.TRINN.maksNivaPerTrinn[7]), "nivå ≤ " + C.TRINN.maksNivaPerTrinn[7] + " på 7. trinn"); }
   gruppe("P5-B trinnvariantar: gyldigheit, determinisme, retting, steg, tekst");
@@ -886,7 +938,7 @@ async function testarP5(R, node) {
         if (/NaN|undefined|Infinity/.test(tekst)) { feil.push(id + ": NaN/undefined i tekst"); break; }
         if (FORBODE7.test(tekst.replace(/<[^>]+>/g, ""))) { feil.push(id + ": forbode ord"); break; }
         if (o.delsporsmal ? !M.validerSamansett(o) : !KJ.rett(o.retting, Array.isArray(o.fasit) || typeof o.fasit === "number" ? o.fasit : String(o.fasit)).ok) { feil.push(id + ": fasit blir ikkje godkjend (" + o.fasit + ")"); break; }
-        if (M.harTrinnvariant(id) && !M.validerSteg(o.steg, Array.isArray(o.fasit) ? o.fasit.join(",") : o.fasit)) { feil.push(id + ": løysingssteg"); break; }
+        if (M.harTrinnvariant(id) && !M.validerSteg(o.steg, o.retting && o.retting.t === "choice" ? o.retting.oh[o.retting.k] : Array.isArray(o.fasit) ? o.fasit.join(",") : o.fasit)) { feil.push(id + ": løysingssteg"); break; } // v9.0 (2b): fleirvalstypar (choice) blir kontrollerte mot teksten i rett alternativ
         if (o.trinn !== 7 || !o.nokkel) { feil.push(id + ": trinn/nøkkel"); break; } } });
     lik(feil.slice(0, 5), [], N + " genereringar per type (" + ids.length + " typar): gyldige, deterministiske, utan forbodne ord, fasit godkjend, steg gyldige");
     sjekk(ids.filter(id => M.harTrinnvariant(id)).length >= 30, "trinnvariantar: " + ids.filter(id => M.harTrinnvariant(id)).length);
@@ -900,7 +952,7 @@ async function testarP5(R, node) {
         const v = f.alternativ.map(verdi); if (new Set(v.map(String)).size !== v.length) { feil.push(id + ": duplikat verdi " + f.alternativ.join(" | ")); break; } } });
     lik(feil.slice(0, 3), [], sett + " fleirvalssett: 3–5 alternativ, rett svar med, ingen duplikat (tekst eller verdi)"); }
   gruppe("P5-B uavhengig utrekning (minst 10 per kapittel)");
-  { const tal = s => { s = String(s).replace(/<span class="ovf"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, "(($1)/($2))").replace(/<[^>]+>/g, "").replace(/%/g, "/100").replace(/\s/g, ""); return KJ.verdi(KJ.normaliser(s)); };
+  { const tal = s => { s = String(s).replace(/(\d+)\s<span class="ovf"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, "($1+($2)/($3))").replace(/<span class="ovf"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, "(($1)/($2))").replace(/<[^>]+>/g, "").replace(/%/g, "/100").replace(/\s/g, ""); return KJ.verdi(KJ.normaliser(s)); };
     const fasitV = o => KJ.verdi(KJ.normaliser(String(o.fasit).replace(/^x=/, "")));
     const UTTRYKK = ["1.1", "1.2", "1.3", "1.5", "1.6", "1.7", "p.tal.neg", "p.tal.rekkje", "2.4", "2.5", "3.5", "4.1", "4.2", "4.3", "p.brok.pm", "5.1"], LIKN = ["8.1", "8.2", "8.3", "8.7", "p.likn.tekst"];
     const per = {}, feil = [];
@@ -912,18 +964,18 @@ async function testarP5(R, node) {
     lik(feil.slice(0, 3), [], "uavhengig utrekning: uttrykk rekna med eigen tolkar og likningar kontrollerte ved innsetjing");
     sjekk(["h1", "h2", "h3", "h6"].every(k => (per[k] || 0) >= 10), "minst 10 uavhengig kontrollerte oppgåver per kapittel " + JSON.stringify(per)); }
   if (node) { gruppe("P5-B kapasitet og DOKUMENT: DEKNING 7. TRINN");
-    const lv = { A: 0, B: 0, C: 0 }, rad = [];
+    const lv = { V1: 0, V2: 0, V3: 0 }, rad = [];
     L.oppgavetyparFor(7).forEach(id => { const s = new Set(); for (let i = 1; i <= 20000 && s.size < C.OPPGAVEBANK.nivaA; i++) { const o = M.lag(id, (i * 2654435761) >>> 0 || 1, 7); if (o) s.add(o.nokkel); }
-      const n = s.size >= C.OPPGAVEBANK.nivaA ? "A" : s.size >= C.OPPGAVEBANK.nivaB ? "B" : "C"; lv[n]++; rad.push(id + "=" + s.size + n); });
-    const tot = lv.A + lv.B + lv.C; R.maal("DOKUMENT: DEKNING 7. TRINN · " + tot + " typar · A " + lv.A + " (" + Math.round(100 * lv.A / tot) + " %), B " + lv.B + ", C " + lv.C + " · per kapittel " + L.kapittelFor(7).map(c => c.id + " " + c.typar.length).join(", ") + " · " + rad.join(" "));
-    sjekk(tot >= C.TRINN.minTypar[7], "hardt minimum nådd (" + tot + ")"); R.maal("Mål for nivå A på 7. trinn: " + Math.round(100 * C.OPPGAVEBANK.maalAndelA[7]) + " %. Oppnådd: " + Math.round(100 * lv.A / tot) + " %."); }
+      const n = s.size >= C.OPPGAVEBANK.nivaA ? "V1" : s.size >= C.OPPGAVEBANK.nivaB ? "V2" : "V3"; lv[n]++; rad.push(id + "=" + s.size + n); });
+    const tot = lv.V1 + lv.V2 + lv.V3; R.maal("DOKUMENT: DEKNING 7. TRINN · " + tot + " typar · V1 " + lv.V1 + " (" + Math.round(100 * lv.V1 / tot) + " %), V2 " + lv.V2 + ", V3 " + lv.V3 + " · per kapittel " + L.kapittelFor(7).map(c => c.id + " " + c.typar.length).join(", ") + " · " + rad.join(" "));
+    sjekk(tot >= C.TRINN.minTypar[7], "hardt minimum nådd (" + tot + ")"); R.maal("Mål for variasjonsklasse V1 på 7. trinn: " + Math.round(100 * C.OPPGAVEBANK.maalAndelA[7]) + " %. Oppnådd: " + Math.round(100 * lv.V1 / tot) + " %."); }
   if (node && !(typeof process !== "undefined" && process.env.P5_UTAN_SIM)) { gruppe("P5-B simulering 60 000 kort på 7. trinn (8 profilar)");
     const t0 = Date.now(), PROF = [0.95, 0.85, 0.7, 0.55, 0.4, 0.25, 0.6, 0.8], dup = [], tel = {}; let totalt = 0, lru = 0;
-    const kap = {}; L.oppgavetyparFor(7).forEach(id => { const s = new Set(); for (let i = 1; i <= 6000 && s.size < 5000; i++) { const o = M.lag(id, (i * 2654435761) >>> 0 || 1, 7); if (o) s.add(o.nokkel); } kap[id] = s.size >= 5000 ? "A" : s.size >= 1500 ? "B" : "C"; });
+    const kap = {}; L.oppgavetyparFor(7).forEach(id => { const s = new Set(); for (let i = 1; i <= 6000 && s.size < 5000; i++) { const o = M.lag(id, (i * 2654435761) >>> 0 || 1, 7); if (o) s.add(o.nokkel); } kap[id] = s.size >= 5000 ? "V1" : s.size >= 1500 ? "V2" : "V3"; });
     PROF.forEach((pr, pi) => { const H = M.nyHistorikk(null), rng = lagRng(1000 + pi), logg = [], sett = new Set(), siste = [];
       for (let k = 0; k < 7500; k++) { const v = T.velType(logg.slice(-400), { trinn: 7, rng, okt: siste.slice(-6), iDag: "2026-12-13", utan: new Set() }); if (!v) { dup.push("ingen type"); break; }
         const r = M.nyOppgave(H, v.id, 7, { rng, begrensa: k - (H._lru || -1e9) >= 500 }); if (!r) continue; if (r.kjelde === "lru") { H._lru = k; lru++; }
-        const o = r.oppgave; if (r.kjelde === "ny" && sett.has(o.nokkel) && kap[v.id] !== "C") dup.push(v.id); sett.add(o.nokkel); M.registrer(H, o);
+        const o = r.oppgave; if (r.kjelde === "ny" && sett.has(o.nokkel) && kap[v.id] !== "V3") dup.push(v.id); sett.add(o.nokkel); M.registrer(H, o);
         logg.push({ t: Date.UTC(2026, 9, 1) + k * 6e4, g: v.id, c: L.kapittelAv(v.id), r: rng() < pr ? 2 : 0, fmt: "mc", alt: 4, k: 7 }); siste.push(v.id); tel[v.id] = (tel[v.id] || 0) + 1; totalt++; } });
     const maks = Math.max(...Object.values(tel)), ms = Date.now() - t0;
     R.maal("simulering 7. trinn: " + totalt + " kort, " + Object.keys(tel).length + " typar i bruk, største del " + (100 * maks / totalt).toFixed(1) + " %, LRU " + lru + ", " + Math.round(ms / 1000) + " s");
@@ -932,7 +984,7 @@ async function testarP5(R, node) {
   { const p7 = { trinn: 7, tentamen: [{ id: "a", type: "haust", dato: "2027-01-05" }], eksamen: "2027-06-02" };
     sjekk(!("nesteDato" in T) && !("lagTentamen" in T) && !("karakterestimat" in T) && !("erTilgjengeleg" in L), "A1: dato-, prøve- og karakterfunksjonane finst ikkje (gjeld begge trinn)");
     sjekk(T.typePool(7, {}).every(t => L.TRINNKART[t.id].fraTrinn <= 7) && T.typePool(7, {}).length === L.oppgavetyparFor(7).filter(id => !M.TYPE[id].samansett).length, "typepool på 7. trinn: berre 7.-trinnstypar");
-    const mo = T.maaloppnaaing([], 7); sjekk(mo.maal.length === 7 && mo.repetisjon.length === 0 && mo.maal.every(m => m.status === "Ikkje prøvd" && m.skaar === null), "måloppnåing på 7. trinn: sju mål, ingen repetisjonsdel, ingen skår utan svar");
+    const mo = T.maaloppnaaing([], 7); sjekk(mo.maal.length === L.maalFor(7).length && mo.maal.length === 11 && mo.repetisjon.length === 0 && mo.maal.every(m => (m.vurderbar === "nei" || m.status === "Ikkje prøvd") && m.skaar === null), "måloppnåing på 7. trinn: 11 mål, ingen repetisjonsdel, ingen skår utan svar");
     const L7 = []; for (let i = 0; i < 40; i++) L7.push({ t: Date.UTC(2026, 10, 1 + (i % 8), 10), g: ["1.1", "3.1", "5.3", "8.1"][i % 4], c: ["h1", "h2", "h3", "h6"][i % 4], r: i % 3 ? 2 : 0, fmt: i % 2 ? "ft" : "mc", alt: 4, k: 7 });
     sjekk(T.innsikter(L7, { iDag: "2026-11-12", trinn: 7 }).every(x => x.id !== "forebuing"), "innsikt: ingen førebuing på 7. trinn");
     const R7 = T.rapportObjekt({ log: L7, days: [], tests: [] }, p7, 7, "2026-11-12", {}); sjekk(!("datoar" in R7) && !("prover" in R7) && R7.forside.trinn === 7, "rapport på 7. trinn: ingen dato- eller prøvedel");
@@ -988,17 +1040,17 @@ const GAMALT_NAMN = "Matematikk som " + "gir meining"; // sett saman, så søket
 async function testarV8BC(R, node) {
   const { gruppe, sjekk } = R, lik = R.lik.bind(R);
   gruppe("B namnebyte og vilkår (v8.0)");
-  lik([C.JURIDISK.versjon, C.JURIDISK.tekstVersjon], ["8.0", "2"], "JURIDISK.versjon 8.0 og tekstVersjon 2");
+  lik([C.JURIDISK.versjon, C.JURIDISK.tekstVersjon], ["9.0", "2"], "JURIDISK.versjon 9.0 (v9.0 F2) og tekstVersjon 2");
   lik(X.STANDARD_RETTSHAVAR, "Utviklaren av Mattesveip", "standard rettshavar");
   { const v = X.vilkaarSomTekst(C.JURIDISK, L.LAEREPLAN_META);
     sjekk(/^Mattesveip er fri programvare\./.test(X.VILKAAR[0].p[0]) && /^Mattesveip er fri programvare/.test(X.VILKAAR_KORT) && /^Mattesveip – merknad/.test(X.NOTICE), "vilkår, kort utgåve og NOTICE bruker namnet Mattesveip");
     sjekk(!/karakter|tentamen|øvingsplan|førebuing|nedteljing|dagsmål|kladd|øvingsark/i.test(v + X.VILKAAR_KORT + X.NOTICE), "vilkåra nemner ikkje karakterestimat, tentamen, øvingsplanar eller førebuingsstatus");
     const utanKjeldeliste = (v + X.NOTICE).replace(/eksamenssett, prøver, /g, "").replace(/eksamenssett, /g, ""); sjekk(!/eksamen|prøver?\b/i.test(utanKjeldeliste), "«eksamen» og «prøver» står berre i lista over kjelder oppgåvene ikkje er henta frå");
-    sjekk(v.indexOf("Gjeldande versjon av teksten: 2. Appversjon: 8.0.") >= 0, "vilkåra viser tekstversjon 2 og appversjon 8.0");
+    sjekk(v.indexOf("Gjeldande versjon av teksten: 2. Appversjon: 9.0.") >= 0, "vilkåra viser tekstversjon 2 og appversjon 9.0");
     sjekk(v.indexOf("Vurderingar, status og måloppnåing er interne indikatorar frå appen.") >= 0 && v.indexOf("vurderingar, anbefalingar eller andre resultat") >= 0, "opplistingane er utan karakterestimat, øvingsplanar og førebuingsstatus");
     sjekk(v.indexOf("Appen er ikkje utvikla, godkjend eller støtta av Utdanningsdirektoratet, skular, kommunar eller andre offentlege organ.\n") >= 0, "Læreplanen: setninga om tentamen og eksamen som øvingsformat er fjerna");
     lik(X.lisensTekst({ aar: "2026", rettshavar: "" }).split("\n")[1], "Copyright (c) 2026 Utviklaren av Mattesveip", "LICENSE-linja får nytt standardnamn"); }
-  lik(T.rapportObjekt({ log: [], days: [], tests: [] }, null, 10, "2026-12-13", {}).forside.tittel, "Mattesveip – Status i matematikk", "rapportforside");
+  lik(T.rapportObjekt({ log: [], days: [], tests: [] }, null, 10, "2026-12-13", {}).forside.tittel, "Mattesveip – Status i matematikk, 10. trinn", "rapportforside (v9.0 B3: med trinn)");
   sjekk(X.omAppenTekst(10).indexOf("Mattesveip er ein app") >= 0 && X.omAppenTekst(10).indexOf(GAMALT_NAMN) < 0, "Om appen bruker namnet Mattesveip");
   if (node) {
     const fs = await import("node:fs"), path = await import("node:path"), { fileURLToPath } = await import("node:url");
@@ -1009,8 +1061,8 @@ async function testarV8BC(R, node) {
     ["README.md", "NOTICE.md", "LICENSE"].filter(f => !fs.existsSync(path.join(app, f))).forEach(f => R.ikkje("B3 namnesøk i " + f + ": ikkje opplasta (blir laga i køyring 3)"));
     const idx = fs.readFileSync(path.join(app, "index.html"), "utf8"), ui = fs.readFileSync(path.join(app, "js/ui.js"), "utf8");
     sjekk(/<title>Mattesveip<\/title>/.test(idx) && /content:"Mattesveip – side "/.test(idx), "index.html: tittel og sidefot i utskrift");
-    sjekk(/const APPTITTEL = "Mattesveip", SVEIP = "Sveip";/.test(ui) && /\["sveip", SVEIP, ikon\.sveip\]/.test(ui) && /document\.title = APPTITTEL;/.test(ui) && /topp\(APPTITTEL, \{ stor: false, rekkje: true \}\)/.test(ui), "ui.js: appnamn, fana «Sveip» i HOVUD, fast tittel og h1 på Heim");
-    sjekk(/APPTITTEL \+ " – status"/.test(ui), "utskriftstittel «Mattesveip – status»");
+    sjekk(/const APPTITTEL = "Mattesveip", SVEIP = "Sveip";/.test(ui) && /\["sveip", SVEIP, ikon\.sveip\]/.test(ui) && /document\.title = APPTITTEL;/.test(ui) && /topp\(APPTITTEL, \{ stor: false, rekkje: true(, trinnmerke: true)? \}\)/.test(ui), "ui.js: appnamn, fana «Sveip» i HOVUD, fast tittel og h1 på Heim (v9.0 B2: med trinnmerke)");
+    sjekk(/T\.utskriftTittel\(trinn\(\)\)/.test(ui) && T.utskriftTittel(7) === "Mattesveip – status – 7. trinn", "utskriftstittel «Mattesveip – status – N. trinn» (v9.0 B3: med trinn, utan namn)");
     sjekk(!/"Mattesveip"/.test(ui.replace('const APPTITTEL = "Mattesveip"', "")), "ui.js: «Mattesveip» står berre i konstanten APPTITTEL");
   } else R.ikkje("B3 filsøk (krev Node)");
 
@@ -1036,7 +1088,7 @@ async function testarV8BC(R, node) {
   { const S = { log: [], days: ["2026-11-12"] }; T.setNo(() => new Date(2026, 10, 12, 18)); const p = T.rekkjeVising(S, { rekkje: true }), a = T.rekkjeVising(S, { rekkje: false }); T.setNo(null);
     sjekk(p && a === null, "brytaren «Vis dagar på rad» kan slå av visinga"); sjekk(p && /^\uD83D\uDD25 \d+$/.test(p.tekst) && !/ av /.test(p.tekst + p.etikett), "visinga er «🔥 N», aldri «x av 3»"); }
   if (node) { const fs = await import("node:fs"), path = await import("node:path"), { fileURLToPath } = await import("node:url"); const ui = fs.readFileSync(path.join(path.resolve(fileURLToPath(new URL("..", import.meta.url))), "js/ui.js"), "utf8");
-    sjekk(/rekkje: O\.modus === "mattesveip"/.test(ui) && /T\.rekkjeVising\(A\.S, A\.S\.vis\)/.test(ui) && /lagre\(\); oppdaterRekkje\(\);/.test(ui), "streaken blir vist på Heim og i topplinja i Sveip, og oppdatert etter kvart svar");
+    sjekk(/rekkje: O\.modus === "mattesveip"/.test(ui) && /T\.rekkjeVising\(A\.S, A\.S\.vis, trinn\(\)\)/.test(ui) && /lagre\(\); oppdaterRekkje\(\);/.test(ui), "streaken blir vist på Heim og i topplinja i Sveip, og oppdatert etter kvart svar");
     sjekk(!/dagar på rad" \}\)\) : null/.test(ui) && !/dr\.cur >= 2/.test(ui), "den gamle visinga (berre frå 2 dagar) er fjerna"); }
 
   gruppe("C2 meistringsfangst (v8.0)");
@@ -1074,7 +1126,7 @@ async function testarV8BC(R, node) {
     sjekk(!T.anbefalingar(lite, 10, "2026-11-05", 60).some(x => x.kategori === "hjelp"), "to av seks med hint gir ikkje «Brukte hint eller løysing ofte»");
     sjekk(!T.anbefalingar(lg, 10, "2026-11-05", 60).some(x => x.kategori === "eigenvurdert"), "kategorien «eigenvurdert» finst ikkje"); }
   { const lg = [0, 1, 2, 3, 4, 5].map(i => E2(i, "13.1", i % 2 ? 1 : 2, i % 2 ? { hint: true } : {})).concat([E2(6, "13.1", 0, { losning: true })]);
-    const m = T.maaloppnaaing(lg, 10).maal.find(x => x.id === "M10-01"); lik([m.n, m.hjelp, m.fritekst], [7, 4, 6], "måloppnåing: delen svar med hint eller løysing er del av grunnlaget");
+    const m = T.maaloppnaaing(lg, 10).maal.find(x => x.id === "M10-02"); lik([m.n, m.hjelp, m.fritekst], [7, 4, 6], "måloppnåing: delen svar med hint eller løysing er del av grunnlaget");
     const k = T.kunnskap({ log: lg, days: [], tests: [] }, 10, "2026-11-05"); lik([k.mengd.svar, k.mengd.hjelp], [6, 4], "«Vis løysinga» er ikkje eit svar i mengda, men tel i hjelpdelen"); }
 }
 // ===== MODUL: tests/t_v8e.js (v8.0 E: sveipemotor, statisk) =====
@@ -1101,11 +1153,824 @@ async function testarV8E(R, node) {
   sjekk(/\{ class: "card kside nabo", "aria-hidden": "true", inert: true \}/.test(ui), "E1: nabokorta er inerte og skjulte for skjermlesar");
   sjekk(/e\.altKey \|\| e\.ctrlKey \|\| e\.metaKey/.test(ui) && /isContentEditable/.test(ui) && /dialog\[open\]/.test(ui), "E2: tastatur ikkje i tekstfelt, med modifikatorar eller når ein dialog er open");
 }
+
+// ===== MODUL: tests/t_v9a.js (v9.0 økt 1a: AK3–AK6, AK9-referanse, AK10 og statiske testar) =====
+/* Steg 0 (v9.0 1a): referanse for AK9 målt på uendra v8.0 (main) 15.12.2026. Per type i 10.-poolen: sha256 (16 hex) over 50 frø av
+ * motor.lag(id, frø, 10) [spørsmål, uttrykk, svar, fasit, retting, figur, tabell, kode, delspørsmål, nøkkel] og fleirval (alternativ, rett).
+ * «sekvens»: 3 × 300 kort med velType + nyOppgave på 10. trinn med fast frø (rekkjefølgje per frø). */
+const HASH10_V80 = {"typar": 258, "samla": "cc3d60515141dd6b", "sekvens": "51296e44015fa8fe", "per": {"1.1": "8c52c064b4936c67", "1.2": "12894b2e58236f3e", "1.3": "409e26bbab68f7d9", "1.4": "48fa9d7cc612dc25", "1.5": "1d46ca211c41a2f7", "1.6": "f3f91a44344a4e76", "1.7": "425bb2af56fd3c04", "10.1": "afded1ccbf2cf51a", "10.2": "928e6c0159aba3f9", "10.3": "c099d16659646a3b", "10.4": "1335a6b68d7e21ae", "10.5": "8d7e63a1f12e868e", "10.6": "e113aa3248bb4f5a", "10.7": "23585db66afcb3fe", "11.1": "903ee32719fab790", "11.2": "0360ffb454ce7164", "11.3": "019f7287d8c9fd27", "11.4": "327be3d3802c71ce", "11.5": "815bc0de0dcbcf78", "11.6": "97d60b54504a8fe7", "11.7": "f92d3d85e5f9f588", "12.1": "022c08538d1af78f", "12.2": "9a86a4e380703911", "12.3": "1e307f4734fa6ad6", "12.4": "61f6285dc885aec9", "12.5": "31e0d0a99de97374", "12.6": "f5762d96f04cf5fe", "12.8": "e75f71086bdbf03a", "13.1": "ede06cb57fd515de", "13.2": "90b0d12225bd53a3", "13.3": "25e05006bc2811e3", "13.4": "f685983c35d72a3d", "13.5": "069174bbe80a3b93", "13.6": "473f6ecc603942b4", "13.8": "fee35762aed518d3", "14.1": "35cf5990e38d3aba", "14.2": "78c1bf3cba52590b", "14.3": "6d7e4fdb38dd36cc", "14.5": "e121f4a296fd7066", "14.7": "6a0cb8a9a6ee681f", "14.8": "6f5bf9781092464b", "15.2": "65d064b53a8438ec", "15.3": "b430cfdde94add69", "15.4": "4779ed15304307cf", "15.5": "703afac15f31bc9c", "15.6": "e00b13b0e0e11e8a", "15.8": "0e7304b96c1a64ce", "16.1": "4b6e4696bfcbd444", "16.5": "5df0a4364cebb11e", "2.1": "b4dd165766dfddf5", "2.2": "9302c482ba7c9c3f", "2.3": "ebe009fac3125112", "2.4": "d6c24d6828777716", "2.5": "a8d969ccc807bfcd", "2.6": "2bfdbfeab3a1985a", "2.7": "ebf313a94181bcc9", "3.1": "9930d0d57806cd92", "3.2": "694b771f1616de2d", "3.3": "f3644476521986af", "3.4": "86d312afdbadc1dd", "3.5": "88745b27e1f63da9", "3.6": "754d2fd508418c09", "3.8": "6cb279f9636043ff", "4.1": "c2bce5eb8aac68ea", "4.2": "8517c2eb989d27c3", "4.3": "83c4d4d64615a5cd", "4.4": "45d6843ceeed3d65", "4.5": "9549466a44c80d59", "4.7": "e0a16732e5422a41", "4.8": "6b3f92d769661d14", "5.1": "8a9faa0f904ada95", "5.2": "14a79824497fc9c1", "5.3": "5da84a9b0b0c281c", "5.4": "753e7089741f20b2", "5.5": "f9aece1cd0c40d17", "5.6": "51713c47dd45598d", "5.7": "d558d31f928e405a", "6.1": "5ad3209653d05eb5", "6.2": "199cb85f14290f60", "6.3": "797eb5b56a902732", "6.4": "533cf524a76244a2", "6.5": "1ec13326a97da1f8", "6.6": "550083e07675ba22", "6.7": "287e1baa82de8fe4", "7.1": "0f8df862797c5eca", "7.2": "e01f9bfc6d962a34", "7.3": "16f41935874aefc3", "7.4": "5b53256b4a324d39", "7.5": "d0aeb3bf3aaeccd3", "7.6": "a61755c56ba4c32f", "7.7": "3483b250a3e51c52", "7.8": "57af7fd5b88712d5", "8.1": "e735082d89ccfdf7", "8.2": "bb8906486da9c530", "8.3": "2ed45b66a6b0e12b", "8.4": "b62459e4fcfd6657", "8.5": "fb88d50ccd363db1", "8.6": "080b10ef00645d52", "8.7": "fe1bfd650922c28d", "8.8": "ee2063df8bf5292b", "9.1": "00480700f8d30872", "9.2": "3b65979ebd61a5c0", "9.3": "4976cdae6f91552e", "9.4": "2f6efe87be24bcf5", "9.5": "696b3bd2731210bd", "9.6": "90ac36afa30b8414", "9.7": "026216629269f758", "n.alg.arealpoly": "89f53d8ff02124cd", "n.alg.kvadtal": "1e96ac34e8b99562", "n.alg.polyfeil": "0ec37335a9890b6c", "n.d2.abonnement": "fe86e6c033fea85a", "n.d2.lan": "41da2ca781b8a1b2", "n.d2.modell": "ac0ba81cf9dc8f64", "n.d2.prisvekst": "b4b293b5c67c415c", "n.d2.snitt": "49efce893a0ab802", "n.d2.tank": "630e3d77ef887071", "n.funk.eigenskap": "5b7a71eabe9e5904", "n.funk.eksptabell": "5591eec54518c685", "n.funk.endringtabell": "8d172221e1fdeca8", "n.funk.grafles": "1e64c760201017a5", "n.funk.grafuttrykk": "47e3210e90fe611d", "n.funk.modellgyldig": "4552a3e401170e63", "n.funk.modellval": "d7651ecf92b10fd5", "n.funk.parabel": "3866c5c839325670", "n.funk.samanlikn": "1819f81dd59f0ea4", "n.funk.tabelltype": "0bc609a0d7a95b83", "n.geo.formlikfig": "41c71e076b221c6e", "n.geo.forstorring": "3be0086a8ff931c5", "n.geo.kartareal": "0d82b7ec3dd55963", "n.geo.lform": "230b4a77e8acb774", "n.geo.likeformtrekant": "17e68c9431d9dc5e", "n.geo.modellvolum": "ed54981c2251f643", "n.geo.pytfig": "fffacc87513cf15b", "n.geo.skalafaktor": "205f57c5fde250a6", "n.geo.skyggefig": "c9f3bb259561ae4f", "n.geo.sylfig": "ea4a1c27f4ff291f", "n.geo.vinkelfig": "1cfddf34f54c8ff4", "n.likn.settlag": "81e6de43d931c4ad", "n.oko.annuitet": "4184da085203a534", "n.pot.kubikkrot": "54a445080b4a9a6c", "n.pot.negeksp": "607bd82f52c34a66", "n.pot.potensbrok": "8355f5a0caf54bc3", "n.pot.prefiks": "f841aca346dd380c", "n.pot.rotrekn": "a8aff73271aedeea", "n.pot.stdsamanlikn": "3e742eccb8773b29", "n.pot.stdtekst": "ee64ef018d6ea34a", "n.prog.algoritme": "d54c3e915c5a4a1d", "n.prog.feil": "30739c09afe00267", "n.prog.nestla": "8ab51f2ebb64e6cf", "n.prog.rekkje": "9c89f30957589aed", "n.prog.simuler": "f0c97c4b59534d48", "n.prog.vekst": "ce894a5afccdc558", "n.s.brok": "c429f51bf686d38f", "n.s.datasett": "07cfb760a014db63", "n.s.formlik": "7e3054278d738428", "n.s.funksamanlikn": "c0577819c005b28f", "n.s.geometri": "d5438e9bb2c2af03", "n.s.gjfart": "b0fdf4b48463a1be", "n.s.handel": "73e9e194537ee12c", "n.s.laan": "f25493dfa4fbba29", "n.s.likning": "e7e4c14036f68985", "n.s.likningssett": "f17965ce173694c9", "n.s.modell": "d38646f9a41d1c5e", "n.s.polyareal": "0b3266c3ea555f86", "n.s.potens": "2a24994faddbeac1", "n.s.program": "7c38c9833807cf20", "n.s.prosent": "66b610c446d49a15", "n.s.pyt": "b649696b7714f067", "n.s.sannsyn": "364c2d31a1177be2", "n.s.statistikk": "a0d1d20b404102c3", "n.s.vekst": "af13e708481e46dd", "n.s.volum": "d2b582f814fd9edf", "n.stat.modelldata": "df0020829bb8b8ee", "n.stat.sektorfig": "156884d53d5665d8", "n.stat.soyle": "d634915bbe149b21", "n.stat.trend": "24267e1350ac6e27", "p.alg.fakt": "365e2ed79bdca3f5", "p.alg.forenkle": "3be08bd77d8e88ea", "p.alg.formel": "cef8bf711fb9827b", "p.alg.innset": "edd0b80bb18090dc", "p.alg.kvadset": "f67528b86ba47086", "p.alg.monster": "43ce9d0cca05a50d", "p.alg.parentes": "ed294c8225c0114f", "p.alg.polyprod": "f79d90c33ce05cd8", "p.brok.blanda": "aa6616790298198c", "p.brok.del": "dd9f1260261fd7ca", "p.brok.gd": "62295634d1203b3a", "p.brok.konv": "ad8c983ca60f86de", "p.brok.pm": "31b77bf5501e21be", "p.forh.blanding": "968f1017e95c1bd0", "p.forh.del": "5d9561b55c37ce59", "p.forh.fart": "ff17f2dd60c39d31", "p.forh.tempo": "5379cda79cdbb264", "p.forh.tettleik": "cb0c1bff735cd2bc", "p.funk.eksp": "72e78c5fa8deaf7c", "p.funk.gjfart": "16788e2fe6df493e", "p.funk.kvadr": "ec273a8927bf9735", "p.funk.likning": "30603dd52481a501", "p.funk.prop": "cc1c3dc3d7b15357", "p.funk.skjering": "9820d560ef8da171", "p.funk.stig": "470c04fb5695e39c", "p.funk.tolke": "a48ba37767c50e0e", "p.funk.type": "00359e7549bb87d2", "p.funk.vekstkalk": "ed9df3dc66819971", "p.geo.areal": "ad2433cbaa9cc242", "p.geo.eining": "465915b39c18d389", "p.geo.formlik": "a769dac72eea57b9", "p.geo.koord": "0c9d72bb8caeabff", "p.geo.omkrins": "dfbc1fddf39d5de4", "p.geo.overflate": "d21990fc84ddfafd", "p.geo.pyt": "34aaa4466cbdb759", "p.geo.transform": "28340342f19fff58", "p.geo.vinkel": "a4d42e53abbecbbb", "p.geo.volum": "8d527c6ff1f48fde", "p.likn.brok": "7ee82ed865cb00a6", "p.likn.kvadr": "ac2f2a87ad6b6151", "p.likn.lin": "442c0d0f435f9ace", "p.likn.sett": "1f6d0f5697b86722", "p.likn.setttekst": "f5b8b4a8f07be6e5", "p.likn.tekst": "511c9efddb7740c1", "p.likn.ulik": "18daf7403a226a12", "p.oko.budsjett": "dfccd6d1464707db", "p.oko.einingspris": "e954cbef030cd46e", "p.oko.lan": "4e9ad8f99fd0b444", "p.oko.lonn": "28f97611dfce3fd2", "p.oko.mva": "3b7fc5fe4beca952", "p.oko.rente": "1902f0cd1b2814cc", "p.oko.valuta": "dc03befbc9428e05", "p.pot.reglar": "51f1372c88230005", "p.pot.rot": "dcdd2c65fbcee9c3", "p.pot.std": "205c1f319d6e837f", "p.pot.stdrekn": "da67d822ef46a663", "p.pot.verdi": "ca117f1580391d52", "p.prog.funk": "a9706546eac3b61b", "p.prog.if": "e3a58ed449f9be58", "p.prog.liste": "0067c67618d4c658", "p.prog.lokke": "6cc6bc6ac047ba39", "p.prog.var": "07677e1f7c76539b", "p.prog.while": "f86a25af07644650", "p.pros.del": "ed117148dde91c88", "p.pros.endring": "2f2d751adb7f4264", "p.sanns.enkel": "de64d06a2a209636", "p.sanns.forventa": "cd203c2a86254fd5", "p.sanns.komb": "e8b6394b8e3f7116", "p.sanns.terningar": "4b35ea134ef2f763", "p.sanns.trekk": "f508ed72fb000eea", "p.stat.frekvens": "5b47e5d04f0ec720", "p.stat.kvartil": "f2dd50d36118a18c", "p.stat.manglande": "b51c25b9290d2eec", "p.stat.sektor": "edf1bc69b3652886", "p.stat.sentral": "ca0e2f7cf1f0b6d7", "p.tal.avrund": "48caf661a0f18319", "p.tal.hovud": "82010d6a1e0d3f72", "p.tal.neg": "465df28a9aec3899", "p.tal.prim": "18809c8816f164ea", "p.tal.rekkje": "8f97ca6411782667", "p.tal.sff": "ea5beefd2e130f3a", "p.tal.tid": "c3138ea18b9d24ee"}};
+async function hash10(node) {
+  if (!node) return null;
+  const { createHash } = await import("node:crypto"), sha = x => createHash("sha256").update(x).digest("hex");
+  const FRO = Array.from({ length: 50 }, (_, i) => 1 + i * 7919), ids = L.oppgavetyparFor(10).filter(id => M.TYPE[id]).sort(), per = {};
+  for (const id of ids) { const h = createHash("sha256");
+    for (const f of FRO) { const o = M.lag(id, f, 10); const a = o ? [o.sporsmal, o.uttrykk, o.svar, o.fasit, o.retting, o.figur, o.tabell, o.kode, o.delsporsmal, o.nokkel] : null;
+      let fv = null; if (o) { const v = M.fleirval(o, lagRng(f)); fv = v ? [v.alternativ, v.k] : null; } h.update(sha(JSON.stringify([a, fv]))); }
+    per[id] = h.digest("hex").slice(0, 16); }
+  const seq = createHash("sha256");
+  for (const s of [11, 12345, 999]) { const rng = lagRng(s), H = M.nyHistorikk(null), okt = [];
+    for (let i = 0; i < 300; i++) { const v = T.velType([], { trinn: 10, rng, okt: okt.slice(-6), iDag: "2026-12-15" }); if (!v) { seq.update("null"); continue; }
+      const r = M.nyOppgave(H, v.id, 10, { rng }); if (!r) { seq.update("x" + v.id); continue; } M.registrer(H, r.oppgave); okt.push(v.id); seq.update(v.id + "|" + r.oppgave.nokkel + ";"); } }
+  return { typar: ids.length, samla: sha(ids.map(id => id + ":" + per[id]).join("|")).slice(0, 16), sekvens: seq.digest("hex").slice(0, 16), per };
+}
+async function testarV9A(R, node) {
+  const { gruppe, sjekk } = R, lik = R.lik.bind(R);
+  const D = "2026-12-15", klon = x => JSON.parse(JSON.stringify(x));
+  const lagLagerFra = fx => { const lg = mockLager(); Object.keys(fx).forEach(k => lg.setItem(k, fx[k])); return lg; };
+  const ts = (mnd, d, h, mi) => new Date(2026, mnd, d, h, mi || 0).getTime();
+  const post = (k, t, g, r, x) => Object.assign({ t, g: g || "1.1", c: L.kapittelAv(g || "1.1"), r: r == null ? 2 : r, fmt: "mc", alt: 4, k }, x || {});
+  const utanRev = x => { const o = JSON.parse(x); delete o.rev; return JSON.stringify(o); };
+  // Bilete av lagra tilstand (AK3): felles (S utan rev/trinn/logg, profil utan sistEndra/trinn), heile loggen, og per trinn: S.trinn[k], logg filtrert på k og repetisjonsminnet.
+  const bilete = lg => { const S = JSON.parse(lg.getItem(T.NOKKEL)), p = JSON.parse(lg.getItem(T.NOKKEL_PROFIL)), f = Object.assign({}, S), pp = Object.assign({}, p);
+    delete f.rev; delete f.trinn; delete f.log; delete pp.sistEndra; delete pp.trinn;
+    return { felles: { S: f, p: pp, log: S.log }, per: { 7: { t: S.trinn["7"], log: T.loggFor(S, 7), sett: T.lesSett(lg, 7) }, 10: { t: S.trinn["10"], log: T.loggFor(S, 10), sett: T.lesSett(lg, 10) } } }; };
+  const lagBegge = () => { const lg = mockLager(); T.fullforVelkomst(lg, { namn: "", trinn: 10 }, D);
+    const S = T.migrerV7({}, { trinn: 10 });
+    for (let i = 0; i < 6; i++) { S.log.push(post(10, ts(11, 10, 9, i), "3.1", i % 3 ? 2 : 0)); S.log.push(post(7, ts(11, 11, 9, i), "1.1", i % 2 ? 2 : 0, { f: "brok" })); }
+    S.log.push(post("ukjend", ts(11, 9, 9), "5.3", 0)); S.log.sort((a, b) => a.t - b.t);
+    T.oppdaterAktivDag(S, "2026-12-10", 10); T.oppdaterAktivDag(S, "2026-12-11", 7);
+    T.trinnTilstand(S, 7).feilSkjult = { "1.1": ts(11, 11, 8) }; T.trinnTilstand(S, 10).milepael.status = { h2: 2 }; T.trinnTilstand(S, 7).milepael.status = { h1: 3 };
+    T.lagreV7(lg, S); T.skrivSett(lg, 10, { v: 2, h: { "3.1": ["a1"] }, n: 1, sist: { a1: 1 } }); T.skrivSett(lg, 7, { v: 2, h: { "1.1": ["b2"] }, n: 1, sist: { b2: 1 } }); return lg; };
+
+  gruppe("v9.0 A1 aktivtTrinn og loggpostar");
+  lik([T.aktivtTrinn({ trinn: 7 }), T.aktivtTrinn({ trinn: 10 }), T.aktivtTrinn({ trinn: 8 }), T.aktivtTrinn(null), T.aktivtTrinn({})], [7, 10, 10, 10, 10], "aktivtTrinn: 7 eller 10, elles 10");
+  { const lg = mockLager(); T.fullforVelkomst(lg, { namn: "", trinn: 10 }, D); lik(T.aktivtTrinn(lg), 10, "aktivtTrinn frå lageret (profilen)"); }
+  lik([T.kAv({ k: 7 }), T.kAv({ k: 10 }), T.kAv({ k: "ukjend" }), T.kAv({})], [7, 10, 10, 10], "k: «ukjend» og manglande k blir lesne som 10");
+  { const o = M.lag("1.1", 5, 7); o.typeId = "1.1"; const k = T.nyttKort(o, "mc", null, 7); const e = T.loggPost(k, 2, { t: 1, fmt: "mc", trinn: 10 });
+    sjekk(k.k === 7 && e.k === 7, "k blir sett når kortet blir laga (7), ikkje når det blir svart (aktivt trinn 10 ved svar)");
+    const o10 = M.lag("3.1", 5, 10); o10.typeId = "3.1"; sjekk(T.nyttKort(o10, "mc").k === 10, "kort utan trinnparameter får trinnet til oppgåva");
+    let alle = true; for (const tr of [7, 10]) for (let i = 0; i < 40; i++) { const id = L.oppgavetyparFor(tr)[i % L.oppgavetyparFor(tr).length], oo = M.lag(id, i + 1, tr); if (!oo) continue; oo.typeId = id; const pe = T.loggPost(T.nyttKort(oo, "ft", null, tr), 1, { t: i }); if (pe.k !== tr) alle = false; }
+    sjekk(alle, "obligatorisk k: alle nye loggpostar har k = trinnet kortet vart laga på (80 kort)"); }
+  { const S = T.migrerV7({ log: [post(7, 1), post(10, 2), post("ukjend", 3)] }, { trinn: 10 });
+    lik([T.loggFor(S, 7).length, T.loggFor(S, 10).length, S.log[2].k], [1, 2, "ukjend"], "loggFor filtrerer på k; «ukjend» blir ikkje skriven om"); }
+  sjekk(T.TRINNFELT.join() === "days,milepael,parkert,feilSkjult,sisteTips,vanske" && T.FELLESFELT.join() === "namn,trinn,theme,fs,vis", "lista over per-trinn-felt og felles felt (v9.0 2c: vanskegrad per trinn)");
+
+  gruppe("v9.0 A5: AK3 tapsfritt trinnbyte");
+  { const lg = lagBegge(), r0 = lg.getItem(T.NOKKEL), p0 = lg.getItem(T.NOKKEL_PROFIL); let S = T.lastV7(lg);
+    const s1 = T.byttTrinn(lg, S, 10, null, D); sjekk(!s1.endra && lg.getItem(T.NOKKEL) === r0 && lg.getItem(T.NOKKEL_PROFIL) === p0, "byte til same trinn gjer ingenting (lageret er bit for bit uendra)");
+    sjekk(!T.byttTrinn(lg, S, 9, null, D).endra && lg.getItem(T.NOKKEL) === r0, "ugyldig trinn blir avvist utan endring");
+    S = T.byttTrinn(lg, S, 7, null, D).S; const b7 = bilete(lg); lik(T.aktivtTrinn(lg), 7, "byte 10 → 7 lagra i profilen");
+    S = T.byttTrinn(lg, S, 10, null, D).S; lik(T.aktivtTrinn(lg), 10, "byte 7 → 10");
+    S = T.byttTrinn(lg, S, 7, null, D).S; const b7b = bilete(lg);
+    lik(b7b.per, b7.per, "rundtur 7 → 10 → 7: per-trinn-tilstand, logg og repetisjonsminne identiske for begge trinn");
+    lik(b7b.felles, b7.felles, "rundtur 7 → 10 → 7: felles tilstand og heile loggen identiske (berre rev og sistEndra er unnatekne)");
+    const fast = bilete(lg), rng = lagRng(20261215); let ok = true, n = 0;
+    for (let i = 0; i < 50; i++) { const ny = rng() < 0.5 ? 7 : 10, r = T.byttTrinn(lg, S, ny, null, D); S = r.S; if (r.endra) n++;
+      const b = bilete(lg); if (JSON.stringify(b.per) !== JSON.stringify(fast.per) || JSON.stringify(b.felles) !== JSON.stringify(fast.felles)) ok = false; }
+    if (T.aktivtTrinn(lg) !== 7) S = T.byttTrinn(lg, S, 7, null, D).S;
+    sjekk(ok && n >= 15, "50 tilfeldige byte (fast frø, " + n + " reelle byte): lagra tilstand per trinn identisk etter kvart byte");
+    lik(bilete(lg), fast, "50 tilfeldige byte: sluttilstand identisk"); }
+  { const lg = lagBegge(); let S = T.lastV7(lg); const n0 = S.log.length, l0 = JSON.stringify(S.log);
+    for (let i = 0; i < 10; i++) S = T.byttTrinn(lg, S, i % 2 ? 10 : 7, { modus: "mattesveip", kort: null, t: i }, D).S;
+    sjekk(T.lastV7(lg).log.length === n0 && JSON.stringify(T.lastV7(lg).log) === l0, "byte med parkering slettar eller endrar aldri loggpostar"); }
+
+  gruppe("v9.0 A5: AK4 parkering av pågåande arbeid");
+  { const lg = lagBegge(); let S = T.lastV7(lg); const n0 = S.log.length;
+    const lagKort = (id, tr, fro, fmt) => { const o = M.lag(id, fro, tr); if (!o) return null; o.typeId = id; return T.nyttKort(o, fmt || "ft", null, tr); };
+    const parker = (kort) => ({ modus: "mattesveip", tittel: "Sveip", kapittel: null, typar: null, feilPost: null, kort: T.kortSkildring(kort), kapittelValt: { id: "h2", markert: "3.1" }, t: 1 });
+    // 1) midt i eit kort (eitt feil forsøk og utkast)
+    const k1 = lagKort("3.1", 10, 4242); T.svarKort(k1, false, 2); k1.svartekst = ["12"]; k1.hint = true;
+    let r = T.byttTrinn(lg, S, 7, parker(k1), D); S = r.S;
+    sjekk(r.endra && r.parkert === null && S.trinn["10"].parkert && S.trinn["10"].parkert.kort.g === "3.1", "byte midt i kort: kortet er parkert på 10, ingenting blir teke opp på 7");
+    sjekk(JSON.parse(lg.getItem(T.NOKKEL)).trinn["10"].parkert?.kort?.fro === k1.oppgave.fro, "parkert kort er lagra (overlever omlasting)"); /* økt 3: ?. gjer at mutasjon 4 gir testfeil, ikkje krasj */
+    const k7 = lagKort("1.1", 7, 99, "ft"); const s7 = T.svarKort(k7, true, 2); if (s7.logg) S.log.push(T.loggPost(k7, s7.r, { t: ts(11, 15, 10), fmt: "ft", trinn: 7 }));
+    r = T.byttTrinn(lg, S, 10, null, D); S = r.S;
+    const k1b = r.parkert && T.kortFraSkildring(r.parkert.kort, M.lag(r.parkert.kort.g, r.parkert.kort.fro, r.parkert.kort.k));
+    sjekk(k1b && k1b.oppgave.sporsmal === k1.oppgave.sporsmal && k1b.oppgave.svar === k1.oppgave.svar && k1b.forsok === 1 && k1b.svartekst[0] === "12" && k1b.hint === true && k1b.k === 10, "kortet kjem att med same oppgåve, forsøk, utkast og hint");
+    sjekk(S.trinn["10"].parkert === null && JSON.stringify(r.parkert.kapittelValt) === JSON.stringify({ id: "h2", markert: "3.1" }), "parkeringa blir teken opp att éin gong (fjerna frå lageret), med kapittelval og fokus");
+    const s1 = T.svarKort(k1b, true, 2); if (s1.logg) S.log.push(T.loggPost(k1b, s1.r, { t: ts(11, 15, 11), fmt: "ft", trinn: 7 }));
+    const s1b = T.svarKort(k1b, true, 2);
+    const nye = S.log.slice(n0);
+    sjekk(s1.logg && !s1b.logg && nye.length === 2 && nye.filter(e => e.g === "3.1").length === 1 && nye.find(e => e.g === "3.1").k === 10 && nye.find(e => e.g === "3.1").hint === true && nye.find(e => e.g === "1.1").k === 7,
+      "ingen dobbel logging, rett k (10 for det parkerte kortet sjølv om svaret kjem etter fleire byte), hint med");
+    // 2) etter «Vis løysinga»
+    const k2 = lagKort("3.1", 10, 777, "mc"); T.opneFasit(k2); S.log.push(T.loggPost(k2, 0, { t: ts(11, 15, 12), fmt: "mc", losning: true }));
+    r = T.byttTrinn(lg, S, 7, parker(k2), D); S = r.S; r = T.byttTrinn(lg, S, 10, null, D); S = r.S;
+    const k2b = T.kortFraSkildring(r.parkert.kort, M.lag("3.1", 777, 10));
+    sjekk(k2b.status === "fasit" && k2b.logga === true && !T.svarKort(k2b, true, 2).logg && T.opneFasit(k2b) === "fasit", "etter «Vis løysinga»: kortet kjem att som løyst-med-løysing og blir ikkje logga på nytt");
+    // 3) midt i delspørsmål
+    const sam = M.OPPGAVETYPAR.filter(t => t.samansett && L.oppgavetyparFor(10).indexOf(t.id) >= 0).map(t => t.id); let k3 = null;
+    for (let f = 1; f < 50 && !k3; f++) { const o = M.lag(sam[0], f, 10); if (o && o.delsporsmal && o.delsporsmal.length >= 2) { o.typeId = sam[0]; k3 = T.nyttKort(o, "ft", null, 10); } }
+    if (k3) { const d0 = k3.oppgave.delsporsmal[0].del, d1 = k3.oppgave.delsporsmal[1].del; k3.delsvar[d0] = { forsok: 1, r: 2, tekst: "4" }; k3.delLogga[d0] = true; k3.delsvar[d1] = { forsok: 1, r: null, tekst: "7" };
+      r = T.byttTrinn(lg, S, 7, parker(k3), D); S = r.S; r = T.byttTrinn(lg, S, 10, null, D); S = r.S;
+      const k3b = T.kortFraSkildring(r.parkert.kort, M.lag(k3.oppgave.typeId, k3.oppgave.fro, 10));
+      sjekk(k3b.delLogga[d0] === true && k3b.delsvar[d0].r === 2 && k3b.delsvar[d1].r === null && k3b.delsvar[d1].tekst === "7" && k3b.delsvar !== k3.delsvar && k3b.oppgave.delsporsmal.length === k3.oppgave.delsporsmal.length,
+        "midt i delspørsmål: logga delsvar blir ikkje logga att, utkast og forsøk på resten kjem att (" + sam[0] + ")"); }
+    else sjekk(false, "fann ingen samansett oppgåve med delspørsmål på 10. trinn");
+    sjekk(T.kortSkildring(Object.assign({}, k1b, { komprimert: true })) === null, "komprimerte kort blir ikkje parkerte (kan ikkje lagast på nytt)"); }
+
+  gruppe("v9.0 A5: AK5 streak per trinn");
+  { const S0 = posts => { const S = T.migrerV7({}, { trinn: 10 }); S.log = posts; return S; }, d14 = "2026-12-14";
+    const vis = (S, tr, no) => { T.setNo(() => no); const v = T.rekkjeVising(S, { rekkje: true }, tr); T.setNo(null); return v ? v.n : 0; }, kl18 = new Date(2026, 11, 14, 18);
+    const tre7 = [0, 1, 2].map(i => post(7, ts(11, 14, 9, i))), to10 = [0, 1].map(i => post(10, ts(11, 14, 10, i))), to7 = tre7.slice(0, 2), tre10 = [0, 1, 2].map(i => post(10, ts(11, 14, 11, i)));
+    let S = S0(tre7.slice()); lik([T.oppdaterAktivDag(S, d14, 7), T.oppdaterAktivDag(S, d14, 10), vis(S, 7, kl18), vis(S, 10, kl18)], [true, false, 1, 0], "3 svar på 7 + 0 på 10: dagen tel berre for 7");
+    S = S0(to7.concat(to10)); lik([T.oppdaterAktivDag(S, d14, 7), T.oppdaterAktivDag(S, d14, 10), vis(S, 7, kl18), vis(S, 10, kl18)], [false, false, 0, 0], "2 + 2: dagen tel for ingen av trinna");
+    S = S0(tre7.concat(tre10)); lik([T.oppdaterAktivDag(S, d14, 7), T.oppdaterAktivDag(S, d14, 10), vis(S, 7, kl18), vis(S, 10, kl18)], [true, true, 1, 1], "3 + 3: dagen tel for begge");
+    lik(T.migrerV7(klon(Object.assign(S0(tre7.concat(to10)), { schema: 12 })), { trinn: 10 }).trinn["10"].days, [], "migrering reknar dagar frå loggen filtrert på k (2 svar på 10 gir ingen dag)");
+    // byte kl. 23:59 og 00:01
+    const lg = mockLager(); T.fullforVelkomst(lg, { namn: "", trinn: 7 }, d14); let St = T.oppstartLager(lg, d14).S;
+    const svar = (tr, t) => { St.log.push(post(tr, t)); T.oppdaterAktivDag(St, T.dstr(new Date(t)), tr); const w = T.lagreV7(lg, St); St = w.S; };
+    svar(7, ts(11, 14, 23, 57)); svar(7, ts(11, 14, 23, 58)); T.setNo(() => new Date(2026, 11, 14, 23, 59)); svar(7, ts(11, 14, 23, 59)); St = T.byttTrinn(lg, St, 10, null, d14).S;
+    T.setNo(() => new Date(2026, 11, 15, 0, 1)); svar(10, ts(11, 15, 0, 1)); svar(10, ts(11, 15, 0, 1) + 1000); St = T.byttTrinn(lg, St, 7, null, "2026-12-15").S; svar(7, ts(11, 15, 0, 1) + 2000); T.setNo(null);
+    const Sd = T.lastV7(lg); lik([Sd.trinn["7"].days, Sd.trinn["10"].days], [["2026-12-14"], []], "byte kl. 23:59 og 00:01: 3 svar før midnatt tel for 7 den 14., 2 + 1 svar etter midnatt tel ikkje");
+    lik([vis(Sd, 7, new Date(2026, 11, 15, 12)), vis(Sd, 10, new Date(2026, 11, 15, 12))], [1, 0], "streak etter byte over midnatt: 7 viser 1 (i går tel), 10 viser ingenting");
+    // sommartid og vintertid med byte mellom dagane
+    const dst = (mnd, dagar, timar, no) => { const lg2 = mockLager(); T.fullforVelkomst(lg2, { namn: "", trinn: 7 }, D); let S2 = T.oppstartLager(lg2, D).S;
+      dagar.forEach(d => { timar.forEach(h => S2.log.push(post(7, ts(mnd, d, h, 30)))); S2.log.push(post(10, ts(mnd, d, 12, 0))); T.oppdaterAktivDag(S2, T.dstr(new Date(2026, mnd, d, 12)), 7); T.oppdaterAktivDag(S2, T.dstr(new Date(2026, mnd, d, 12)), 10);
+        S2 = T.byttTrinn(lg2, S2, 10, null, D).S; S2 = T.byttTrinn(lg2, S2, 7, null, D).S; });
+      return [vis(S2, 7, no), vis(S2, 10, no)]; };
+    lik(dst(2, [28, 29, 30], [0, 1, 3], new Date(2026, 2, 30, 12)), [3, 0], "sommartid (29.03.2026): tre dagar på rad på 7, ingenting på 10, byte mellom dagane");
+    lik(dst(9, [24, 25, 26], [1, 2, 23], new Date(2026, 9, 26, 12)), [3, 0], "vintertid (25.10.2026): tre dagar på rad på 7, ingenting på 10");
+    // byte bryt eller nullstiller ingenting
+    const lg3 = lagBegge(); let S3 = T.lastV7(lg3); const no = new Date(2026, 11, 11, 20), f0 = [vis(S3, 7, no), vis(S3, 10, no)];
+    for (let i = 0; i < 10; i++) S3 = T.byttTrinn(lg3, S3, i % 2 ? 10 : 7, null, D).S;
+    lik([vis(T.lastV7(lg3), 7, no), vis(T.lastV7(lg3), 10, no)], f0, "ti byte: streak for begge trinn uendra (" + f0.join(" / ") + ")");
+    if (node) { const fs = await import("node:fs"), path = await import("node:path"), { fileURLToPath } = await import("node:url"); const ui = fs.readFileSync(path.join(path.resolve(fileURLToPath(new URL("..", import.meta.url))), "js/ui.js"), "utf8");
+      sjekk(/T\.rekkjeVising\(A\.S, A\.S\.vis, trinn\(\)\)/.test(ui) && /T\.oppdaterAktivDag\(A\.S, iDag\(\), kt\)/.test(ui), "topplinja og Heim viser streak for aktivt trinn; aktiv dag blir registrert på trinnet til kortet"); } }
+
+  gruppe("v9.0 A5: AK6 separat per trinn");
+  { const lg = lagBegge(); let S = T.lastV7(lg);
+    // repetisjonsminne (sett/LRU)
+    const H10 = JSON.stringify(T.lesSett(lg, 10)), H7 = M.nyHistorikk(T.lesSett(lg, 7)); for (let i = 0; i < 5; i++) { const r = M.nyOppgave(H7, "1.1", 7, { rng: lagRng(i + 3) }); if (r) M.registrer(H7, r.oppgave); } T.skrivSett(lg, 7, M.tilLagring(H7));
+    const lgFrisk = lagLagerFra(T.allLagring(lg));
+    sjekk(JSON.stringify(T.lesSett(lgFrisk, 10)) === H10 && (T.lesSett(lgFrisk, 7)?.h?.["1.1"]?.length || 0) >= 4 && !(T.lesSett(lgFrisk, 10)?.h?.["1.1"]), "repetisjonsminne og LRU: kort på 7 endrar ikkje minnet for 10 (felles generator 1.1)");
+    // status, Mine feil, anbefalingar, måloppnåing, kunnskap, rapport og milepælar for 10 før og etter mange svar på 7 (felles generator)
+    const bilde = (S, tr) => { const V = T.trinnVising(S, tr), Lg = T.loggFor(S, tr); return JSON.stringify({ st: ["1.1", "3.1", "5.3"].map(id => T.hentStatus("type", id, Lg).status), kap: L.kapittelFor(tr).map(c => T.hentStatus("kapittel", c.id, Lg).status),
+      mf: T.mineFeil(V.log, V.feilSkjult), anb: T.anbefalingar(Lg, tr, D, 5), mo: T.maaloppnaaing(Lg, tr), ku: T.kunnskap(S, tr, D), rap: T.rapportObjekt(S, null, tr, D, {}), ins: T.innsikter(Lg, { iDag: D, trinn: tr }),
+      mil: T.oppdaterMilepael(klon(S.trinn[String(tr)].milepael), Lg, { trinn: tr, sisteRett: true, kortSidanMelding: 99, kortSidanTips: 99, vis: true }), dagar: T.dagarFor(S, tr), feilFro: V.feilFro }); };
+    const f10 = bilde(S, 10), f7 = bilde(S, 7);
+    for (let i = 0; i < 14; i++) { const id = i % 2 ? "1.1" : "3.1", o = M.lag(id, 500 + i, 7); if (!o) continue; o.typeId = id; const k = T.nyttKort(o, "ft", null, 7); if (i % 3 === 0) k.hint = true;
+      const e = T.loggPost(k, i % 4 ? 0 : 2, { t: ts(11, 15, 8, i), fmt: "ft", f: "kanari7x" }); S.log.push(e); if (e.r === 0) S.feilFro = T.lagreFeilFro(S.feilFro, { g: id, fro: o.fro, t: e.t, k: 7 }); }
+    T.oppdaterAktivDag(S, D, 7); T.trinnTilstand(S, 7).feilSkjult = Object.assign({}, S.trinn["7"].feilSkjult, { "3.1": ts(11, 15, 23) }); T.trinnTilstand(S, 7).milepael.status["kanari-7"] = 4;
+    lik(bilde(S, 10), f10, "svar på 7. trinn (felles generatorar 1.1 og 3.1) endrar ikkje status, Mine feil, anbefalingar, måloppnåing, kunnskap, rapport, innsikt, milepælar eller streak på 10");
+    sjekk(bilde(S, 7) !== f7, "kontroll: dei same svara endrar 7. trinn");
+    const t10 = JSON.stringify(T.trinnVising(S, 10)) + JSON.stringify(T.rapportObjekt(S, null, 10, D, {})) + JSON.stringify(T.kunnskap(S, 10, D));
+    sjekk(t10.indexOf("kanari7x") < 0 && t10.indexOf("kanari-7") < 0, "kanaridata frå 7 (feilkategori og milepæl) finst ikkje i visinga, kunnskapen eller rapporten for 10");
+    const f7b = bilde(S, 7);
+    for (let i = 0; i < 10; i++) { const o = M.lag("1.1", 900 + i, 10); o.typeId = "1.1"; S.log.push(T.loggPost(T.nyttKort(o, "mc", null, 10), 0, { t: ts(11, 15, 9, i), fmt: "mc", alt: 4, f: "kanari10x" })); }
+    T.oppdaterAktivDag(S, D, 10);
+    lik(bilde(S, 7), f7b, "omvendt: svar på 10. trinn endrar ikkje 7. trinn");
+    const t7 = JSON.stringify(T.trinnVising(S, 7)) + JSON.stringify(T.rapportObjekt(S, null, 7, D, {})); sjekk(t7.indexOf("kanari10x") < 0, "kanaridata frå 10 finst ikkje i visinga eller rapporten for 7");
+    sjekk(S.trinn["7"].milepael !== S.trinn["10"].milepael && S.trinn["7"].feilSkjult["1.1"] && !S.trinn["10"].feilSkjult["1.1"], "milepælsregister og «Fjern frå lista» (Mine feil) er separate objekt per trinn"); }
+
+  gruppe("v9.0 A5: AK9 hashtest 10. trinn (referanse frå steg 0)");
+  if (node) { const h = await hash10(node); lik([h.typar, h.samla, h.sekvens], [HASH10_V80.typar, HASH10_V80.samla, HASH10_V80.sekvens], "10. trinn: same oppgåver, fasit, fleirval og rekkjefølgje per frø som v8.0");
+    lik(Object.keys(h.per).filter(id => h.per[id] !== HASH10_V80.per[id]), [], "ingen 10.-generator har endra output (per type)"); } else R.ikkje("AK9 hashtest (krev Node crypto)");
+
+  gruppe("v9.0 A5: AK10 migrering til schema 12");
+  { const fx = FIX_V8_TILSTAND, gS = JSON.parse(fx["matte.v8"]), gSett = JSON.parse(fx["matte.v8.sett"]), gM = JSON.parse(fx["matte.v8.milepael"]);
+    sjekk(gS.schema === 11 && gS.log.length >= 20 && gS.log.some(e => e.k === "ukjend") && gS.log.some(e => e.k === 10) && gSett.v === 2, "fixtur: ekte v8.0-tilstand (schema 11) med logg, k «ukjend» og 10, sett v2");
+    const lg = lagLagerFra(fx), st = T.oppstartLager(lg, D), S = JSON.parse(lg.getItem(T.NOKKEL));
+    sjekk(st.ok && S.schema === 12, "v8-tilstand med logg: lagra som schema 12");
+    lik(S.log, gS.log, "alle loggpostar uendra (k «ukjend» blir ikkje skriven om)");
+    sjekk(gS.days.every(d => S.trinn["10"].days.indexOf(d) >= 0) && S.days.length === 0, "days[] flytt til S.trinn[\"10\"]");
+    lik([S.trinn["10"].milepael.hol, S.trinn["10"].milepael.stille], [gM.hol, true], "milepælsregisteret flytt til trinn 10 og stille ved første oppstart");
+    lik([S.trinn["10"].sisteTips, S.feilFro], [gS.sisteTips, gS.feilFro], "sisteTips flytt til trinn 10; frø for Mine feil bevarte");
+    lik(S.trinn["7"], T.tomTrinnTilstand(), "S.trinn[\"7\"] startar tom");
+    lik(JSON.parse(lg.getItem("matte.v8.sett")), { v: 3, t: { "10": gSett } }, "repetisjonsminnet flytt til trinn 10 utan endring");
+    sjekk(lg.getItem(T.NOKKEL_MILEPAEL) === fx["matte.v8.milepael"], "matte.v8.milepael blir ikkje sletta (berre ikkje lese etter migreringa)");
+    sjekk(Object.keys(T.allLagring(lg)).every(k => /^matte\.v8(\.|$)/.test(k)), "ingen nye nøkkelprefiks (berre matte.v8.*)");
+    lik([T.loggFor(S, 10).length, T.loggFor(S, 7).length, JSON.parse(lg.getItem(T.NOKKEL_PROFIL)).trinn], [gS.log.length, 0, 10], "«ukjend» blir lese som 10; profilen står på 10");
+    const ein = T.allLagring(lg); T.oppstartLager(lg, D); const to = T.allLagring(lg);
+    sjekk(Object.keys(ein).join() === Object.keys(to).join() && Object.keys(ein).every(k => k === T.NOKKEL ? utanRev(ein[k]) === utanRev(to[k]) : ein[k] === to[k]), "køyrd to gonger på rad: same lager (berre skriveteljaren rev aukar)");
+    lik(T.migrerV7(T.migrerV7(klon(S))), T.migrerV7(klon(S)), "migrerV7 er idempotent");
+    lik(T.migrerV7(klon(gS), { trinn: 10, milepael: gM }), T.migrerV7(T.migrerV7(klon(gS), { trinn: 10, milepael: gM })), "migrerV7 frå schema 11 er idempotent");
+    // profil på 7
+    const fx7 = Object.assign({}, fx, { "matte.v8.profil": JSON.stringify(Object.assign(JSON.parse(fx["matte.v8.profil"]), { trinn: 7 })) }), lg7 = lagLagerFra(fx7); T.oppstartLager(lg7, D); const S7 = JSON.parse(lg7.getItem(T.NOKKEL));
+    sjekk(gS.days.every(d => S7.trinn["7"].days.indexOf(d) >= 0) && JSON.stringify(S7.trinn["7"].milepael.hol) === JSON.stringify(gM.hol) && JSON.stringify(S7.trinn["7"].sisteTips) === JSON.stringify(gS.sisteTips) && S7.trinn["10"].sisteTips.length === 0,
+      "profil på 7: per-brukar-tilstand flytt til S.trinn[\"7\"]");
+    lik([JSON.parse(lg7.getItem("matte.v8.sett")).t["7"], S7.log, T.aktivtTrinn(lg7)], [gSett, gS.log, 7], "profil på 7: repetisjonsminnet til 7, loggen uendra, trinnet bevart");
+    // utan logg
+    const lg0 = lagLagerFra({ "matte.v8": JSON.stringify({ schema: 11, log: [], days: [], tests: [], vis: T.STANDARD_VIS, rev: 3 }), "matte.v8.profil": fx["matte.v8.profil"] }), s0 = T.oppstartLager(lg0, D);
+    sjekk(s0.ok && JSON.parse(lg0.getItem(T.NOKKEL)).schema === 12 && JSON.stringify(s0.S.trinn) === JSON.stringify({ "7": T.tomTrinnTilstand(), "10": T.tomTrinnTilstand() }), "v8-tilstand utan logg: schema 12 med to tomme trinn");
+    const lgNy = mockLager(), sN = T.oppstartLager(lgNy, D); sjekk(sN.ok && lgNy.getItem(T.NOKKEL) === null && sN.S.schema === 12, "ny brukar: ingenting blir skrive før det finst data");
+    // avbroten skriving
+    const brot = (fx, nokkel) => { const lg = lagLagerFra(fx), set = lg.setItem; let n = 0; lg.setItem = (k, v) => { if (k === nokkel && n++ === 0) { const e = new Error("avbrot"); e.name = "AbortError"; throw e; } return set(k, v); }; return lg; };
+    const ref = T.allLagring(lagLagerFra(fx)); { const lgR = lagLagerFra(fx); T.oppstartLager(lgR, D); Object.assign(ref, T.allLagring(lgR)); }
+    const lgA = brot(fx, T.NOKKEL), rA = T.oppstartLager(lgA, D);
+    sjekk(!rA.ok && lgA.getItem(T.NOKKEL) === fx["matte.v8"], "avbroten skriving av hovudtilstanden: gammal tilstand (schema 11) er urørt");
+    T.oppstartLager(lgA, D); lik(T.allLagring(lgA), ref, "ny oppstart etter avbrot gir same lager som utan avbrot");
+    const lgB = brot(fx, "matte.v8.sett"); T.oppstartLager(lgB, D);
+    sjekk(lgB.getItem("matte.v8.sett") === fx["matte.v8.sett"] && JSON.parse(lgB.getItem(T.NOKKEL)).schema === 12, "avbroten skriving av repetisjonsminnet: gammalt minne urørt, hovudtilstanden migrert");
+    T.oppstartLager(lgB, D); lik(utanRev(lgB.getItem(T.NOKKEL)) + lgB.getItem("matte.v8.sett"), utanRev(ref[T.NOKKEL]) + ref["matte.v8.sett"], "ny oppstart fullfører migreringa av repetisjonsminnet"); }
+
+  gruppe("v9.0 A5: AK10 sikkerheitskopi v8–v13");
+  { const lgS = lagBegge(), S = T.lastV7(lgS), prof = T.hentProfil(lgS), k13 = T.lagKopi(S, prof, { dato: D }), o13 = JSON.parse(k13);
+    sjekk(o13.v === 13 && T.KOPI_VERSJON === 13 && o13.data.trinn["7"] && o13.data.trinn["10"] && o13.data.log.some(e => e.k === 7) && o13.data.log.some(e => e.k === 10) && !("milepael" in o13) && !o13.data.sett, "kopi v13 inneheld begge trinn (logg med k og S.trinn med milepælar), ikkje historikk");
+    const l = T.lesKopi(k13), lg2 = mockLager(); T.brukKopi(lg2, l, D, false); const S2 = T.lastV7(lg2);
+    lik([S2.log, S2.trinn, S2.feilFro || null], [S.log, S.trinn, S.feilFro || null], "rundtur for kopi v13: logg og per-trinn-tilstand identiske");
+    lik(l.info.svarPerTrinn, { 7: T.loggFor(S, 7).length, 10: T.loggFor(S, 10).length }, "førehandsvisinga tel svar per trinn");
+    const gS = JSON.parse(FIX_V8_TILSTAND["matte.v8"]), gM = JSON.parse(FIX_V8_TILSTAND["matte.v8.milepael"]);
+    const kopiar = { 8: [{ app: "matte", v: 8, dato: D, data: FIX_V8 }, 10], 9: [{ app: "matte", v: 9, dato: D, data: FIX_S9 }, 10], 10: [{ app: "matte", v: 10, dato: D, data: FIX_S9, profil: { trinn: 10 } }, 10],
+      11: [{ app: "matte", v: 11, dato: D, data: Object.assign({}, gS, { schema: 11 }), profil: { namn: "", trinn: 7, velkomstFerdig: true }, milepael: gM }, 7], 12: [{ app: "matte", v: 12, dato: D, data: gS, profil: { namn: "", trinn: 10, velkomstFerdig: true }, milepael: gM }, 10] };
+    Object.keys(kopiar).forEach(v => { const [kopi, tr] = kopiar[v], kp = T.lesKopi(JSON.stringify(kopi)), lgk = mockLager(), r = kp.ok ? T.brukKopi(lgk, kp, D, false) : { ok: false }, Sk = T.lastV7(lgk);
+      const annan = String(tr === 7 ? 10 : 7), annanDagar = tr === 10 ? [] : T.aktiveDagarFraLogg(T.loggFor(Sk, 10), 3); /* postane i kopien er 10-data («ukjend»/10): dagane til 10 blir rekna frå loggen */
+      sjekk(kp.ok && r.ok && Sk.schema === 12 && Sk.log.length === kp.data.log.length && Sk.log.length > 0 && T.aktivtTrinn(lgk) === tr && Sk.trinn[String(tr)].days.length > 0 && JSON.stringify(Sk.trinn[annan].days) === JSON.stringify(annanDagar)
+        && (+v < 11 || JSON.stringify(Sk.trinn[String(tr)].milepael.hol) === JSON.stringify(gM.hol)), "import av kopi v" + v + ": schema 12, logg bevart, data på trinn " + tr + (+v >= 11 ? ", milepælar med" : "")); });
+    const f = T.lesKopi(JSON.stringify({ app: "matte", v: 14, data: {} })); sjekk(!f.ok && /nyare versjon/.test(f.feil), "kopi v14 blir avvist med forståeleg melding"); }
+
+  gruppe("v9.0 A5: statiske testar (aktivtTrinn, importar, trinnval)");
+  if (node) { const fs = await import("node:fs"), path = await import("node:path"), { fileURLToPath } = await import("node:url"), app = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
+    const filer = ["js/config.js", "js/kjerne.js", "js/motor.js", "js/lareplan.js", "js/oppgaver-1.js", "js/oppgaver-2.js", "js/oppgaver-3.js", "js/tekst.js", "js/tilstand.js", "js/ui.js", "js/main.js"], kode = {};
+    filer.forEach(f => { kode[f] = fs.readFileSync(path.join(app, f), "utf8"); });
+    const PROF = /\b(p|pr|prof|profil|notid|P|profilen)\.trinn\b|profil\(\)\.trinn|hentProfil\([^)]*\)\.trinn/;
+    lik(filer.filter(f => f !== "js/tilstand.js" && PROF.test(kode[f])), [], "ingen modul les profil.trinn direkte (aktivtTrinn i tilstand.js er einaste kjelde)");
+    sjekk(/function trinn\(\) \{ return T\.aktivtTrinn\(profil\(\)\); \}/.test(kode["js/ui.js"]), "ui.js hentar aktivt trinn berre via T.aktivtTrinn");
+    const graf = {}; filer.forEach(f => { graf[f] = Array.from(kode[f].matchAll(/^import [^;]*? from "\.\/([\w-]+\.js)";/gm)).map(m => "js/" + m[1]); });
+    const sykel = []; const besok = (f, sti) => { if (sti.indexOf(f) >= 0) { sykel.push(sti.concat(f).join(" → ")); return; } (graf[f] || []).forEach(g => besok(g, sti.concat(f))); };
+    filer.forEach(f => besok(f, [])); lik(sykel.slice(0, 3), [], "ingen sirkulære importar (" + Object.values(graf).flat().length + " importar)");
+    const ui = kode["js/ui.js"];
+    sjekk(/type: "radio", name: "p-trinn"/.test(ui) && /h\("legend", \{ id: "p-trinn-h", tekst: "Klassetrinn" \}\)/.test(ui) && /onchange: e => \{ if \(e\.target\.checked\) byttTrinnUI\(t\); \}/.test(ui), "A4: trinnval med to radioknappar og synleg etikett; byte straks ved val");
+    sjekk(/Alt du har gjort på begge trinn blir teke vare på/.test(ui) && /kunngjer\("Du øver no på " \+ L\.trinnTekst\(nytt\)\)/.test(ui), "A4: kort forklaring og aria-live-kunngjering («Du øver no på …»)");
+    sjekk(!/Byte til 7\. trinn\?/.test(ui) && !/Byt trinn/.test(ui) && !/stillMilepael\(/.test(ui), "A4: inga stadfesting og ingen gamle åtvaringar eller nullstilling ved trinnbyte");
+    sjekk(!/"[^"\n]*trinn[^"\n]*(blir sletta|går tapt|forsvinn|mistar)[^"\n]*"/i.test(kode["js/tekst.js"] + ui), "ingen synleg tekst om datatap ved trinnbyte");
+    sjekk(!/A\.S\.log(?!\.push|\.length\))/.test(ui.replace(/A\.S\.log\.push/g, "")) , "ui.js les aldri heile loggen utan trinnfilter (berre push av nye postar)");
+    sjekk(!/NOKKEL_MILEPAEL/.test(ui) && !/M\.SETT_NOKKEL/.test(ui), "ui.js bruker milepælar og repetisjonsminne per trinn (ikkje dei gamle nøklane)"); }
+  else R.ikkje("v9.0 statiske testar (krev Node)");
+}
 // ===== Køyring frå kommandolinja (sist i fila, etter at alle modular er definerte) =====
+// ===== MODUL: tests/t_v9b.js (v9.0 økt 1b: B1 inventar (statisk), B2 regelbok, B3 rapport og utskriftstittel, B4 tekst på 7. trinn, AK11 kanari i rapportobjektet) =====
+/* B1: skjermane i SKJERMAR (ui.js) og inventaret i OVERLEVERING.md (1b). Ein ny skjerm må inn her og i inventaret før testen blir grøn. */
+const INVENTAR_SKJERMAR = { velkomst: "trinnval (AK12)", heim: "trinnmerke, streak, forslag", innstillingar: "trinnval, kopi, nullstilling", omappen: "omAppen(trinn)", vilkaar: "felles (ikkje trinnavhengig)",
+  sveip: "pool, streak, parkering", okt: "økt per trinn (k frå kortet)", ovmeir: "anbefalingar, kapittel, Hald fram", kapittel: "kapittelFor(trinn)", minefeil: "trinnVising", kunnskap: "kunnskap, måloppnåing, innsikt",
+  regelbok: "felles + lista over data", rapport: "rapportObjekt(trinn)" };
+/* B4: faguttrykk som høyrer til 10. trinn og ikkje skal stå i tekst som blir vist på 7. trinn. Tvilstilfelle er lista i OVERLEVERING.md, ikkje her. */
+const FAG10 = /potens|eksponent|kvadratrot|vekstfaktor|stigingstal|funksjon|likningssett|andregrad|kvadratsetning|konjugat|pytagoras|hypotenus|renters rente|prosentpoeng|standardform|irrasjonal|faktoriser/i;
+const setningar = t => String(t || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+/).filter(Boolean);
+const ordTal = s => s.split(/\s+/).filter(w => /[\p{L}\d]/u.test(w)).length;
+async function testarV9B(R, node) {
+  const { gruppe, sjekk } = R, lik = R.lik.bind(R), D = "2026-12-15";
+  const post = (k, g, r, i, f) => Object.assign({ t: Date.UTC(2026, 11, 10, 9) + i * 60000, g, c: L.kapittelAv(g), r, fmt: "mc", alt: 4, k }, f ? { f } : {});
+  const kanari = () => { const S = T.migrerV7({}, { trinn: 10 });
+    for (let i = 0; i < 5; i++) { S.log.push(post(7, "1.7", 0, i, "forteikn")); S.log.push(post(10, "2.7", 0, 100 + i, "eining")); }
+    ["1.1", "2.2", "3.1", "5.3"].forEach((g, j) => { for (let i = 0; i < 4; i++) { S.log.push(post(7, g, 2, 200 + j * 10 + i)); S.log.push(post(10, g, 2, 400 + j * 10 + i)); } });
+    S.log.push(post(10, "5.4", 0, 600, "prosent")); S.log.sort((a, b) => a.t - b.t); return S; };
+
+  gruppe("v9.0 B1 inventar (statisk)");
+  if (node) { const fs = await import("node:fs"), path = await import("node:path"), { fileURLToPath } = await import("node:url");
+    const app = path.resolve(fileURLToPath(new URL("..", import.meta.url))), ui = fs.readFileSync(path.join(app, "js/ui.js"), "utf8");
+    const blokk = (ui.split("const SKJERMAR = {")[1] || "").split("};")[0], skj = blokk.split(",").map(x => x.split(":")[0].trim()).filter(Boolean).sort();
+    lik(skj, Object.keys(INVENTAR_SKJERMAR).sort(), "kvar skjerm i SKJERMAR er med i inventaret (" + skj.length + " skjermar)");
+    sjekk(!/X\.TIPSBANK\.find/.test(ui), "rapporten hentar tips frå tipsFor(trinn), aldri frå heile tipsbanken");
+    const tb = ui.match(/T\.tilbakemelding\(\{[^}]*\}\)/g) || []; sjekk(tb.length >= 2 && tb.every(x => /trinn: k\.k/.test(x)), "kvar tilbakemelding i Sveip og Øv meir får trinnet til kortet (" + tb.length + " kall)");
+    sjekk(/document\.title = A\.skjerm === "rapport" \? T\.utskriftTittel\(trinn\(\)\)/.test(ui), "utskriftstittelen (filnamnet på PDF-en) kjem frå utskriftTittel(aktivt trinn)");
+    sjekk(/topp\(APPTITTEL, \{[^}]*trinnmerke: true/.test(ui) && /function ovmeir[\s\S]{0,200}sikreOktTrinn\(\)/.test(ui), "Heim har trinnmerke i topplinja, og Øv meir tek fram økta for trinnet"); }
+  else R.ikkje("v9.0 B1 statisk inventartest: berre i Node");
+
+  gruppe("v9.0 B2 regelbok: felles og trinnavhengige data");
+  { const r = X.regelbok().find(x => x.id === "data"), t = r ? r.kva + " " + r.formel + " " + r.avgrensing : "";
+    const NAMN = { namn: "namn", trinn: "valt trinn", theme: "tema", fs: "tekststorleik", vis: "visningsval", days: "dagar på rad", milepael: "milepælar", parkert: "parkert økt", feilSkjult: "Mine feil", sisteTips: "tips", vanske: "vanskegrad" };
+    sjekk(!!r, "regelboka har oppføringa «Felles og trinnavhengige data»");
+    lik(T.FELLESFELT.concat(T.TRINNFELT).filter(f => !NAMN[f] || t.indexOf(NAMN[f]) < 0), [], "kvart felles og trinnavhengig felt i tilstand.js er namngitt i regelboka");
+    sjekk(/redusert rørsle og høgkontrast/i.test(t) && /repetisjonsminne/.test(t) && /kapittelval/.test(t), "regelboka nemner redusert rørsle, høgkontrast, repetisjonsminne og kapittelval (seksjon 3)");
+    sjekk(t.indexOf(String(T.GRENSER.logg)) >= 0, "regelboka opplyser om det felles taket på svar for begge trinn");
+    sjekk(/eige register/.test(X.regelbok().find(x => x.id === "milepael").avgrensing) && /eiga rekkje/.test(X.regelbok().find(x => x.id === "streak").kva), "milepælar og dagar på rad er skildra per trinn");
+    sjekk(X.omAppenTekst(7).indexOf("Du kan byte klassetrinn under Innstillingar") >= 0 && X.omAppenTekst(10).indexOf("Du kan byte klassetrinn under Innstillingar") >= 0, "Om appen forklarer trinnbyte på begge trinn"); }
+
+  gruppe("v9.0 B3 rapport og utskriftstittel");
+  lik([T.rapportTittel(7), T.rapportTittel(10), T.rapportTittel(null)], ["Mattesveip – Status i matematikk, 7. trinn", "Mattesveip – Status i matematikk, 10. trinn", "Mattesveip – Status i matematikk, 10. trinn"], "rapporttittel med trinn");
+  lik([T.utskriftTittel(7), T.utskriftTittel(10)], ["Mattesveip – status – 7. trinn", "Mattesveip – status – 10. trinn"], "utskriftstittel (filnamn) med trinn");
+  { const S = kanari();
+    for (const tr of [7, 10]) { const R0 = T.rapportObjekt(S, { namn: "Kari", trinn: tr }, tr, D, { medNamn: true, namn: "Kari" }), j = JSON.stringify(R0), andre = tr === 7 ? "2.7" : "1.7", eigen = tr === 7 ? "1.7" : "2.7";
+      sjekk(R0.forside.tittel.indexOf(tr + ". trinn") >= 0 && R0.forside.tittel.indexOf("Kari") < 0 && R0.forside.namn === "Kari", "rapport " + tr + ": trinnet i tittelen, namnet berre i namnefeltet");
+      lik(R0.forside.grunnlag.svar, tr === 7 ? 21 : 22, "rapport " + tr + ": grunnlaget er berre svar på trinnet (" + (tr === 7 ? 21 : 22) + ")");
+      sjekk(R0.mineFeil.map(x => x.typeId || x.id).join() === eigen || (R0.mineFeil.length >= 1 && R0.mineFeil.every(x => (x.typeId || x.id) !== andre)), "rapport " + tr + ": Mine feil utan typen frå det andre trinnet");
+      sjekk(R0.typiskeFeil.every(x => x.kategori === (tr === 7 ? "forteikn" : x.kategori)) && !R0.typiskeFeil.some(x => x.kategori === (tr === 7 ? "eining" : "forteikn")), "rapport " + tr + ": typiske feil berre frå trinnet");
+      lik(R0.maal.maal.map(m => m.id), L.maalFor(tr).map(m => m.id), "rapport " + tr + ": kompetansemåla for trinnet");
+      sjekk(R0.nesteSteg.length && R0.nesteSteg[0].indexOf(L.namnAv(eigen)) === 0, "rapport " + tr + ": neste steg byrjar med kanaritypen på trinnet"); }
+    // rapportseksjonane (same funksjon som skjermen og PDF-en): tips til typiske feil kjem frå tipsa for trinnet
+    const UI = await import("../js/ui.js"), sek = UI.rapportSeksjonar(T.rapportObjekt(S, null, 7, D, {}), 7), feil = JSON.stringify(sek.find(x => x.id === "feil"));
+    const kap7 = new Set(L.kapittelFor(7).map(c => c.id)), tips7 = X.tipsFor(7).filter(t => kap7.has(t.kapittel)).map(t => t.tekst);
+    sjekk(tips7.some(t => feil.indexOf(t.replace(/\{namn\}/g, "")) >= 0) && !FAG10.test(feil), "rapport 7: tipset til typiske feil er frå eit kapittel på 7. trinn"); }
+
+  gruppe("v9.0 B4 tekstar på 7. trinn");
+  { const KAT = ["forteikn", "komma", "avrunding", "parentes", "brok", "prosent", "eining", "rekkjefolgje", "formel", null];
+    const t7 = KAT.flatMap(k => [true, false].map(kp => T.tilbakemelding({ rett: false, kategori: k, kanProve: kp, trinn: 7 }))).concat([T.tilbakemelding({ rett: true, forsok: 2, trinn: 7 }), T.tilbakemelding({ rett: true, hint: true, trinn: 7 })]);
+    lik(t7.filter(t => FAG10.test(t)), [], "tilbakemeldingar på 7. trinn utan faguttrykk frå 10. trinn (rekkjefølgja nemner ikkje potens)");
+    lik(t7.flatMap(setningar).filter(s => ordTal(s) > 20), [], "tilbakemeldingar på 7. trinn: ingen setning over 20 ord");
+    lik(KAT.filter(k => T.tilbakemelding({ rett: false, kategori: k }) !== T.tilbakemelding({ rett: false, kategori: k, trinn: 10 })), [], "10. trinn: tilbakemeldingane er uendra frå v8.0 (med og utan trinn)");
+    sjekk(/potens/.test(T.tilbakemelding({ rett: false, kategori: "rekkjefolgje", trinn: 10 })), "10. trinn: rekkjefølgja nemner framleis potens");
+    const kap7 = new Set(L.kapittelFor(7).map(c => c.id)), sett7 = new Set(), sett10 = new Set(), rng = lagRng(4711);
+    const logg = Object.keys(KAT_TEKST_KAT()).flatMap((f, i) => [0, 1].map(j => ({ t: i * 10 + j, g: "1.1", c: "h1", r: 0, f, fmt: "mc", k: 7 })));
+    for (const tr of [7, 10]) for (const id of L.oppgavetyparFor(tr)) for (let n = 0; n < 6; n++) { const t = T.velTips(X.TIPSBANK, { trinn: tr, kortSidanTips: 99, siste: [], typeId: id, kapittel: L.kapittelAv(id), logg, rng }); if (t) (tr === 7 ? sett7 : sett10).add(t.id); }
+    const tips7 = X.TIPSBANK.filter(t => sett7.has(t.id));
+    lik(tips7.filter(t => !kap7.has(t.kapittel)).map(t => t.id), [], "velTips på 7. trinn: berre tips frå kapittel som finst på 7. trinn (" + sett7.size + " tips nådde)");
+    lik(tips7.filter(t => FAG10.test(t.tekst)).map(t => t.id), [], "tips som kan visast på 7. trinn, utan faguttrykk frå 10. trinn");
+    lik(tips7.flatMap(t => setningar(t.tekst)).filter(s => ordTal(s) > 20), [], "tips på 7. trinn: ingen setning over 20 ord");
+    sjekk([...sett10].some(id => !kap7.has(X.TIPSBANK.find(t => t.id === id).kapittel)), "velTips på 10. trinn er uendra: tips frå kapittel som ikkje finst på 7. trinn kan framleis visast");
+    sjekk(X.TIPSBANK.find(t => t.id === "t010").trinnFra === 10 && X.tipsFor(10).some(t => t.id === "t010") && !X.tipsFor(7).some(t => t.id === "t010"), "tipset om deling med brøk gjeld berre 10. trinn (ingen oppgåvetype på 7. trinn deler med brøk)");
+    lik(L.kapittelFor(7).filter(c => !(L.KAPITTELTIPS7[c.id] && L.KAPITTELTIPS7[c.id].length >= 3)).map(c => c.id), [], "Om appen: eigne omgrep og metodar for kvart kapittel på 7. trinn");
+    const mat = JSON.stringify(X.omAppen(7).find(s => s.id === "matematikk")); sjekk(!FAG10.test(mat), "Om appen 7: matematikken per kapittel utan faguttrykk frå 10. trinn" + (FAG10.test(mat) ? " (" + FAG10.exec(mat)[0] + ")" : ""));
+    // forklaringar, løysingssteg, metode og hint som blir viste på 7. trinn (200 frø per type i 7.-poolen)
+    const lange = [], fag = [], ids = L.oppgavetyparFor(7);
+    for (const id of ids) for (let f = 1; f <= 200; f++) { const o = M.lag(id, f * 7919, 7); if (!o) continue; o.typeId = id; const fv = M.fleirval(o, lagRng(f));
+      const tekstar = [].concat(o.hint || [], o.steg || [], o.metode || [], fv ? fv.forklaring.filter(Boolean) : [], (o.typiskeFeil || []).map(x => Array.isArray(x) ? x[1] : x && (x.forklaring || x.tekst)).filter(x => typeof x === "string"));
+      for (const tx of tekstar) { const rein = String(tx).replace(/<[^>]+>/g, " "); if (FAG10.test(rein) && fag.length < 5) fag.push(id + ": " + rein.slice(0, 80)); setningar(rein).forEach(s => { if (ordTal(s) > 20 && lange.length < 5) lange.push(id + ": " + s.slice(0, 80)); }); } }
+    lik(fag, [], "hint, forklaringar og løysingssteg på 7. trinn utan faguttrykk frå 10. trinn (" + ids.length + " typar × 200 frø)");
+    lik(lange, [], "hint, forklaringar og løysingssteg på 7. trinn: ingen setning over 20 ord"); }
+}
+/* v9.0 (4a): fasit for kompetansemåla (FELLES_KRAV A4). Kjelde: MAT01-06, fastsett 08.06.2026, gjeld frå 01.08.2026; 7. trinn s. 12, 10. trinn s. 15–16.
+ * udir-nn = offisiell nynorsk tekst (kontrollert ordrett mot udir.no 15.12.2026), oms = omsett frå den offisielle bokmålsomsetjinga.
+ * Fixturen skal aldri endrast med søk-og-erstatt. Erstattar UDIR_KV1026_20261215 (sju mål). */
+const MAAL_A4 = {
+  "M07-01": ["udir-nn", "bruke tal, tekst, tabellar, teikning og konkret for å representere prosent og kunne omsetje mellom brøk, desimaltal og prosent"],
+  "M07-02": ["udir-nn", "bruke formålstjenlege strategiar i hovudrekning og skriftleg rekning med brøk, desimaltal og prosent og forklare strategiar"],
+  "M07-03": ["udir-nn", "bruke og utforske negative tal både praktisk og teoretisk"],
+  "M07-04": ["udir-nn", "bruke reglar for reknerekkefølgje i problemløysing og til å lage og løyse samansette rekneuttrykk"],
+  "M07-05": ["udir-nn", "bruke ulike strategiar for å løyse likningar og vurdere om løysingar er gyldige"],
+  "M07-06": ["udir-nn", "formulere og løyse problem som har med likningar å gjere"],
+  "M07-07": ["udir-nn", "bruke tal, tekst, teikning og konkret til å løyse ulikskapar og teste og forklare løysingar"],
+  "M07-08": ["oms", "rekne sentralmål i eigne og andre sine datasett og velje formålstjenleg sentralmål"],
+  "M07-09": ["oms", "logge, sortere, lese av og presentere data i tabellar og diagram og forklare valet av framstilling"],
+  "M07-10": ["oms", "estimere, gjere overslag, forklare tenkjemåtar og vurdere kritisk eigne og andre sine modellar og løysingar knytte til praktiske situasjonar i arbeid med økonomi"],
+  "M07-11": ["oms", "bruke programmering til å utforske data i tabellar og datasett"],
+  "M10-01": ["oms", "bruke reknereglar og generalisere samanhengar algebraisk"],
+  "M10-02": ["oms", "utforske kvadratsetningane geometrisk og algebraisk og bruke kvadratsetningane som reknestrategiar"],
+  "M10-03": ["oms", "lage, løyse og forklare likningssett knytte til praktiske situasjonar"],
+  "M10-04": ["oms", "utforske og samanlikne eigenskapar ved lineære funksjonar, eksponentialfunksjonar, brøkfunksjonar og andregradsfunksjonar ved å bruke digitale verktøy"],
+  "M10-05": ["oms", "forklare omgrepet endring per eining og rekne ut stigingstalet til lineære funksjonar"],
+  "M10-06": ["oms", "utforske og forklare samanhengen mellom konstant prosentvis endring, vekstfaktor og eksponentialfunksjonar"],
+  "M10-07": ["oms", "hente ut og tolke relevant informasjon og reflektere over moglege konsekvensar ved kjøp og sal, renter på sparing, lån og kredittkjøp"],
+  "M10-08": ["oms", "planleggje, utføre og presentere eit utforskande arbeid knytt til personleg økonomi"],
+  "M10-09": ["oms", "modellere situasjonar, presentere resultata og vurdere kor gyldige modellane er"],
+  "M10-10": ["oms", "utforske matematiske eigenskapar og samanhengar ved å bruke programmering"],
+  "M10-11": ["oms", "lese og forklare tekstbasert programkode i Python"]
+};
+const KJELDETEKST_A4 = "Kompetansemåla er henta frå læreplanen i matematikk (MAT01-06). Nokre mål er omsette til nynorsk frå den offisielle bokmålsomsetjinga.";
+const UFULLSTENDIG_RE = /ikkje stadfesta at lista|ikkje fullt kontrollerte|kan vere ufullstendig|ufullstendig liste|lista er ufullstendig|ikkje er komplett|ikkje stadfesta/i;
+async function testarV9C(R, node) {
+  const { gruppe, sjekk } = R, lik = R.lik.bind(R), m7 = L.maalFor(7), lp = L.LAEREPLAN_META;
+  gruppe("V9-C1 kompetansemål (v9.0 4a: fasit A4, 11 + 11)");
+  { const a4_7 = Object.keys(MAAL_A4).filter(k => /^M07/.test(k)), a4_10 = Object.keys(MAAL_A4).filter(k => /^M10/.test(k));
+    lik(m7.map(m => m.id), a4_7, "måla etter 7. trinn er dei 11 i A4 (same ID-ar og rekkjefølgje)");
+    lik(L.maalFor(10).map(m => m.id), a4_10, "måla etter 10. trinn er dei 11 i A4 (same ID-ar og rekkjefølgje)");
+    lik(L.KOMPETANSEMAAL.filter(m => m.tekst !== MAAL_A4[m.id][1]).map(m => m.id), [], "ordlyden i alle 22 måla er identisk med A4");
+    lik(L.KOMPETANSEMAAL.filter(m => m.opphav !== MAAL_A4[m.id][0]).map(m => m.id), [], "opphav (udir-nn/oms) i alle 22 måla er identisk med A4");
+    sjekk(L.KOMPETANSEMAAL.every(m => L.OPPHAV[m.opphav]), "kvart mål har eit gyldig opphav");
+    sjekk(m7.every(m => /kv1026/.test(m.kjelde)) && L.maalFor(10).every(m => /kv14$/.test(m.kjelde)), "kvart mål har kjelde-URL på udir.no for trinnet");
+    lik(lp.kontroll7, { dato: "2026-12-15", kjelde: "MAT01-06.pdf s. 12", komplett: true, tal: 11 }, "kontroll7 komplett med tal 11");
+    lik(lp.kontroll10, { dato: "2026-12-15", kjelde: "MAT01-06.pdf s. 15–16", komplett: true, tal: 11 }, "kontroll10 komplett med tal 11");
+    sjekk(lp.kontroll7.tal === m7.length && lp.kontroll10.tal === L.maalFor(10).length, "kontrolltala stemmer med mållistene");
+    sjekk(lp.verifisert7 === true && lp.verifisert10 === true && lp.verifisert === true && L.trinnOpna(7), "verifisert7, verifisert10 og verifisert er true; 7. trinn er ope");
+    lik(lp.kjeldetekst, KJELDETEKST_A4, "kjeldeteksten er ordrett lik A4");
+    sjekk(!("merknad7" in lp), "merknaden om ufullstendig liste er fjerna");
+    sjekk(lp.kode === "MAT01-06" && lp.gjeldFra === "2026-08-01" && lp.fastsett === "2026-06-08", "læreplankode MAT01-06, fastsett 8.6.2026, gjeld frå 1.8.2026"); }
+  gruppe("V9-4a kjeldetekst og ingen tekst om ufullstendig liste");
+  { [7, 10].forEach(tr => { const om = JSON.stringify(X.omAppen(tr));
+      sjekk(om.indexOf(KJELDETEKST_A4) >= 0, "Om appen (" + tr + "): kjeldeteksten står der");
+      sjekk(!UFULLSTENDIG_RE.test(om), "Om appen (" + tr + "): ingen tekst om at lista kan vere ufullstendig"); });
+    const rb = JSON.stringify(X.regelbok()); sjekk(rb.indexOf(KJELDETEKST_A4) >= 0 && !UFULLSTENDIG_RE.test(rb), "regelboka har kjeldeteksten og ingen tekst om ufullstendig liste");
+    if (node) { const fs = await import("node:fs"), path = await import("node:path"), { fileURLToPath } = await import("node:url"), app = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
+      const kode = ["js/lareplan.js", "js/tekst.js", "js/ui.js", "js/tilstand.js"].map(f => fs.readFileSync(path.join(app, f), "utf8")).join("\n").split("\n").filter(l => !/^\s*(\/\/|\/\*|\*)/.test(l)).join("\n");
+      sjekk(!/ikkje stadfesta at lista|ikkje fullt kontrollerte mot Udir|merknad7/.test(kode), "ingen synleg tekst i appkoden om ufullstendig målliste");
+      const rm = path.join(app, "README.md"); if (fs.existsSync(rm)) { const t = fs.readFileSync(rm, "utf8"); sjekk(t.indexOf(KJELDETEKST_A4) >= 0 && !UFULLSTENDIG_RE.test(t), "README: kjeldeteksten og ingen tekst om ufullstendig liste"); } else R.ikkje("README: ikkje opplasta"); } }
+  gruppe("V9-4a kopling for alle 22 mål");
+  { L.KOMPETANSEMAAL.forEach(m => { const k = L.KOPLING.find(x => x.id === m.id); sjekk(!!k && (k.oppgavetypar.length > 0 || L.ikkjeDekt(k)), m.id + ": har kopling eller er merkt «Ikkje dekt i appen enno»"); });
+    sjekk(L.KOPLING.filter(k => L.ikkjeDekt(k)).every(k => /^Ikkje dekt i appen enno/.test(k.kommentar) && /Kjem i ein seinare versjon/.test(k.kommentar)), "mål utan typar er merkte «Ikkje dekt i appen enno» med «Kjem i ein seinare versjon»");
+    lik(L.KOPLING.length, 22, "koplinga har nøyaktig 22 mål"); lik(L.validerKopling(), [], "validerKopling: gyldig"); lik(L.validerAK7(7), [], "validerAK7(7): gyldig");
+    sjekk(L.koplingFor("p.alg.polyprod").some(k => k.maal === "M10-01" && k.vekt === C.KOMPETANSE.maal.delvis) && L.koplingFor("p.funk.gjfart").some(k => k.maal === "M10-05"), "typar med innhald som ikkje lenger står i læreplanen er behaldne og kopla til næraste mål"); }
+  gruppe("V9-4a migrering av mål-ID-ar i milepælsregisteret");
+  { const gml = { v: 1, status: { "M10-01": 3, "M10-02": 2, "M10-08": 2, "M10-09": 4, "M10-10": 3, h1: 2 }, utforska: { h1: true }, hol: {}, meldingarVist: 2, stille: false };
+    const n1 = T.reinsMilepael(JSON.parse(JSON.stringify(gml)));
+    lik(n1.status, { h1: 2, "M10-01": 3, "M10-02": 3, "M10-04": 2, "M10-09": 4, "M10-10": 3, "M10-11": 3 }, "gamle ID-ar blir mappa etter A4 (høgaste rang vinn)");
+    lik(n1.mv, L.MAALVERSJON, "registeret får målversjon");
+    lik(T.reinsMilepael(JSON.parse(JSON.stringify(n1))), n1, "migreringa er idempotent (andre køyring endrar ingenting)");
+    lik(T.reinsMilepael(JSON.parse(JSON.stringify(T.reinsMilepael(JSON.parse(JSON.stringify(n1)))))), n1, "tredje køyring endrar ingenting");
+    lik(JSON.parse(JSON.stringify(gml)).status["M10-02"], 2, "migreringa endrar ikkje inndata (avbrot gir uendra lagra data)");
+    const r7 = T.reinsMilepael({ status: { "M07-03": 2, h1: 1 } }); lik(r7.status, { "M07-03": 2, h1: 1 }, "mål-ID-ar etter 7. trinn blir ikkje endra");
+    sjekk(Object.keys(L.MAALMAPPING10).length === 10 && [].concat(...Object.values(L.MAALMAPPING10)).every(id => L.maalFor(10).some(m => m.id === id)), "mappinga dekkjer alle ti gamle ID-ar og peikar berre på nye mål");
+    sjekk(L.maalFor(10).every(m => [].concat(...Object.values(L.MAALMAPPING10)).indexOf(m.id) >= 0), "alle nye mål etter 10. trinn er mål for mappinga"); }
+  gruppe("V9-C2 kopling og dekningsmatrise (AK7)");
+  { lik(L.validerAK7(7), [], "AK7: kvar type i 7.-poolen er kopla, kvart mål har type eller er merkt «ikkje dekt i appen», kapittel dekkjer mål");
+    lik(L.validerKopling(), [], "koplinga er framleis gyldig for 10. trinn");
+    const dm = L.dekningsmatrise(7); lik(dm.typar.length, L.oppgavetyparFor(7).length, "matrisa har ei rad per type i 7.-poolen (" + dm.typar.length + ")");
+    lik(dm.maal.length, m7.length, "matrisa har ei kolonne per mål etter 7. trinn");
+    lik(dm.typar.filter(id => !dm.maal.some(m => dm.celle[id][m])), [], "ingen tom rad (type utan mål)");
+    const venta4b = L.koplingTrinn(7).filter(k => /Kjem i ein seinare versjon/.test(k.kommentar)).map(k => k.id); /* v9.0 4a: mål som ventar på typar i 4b; 4b skal tømme lista */
+    lik(dm.maal.filter(m => venta4b.indexOf(m) < 0 && !dm.typar.some(id => dm.celle[id][m] === "D")), [], "kvart mål har minst éin direkte kopla type (unnateke mål merkte «Kjem i ein seinare versjon»: " + venta4b.join(", ") + ")");
+    sjekk(dm.typar.every(id => dm.maal.every(m => ["", "D", "H"].indexOf(dm.celle[id][m]) >= 0)), "cellene er D, H eller tomme");
+    lik(dm.celle["p.tal.hovud"]["M07-02"], "H", "tvilstilfelle: hovudrekning med heile tal er delvis kopla til M07-02");
+    lik(dm.celle["p.pros.del"]["M07-01"], "H", "tvilstilfelle: «kor mange prosent er a av b» er delvis kopla til M07-01");
+    sjekk(L.koplingTrinn(10).every(m => m.oppgavetypar.every(t => L.oppgavetyparFor(10).indexOf(t.id) >= 0)), "koplingane for 10. trinn er uendra gyldige"); }
+  gruppe("V9-C3 kapittel på 7. trinn og måloppnåing berre frå 7.-mål");
+  { const km = L.kapittelMaal(7), kap = L.kapittelFor(7);
+    lik(Object.keys(km), kap.map(c => c.id), "kvart synleg kapittel på 7. trinn har ei målliste");
+    lik(Object.keys(km).filter(c => !km[c].length), [], "kvart kapittel på 7. trinn dekkjer minst eitt mål etter 7. trinn");
+    lik(Array.from(new Set([].concat(...Object.values(km)))).sort(), m7.map(m => m.id).filter(id => !L.ikkjeDekt(L.KOPLING.find(k => k.id === id))), "kapitla dekkjer til saman alle måla etter 7. trinn som ikkje er merkte «Ikkje dekt i appen enno»");
+    sjekk(Object.values(km).every(l => l.every(id => /^M07-/.test(id))), "kapitla på 7. trinn viser berre mål etter 7. trinn");
+    const post = (g, r, i) => ({ t: Date.UTC(2026, 11, 10, 9) + i * 60000, g, c: L.kapittelAv(g), r, fmt: "mc", alt: 4, k: 7 });
+    const lg = []; L.oppgavetyparFor(7).forEach((g, j) => { for (let i = 0; i < 6; i++) lg.push(post(g, i % 3 ? 2 : 0, j * 10 + i)); });
+    const mo = T.maaloppnaaing(lg, 7); lik(mo.maal.map(m => m.id), m7.map(m => m.id), "måloppnåing på 7. trinn byggjer berre på mål etter 7. trinn");
+    lik(mo.repetisjon, [], "ingen repetisjonsmål frå andre trinn på 7. trinn");
+    sjekk(mo.maal.every(m => m.typar.every(t => L.oppgavetyparFor(7).indexOf(t.id) >= 0)), "måloppnåing på 7. trinn bruker berre typar i 7.-poolen");
+    sjekk(mo.samla.vurderbare === L.koplingTrinn(7).filter(k => k.vurderbar !== "nei").length, "alle vurderbare mål etter 7. trinn er med (" + mo.samla.vurderbare + ") (v9.0 4a: tre mål er førebels ikkje dekte)");
+    const o7 = X.omAppen(7).find(x => x.id === "laereplan"), o10 = X.omAppen(10).find(x => x.id === "laereplan"), j7 = JSON.stringify(o7), j10 = JSON.stringify(o10);
+    sjekk(j7.indexOf(lp.hentaDato7) >= 0 && m7.every(m => j7.indexOf(m.tekst) >= 0) && !/M10-|utforske og generalisere multiplikasjon av polynom/.test(j7), "Om appen (7): alle 11 mål ordrett, kontrolldato for 7. trinn, ingen 10.-mål");
+    sjekk(j10.indexOf(lp.hentaDato) >= 0 && L.maalFor(10).every(m => j10.indexOf(m.tekst) >= 0), "Om appen (10): uendra kjelde og mål"); }
+  gruppe("V9-C4 AK7-testen fangar feil (mellombelse mutasjonar)");
+  { const k2 = L.KOPLING.find(m => m.id === "M07-07"), gml = k2.oppgavetypar, gmlV = k2.vurderbar, gmlK = k2.kommentar;
+    k2.oppgavetypar = []; const f1 = L.validerAK7(7);
+    sjekk(f1.some(x => /M07-07: ingen oppgåvetype/.test(x)) && f1.some(x => /type 8\.6 er ikkje kopla/.test(x)), "mål utan type og type utan mål blir fanga");
+    k2.vurderbar = "nei"; k2.kommentar = "Ikkje dekt i appen: test."; const f2 = L.validerAK7(7); k2.oppgavetypar = gml; k2.vurderbar = gmlV; k2.kommentar = gmlK;
+    sjekk(!f2.some(x => /M07-07/.test(x)), "mål merkt «ikkje dekt i appen» med grunngjeving blir godteke");
+    const k1 = L.KOPLING.find(m => m.id === "M07-01"); k1.oppgavetypar.push({ id: "12.1", vekt: 1 }); const f3 = L.validerAK7(7); k1.oppgavetypar.pop();
+    sjekk(f3.some(x => /12\.1 er ikkje i poolen/.test(x)), "kopling til ein type utanfor 7.-poolen blir fanga");
+    const mm = L.KOMPETANSEMAAL.find(m => m.id === "M07-03"), gt = mm.tekst; mm.tekst = gt + " "; const f4 = L.validerAK7(7); mm.tekst = gt;
+    sjekk(f4.some(x => /M07-03: tom eller utrydda/.test(x)), "utrydda måltekst blir fanga");
+    lik(L.validerAK7(7), [], "tilstanden er attende etter mutasjonane"); }
+}
+function KAT_TEKST_KAT() { return { forteikn: 1, komma: 1, avrunding: 1, parentes: 1, brok: 1, prosent: 1, eining: 1, rekkjefolgje: 1, formel: 1 }; }
+
+/* v9.0 (2b, D3): kvalitetsporten i seksjon 5 for kvar type i 7.-poolen.
+ * Fasitkontrollen er uavhengig av generatorkoden: tala blir lesne ut av den viste oppgåveteksten (spørsmål og uttrykk) og rekna
+ * med ein eigen tolkar her i testen, ikkje med kjerne.js. Likningar blir kontrollerte ved innsetjing. */
+const UAVH7 = (() => {
+  const NAMN7 = /[A-ZÆØÅ][a-zæøå]+/;
+  /** Vist tekst → rein tekst: brøkstrek ⟦p/q⟧, ekte minus → «-», tusenskilje fjerna. */
+  const rein = s => String(s == null ? "" : s).replace(/<span class="ovf"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, "⟦$1/$2⟧")
+    .replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\u2212/g, "-").replace(/(\d)\u00a0(?=\d{3}(?!\d))/g, "$1").replace(/\u00a0/g, " ").trim();
+  /** Eigen tolkar for rekneuttrykk: + - · * : / ( ) %, brøk ⟦p/q⟧, blanda tal «2 ⟦1/3⟧», desimalkomma og x. */
+  function ev(e, x) {
+    const tok = []; const s = String(e).replace(/\s+/g, " "); let i = 0;
+    while (i < s.length) { const c = s[i];
+      if (c === " ") { i++; continue; }
+      let m = /^(\d+(?:,\d+)?)(?: ⟦(\d+)\/(\d+)⟧)?/.exec(s.slice(i)); if (m) { tok.push(m[2] ? { v: +m[1] + m[2] / m[3] } : { v: +m[1].replace(",", ".") }); i += m[0].length; continue; }
+      m = /^⟦(\d+)\/(\d+)⟧/.exec(s.slice(i)); if (m) { tok.push({ v: m[1] / m[2] }); i += m[0].length; continue; }
+      if (c === "x") { tok.push({ v: x }); i++; continue; }
+      if ("+-·*:/()%".indexOf(c) >= 0) { tok.push({ o: c }); i++; continue; }
+      throw new Error("ukjent teikn «" + c + "» i " + e); }
+    let p = 0; const kik = () => tok[p], ta = () => tok[p++];
+    const primar = () => { const t = ta(); if (!t) throw new Error("slutt"); if (t.o === "(") { const v = uttr(); if (!ta() || tok[p - 1].o !== ")") throw new Error("parentes"); return v; } if (t.o === "-") return -faktor(); if ("v" in t) return t.v; throw new Error("venta tal"); };
+    const faktor = () => { let v = primar(); while (kik() && kik().o === "%") { ta(); v /= 100; } return v; };
+    const ledd = () => { let v = faktor(); for (;;) { const t = kik(); if (!t) return v; if (t.o === "·" || t.o === "*") { ta(); v *= faktor(); } else if (t.o === ":" || t.o === "/") { ta(); v /= faktor(); } else if ("v" in t || t.o === "(") v *= faktor(); else return v; } };
+    const uttr = () => { let v = ledd(); for (;;) { const t = kik(); if (t && t.o === "+") { ta(); v += ledd(); } else if (t && t.o === "-") { ta(); v -= ledd(); } else return v; } };
+    const v = uttr(); if (p !== tok.length) throw new Error("rest i " + e); return v;
+  }
+  /** Alle tal i ein tekst i rekkjefølgje. Brøk og blanda tal blir eitt tal. */
+  const tal = s => [...rein(s).matchAll(/(-?\d+(?:,\d+)?)(?: ⟦(\d+)\/(\d+)⟧)?|⟦(\d+)\/(\d+)⟧/g)].map(m => m[4] ? m[4] / m[5] : m[2] ? +m[1] + m[2] / m[3] : +m[1].replace(",", "."));
+  const rund = (v, d) => Math.floor(v * 10 ** d + 0.5 + 1e-9) / 10 ** d;
+  const likn = u => { const [v, h] = rein(u).split("="); return { likn: [v, h] }; };
+  const brokTal = u => { const m = /⟦(\d+)\/(\d+)⟧/.exec(rein(u)); return m ? [+m[1], +m[2]] : null; };
+  const REKN = /^(Rekn ut|Legg saman|Trekk frå|Gong saman|Del)(?=[\s.])/;
+  const S = {};
+  const uttrykkType = id => { S[id] = (q, u) => REKN.test(q) ? ev(rein(u)) : null; };
+  ["1.5", "1.6", "p.tal.rekkje", "p.tal.neg", "2.2", "2.3", "2.4", "2.5", "p.tal.hovud", "4.1", "3.5"].forEach(uttrykkType);
+  S["3.5"] = (q, u) => /^Skriv som desimaltal/.test(q) ? ev(rein(u)) : null;
+  S["1.1"] = (q, u, T) => REKN.test(q) ? ev(rein(u)) : /tallinja og går \d+ steg mot høgre/.test(q) ? T[0] + T[1] : null;
+  S["1.2"] = (q, u, T) => REKN.test(q) ? ev(rein(u)) : /Han søkk med/.test(q) ? T[0] - T[1] : null;
+  S["1.3"] = (q, u, T) => REKN.test(q) ? ev(rein(u)) : /^Kor mykje større er/.test(q) ? T[0] - T[1] : null;
+  S["1.4"] = (q, u) => { const v = tal(u); return /størst/.test(q) ? { val: Math.max(...v) } : /minst/.test(q) ? { val: Math.min(...v) } : null; };
+  S["1.7"] = (q, u, T) => /stige/.test(q) ? T[0] + T[1] : /fall temperaturen/.test(q) ? T[0] - T[1] : /skil det/.test(q) ? T[1] - T[0] : /steig temperaturen \d+ gradar kvar time i \d+ timar/.test(q) ? T[0] + T[1] * T[2] : /Termometeret viste .* gradar varmare/.test(q) ? T[0] + T[1] : null;
+  S["4.2"] = (q, u, T) => REKN.test(q) ? ev(rein(u)) : /av ei kake om morgonen og .* om kvelden/.test(q) ? { v: T[0] + T[1], under1: true } : /km til butikken og .* km vidare til skulen/.test(q) ? T[0] + T[1] : null;
+  const avrund = (q, u) => { const m = /^Rund av til (éin desimal|to desimalar|næraste (\d+))\./.exec(q); if (!m) return null; if (m[2]) { const N = +m[2]; return Math.round(ev(rein(u)) / N) * N; } const d = m[1] === "éin desimal" ? 1 : 2; return { v: rund(ev(rein(u)), d), desimalar: d }; };
+  S["2.6"] = avrund;
+  S["p.tal.avrund"] = (q, u, T, o) => { if (/beste overslaget/.test(q)) { const eks = ev(rein(u)), alt = o.retting.oh.map(a => +rein(a).replace(/\s/g, "").replace(",", ".")); let best = 0; alt.forEach((a, i) => { if (Math.abs(a - eks) < Math.abs(alt[best] - eks)) best = i; }); return { val: alt[best], unik: alt.filter(a => Math.abs(Math.abs(a - eks) - Math.abs(alt[best] - eks)) < 1e-9).length === 1 }; } return avrund(q, u); };
+  S["2.7"] = (q, u, T) => /betaler med/.test(q) ? T[2] - T[0] * T[1] : /per stykk\. Kva kostar det til saman/.test(q) ? T[0] * T[1] : /kostar [\d,]+ kr til saman\. Kva kostar éin/.test(q) ? T[1] / T[0] : null;
+  S["3.1"] = (q, u, T) => { if (/^(Forkort brøken|Skriv brøken i enklaste form)/.test(q)) { const b = brokTal(u); return { v: b[0] / b[1], enklast: true }; } return /^\d+ av \d+ .*enklaste form/.test(q) ? { v: T[0] / T[1], enklast: true } : null; };
+  S["3.2"] = (q, u) => { const r = rein(u); let m = /^⟦(\d+)\/(\d+)⟧ = ⟦\?\/(\d+)⟧$/.exec(r); if (m) return m[1] * m[3] / m[2]; m = /^⟦(\d+)\/(\d+)⟧ = ⟦(\d+)\/\?⟧$/.exec(r); if (m) return m[2] * m[3] / m[1]; m = /nemnaren blir (\d+)\./.exec(q); if (m) { const b = brokTal(u); return { v: b[0] / b[1], nemnar: +m[1] }; } return null; };
+  S["3.4"] = (q, u) => /^Skriv som brøk i enklaste form/.test(q) ? { v: ev(rein(u)), enklast: true } : null;
+  S["3.6"] = (q, u, T) => /^Finn brøkdelen/.test(q) ? ev(rein(u).replace(" av ", " · ")) : /kr og bruker .* av pengane/.test(q) ? T[0] * T[1] : /av eit tal er \d+\. Kva er talet/.test(q) ? T[1] / T[0] : null;
+  S["4.3"] = (q, u, T) => REKN.test(q) ? ev(rein(u)) : /liter saft\. Du drikk/.test(q) || /meter tau\. Du klipper av/.test(q) ? T[0] - T[1] : null;
+  S["p.brok.pm"] = (q, u, T) => REKN.test(q) ? ev(rein(u)) : /liter vatn\. Du hellar ut/.test(q) ? T[0] - T[1] : /km til skulen og .* km vidare/.test(q) ? T[0] + T[1] : null;
+  S["p.brok.del"] = (q, u, T) => /^På ein skule går det/.test(q) ? T[0] * T[1] : /^Ein biltur er/.test(q) ? T[0] - T[0] * T[1] : /har lese \d+ sider\. Det er/.test(q) ? T[0] / T[1] : null;
+  S["p.brok.konv"] = (q, u) => /^Skriv som prosent/.test(q) ? ev(rein(u)) * 100 : /^Skriv som desimaltal/.test(q) ? ev(rein(u)) : /^Skriv som brøk i enklaste form/.test(q) ? { v: ev(rein(u)), enklast: true } : null;
+  S["5.1"] = (q, u) => /^Skriv som desimaltal/.test(q) ? ev(rein(u)) : null;
+  S["5.2"] = (q, u) => /^Skriv som prosent/.test(q) ? ev(rein(u)) * 100 : null;
+  S["5.3"] = (q, u, T) => /^(Finn|Rekn ut i hovudet:) [\d,]+ % av/.test(q) ? T[0] * T[1] / 100 : /^Ein sykkel kostar \d+ kr\. Du har spart/.test(q) ? T[0] * T[1] / 100 : null;
+  S["5.4"] = (q, u, T) => /Det er \d+ % rabatt\. Kva kostar vara no/.test(q) ? T[0] * (100 - T[1]) / 100 : /Du får \d+ % rabatt\. Kor mange kroner sparer du/.test(q) ? T[0] * T[1] / 100 : /sett ned frå \d+ kr til [\d,]+ kr/.test(q) ? (T[0] - T[1]) / T[0] * 100 : null;
+  S["5.5"] = (q, u, T) => /^\d+ av \d+ .*Kor mange prosent er det/.test(q) || /^Kor mange prosent er \d+ av \d+/.test(q) ? T[0] / T[1] * 100 : /^Skriv brøken som prosent/.test(q) ? ev(rein(u)) * 100 : null;
+  S["p.pros.del"] = (q, u, T) => /^Finn \d+ % av/.test(q) ? T[0] * T[1] / 100 : /^Kor mange prosent er [\d,]+ av \d+/.test(q) ? T[0] / T[1] * 100 : /av publikum .* Det var \d+ barn/.test(q) ? T[1] * 100 / T[0] : null;
+  S["n.s.prosent"] = (q, u, T) => /går det \d+ elevar\. \d+ % av dei/.test(q) || /Målet er \d+ kr\. Dei har fått inn \d+ %/.test(q) ? { delar: [T[0] * T[1] / 100, T[0] - T[0] * T[1] / 100, 100 - T[1]] } : null;
+  S["n.s.brok"] = (q, u, T) => { if (/les .* av ei bok på måndag og .* på tysdag\. Boka har \d+ sider/.test(q)) { const s = T[0] + T[1]; return { delar: [s, 1 - s, T[2] * (1 - s)] }; }
+    if (/^Ein pizza er delt i \d+ like store stykke\. \S+ et \d+ stykke, og \S+ et \d+ stykke/.test(q)) { const [s, a, c] = T; return { delar: [a / s, (a + c) / s, (s - a - c) / s] }; } return null; };
+  ["8.1", "8.3"].forEach(id => { S[id] = (q, u) => /^Løys likninga/.test(q) ? likn(u) : null; });
+  S["8.2"] = (q, u, T) => /^Løys likninga/.test(q) ? likn(u) : /like store pakkar veg \d+ gram/.test(q) ? T[1] / T[0] : null;
+  S["8.6"] = (q, u) => { if (!/^Løys ulikskapen/.test(q)) return null; const m = /^(.+?) ([<>]) (.+)$/.exec(rein(u)); const c0 = ev(m[1], 0), k = ev(m[1], 1) - c0, g = (ev(m[3]) - c0) / k, op = k > 0 ? m[2] : (m[2] === "<" ? ">" : "<"); return { ulik: "x" + op + (Math.round(g * 1e9) / 1e9) }; };
+  S["8.7"] = (q, u, T) => /kr i inngang og \d+ kr per løype\..* betalte \d+ kr/.test(q) || /har \d+ kr og sparer \d+ kr kvar veke\..* \d+ kr til saman/.test(q) || /leigast for \d+ kr pluss \d+ kr per time\. Leiga kosta \d+ kr/.test(q) ? (T[2] - T[0]) / T[1] : null;
+  S["8.8"] = (q, u, T) => { const m = /^Er x = (-?\d+) ei løysing av likninga/.exec(q); if (!m) return null; const [v, h] = rein(u).split("="); return { ja: Math.abs(ev(v, +m[1]) - ev(h, +m[1])) < 1e-9 }; };
+  S["p.likn.tekst"] = (q, u, T) => /gongar det med \d+ og legg til \d+, får eg \d+/.test(q) ? (T[2] - T[1]) / T[0] : /veg \d+ gonger så mykje som .* Til saman veg dei \d+ hekto/.test(q) ? T[1] / (T[0] + 1) : /er \d+ cm lengre enn det er breitt\. Omkrinsen er \d+ cm/.test(q) ? (T[1] / 2 - T[0]) / 2 : null;
+  S["n.s.likning"] = (q, u, T, o) => { if (!/sel lodd til \d+ kr stykket\. Dei har fått \d+ kr i gåver, og til saman har dei no \d+ kr/.test(q)) return null; const M2 = tal(o.delsporsmal[1].sporsmal)[0]; return { delar: [(T[2] - T[1]) / T[0], (M2 - T[2]) / T[0]] }; };
+  /** Verdien av ein fasit (string eller tal) som tal. */
+  const fasitTal = f => { const s = String(f).replace(/^x=/, "").replace(",", "."); const b = /^(-?\d+)\/(\d+)$/.exec(s); return b ? b[1] / b[2] : +s; };
+  const like = (a, b) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a));
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  /** Kontrollerer éi oppgåve. Returnerer "" når fasiten stemmer, elles ein kort feiltekst. */
+  function kontroller(id, o) {
+    const f = S[id]; if (!f) return "ingen uavhengig reknefunksjon";
+    const q = rein(o.sporsmal), u = o.uttrykk, T = tal(o.sporsmal); let e;
+    try { e = f(q, u, T, o); } catch (x) { return "tolkefeil: " + x.message + " · " + q.slice(0, 60); }
+    if (e == null) return "ukjend mal: " + q.slice(0, 70);
+    if (typeof e === "number") return like(e, fasitTal(o.fasit)) ? "" : "rekna " + e + " ≠ fasit " + o.fasit + " · " + q.slice(0, 50) + " " + rein(u);
+    if ("delar" in e) { if (!o.delsporsmal || o.delsporsmal.length !== e.delar.length) return "tal delspørsmål"; const feil = e.delar.map((v, i) => like(v, fasitTal(o.delsporsmal[i].fasit)) ? "" : String.fromCharCode(97 + i) + ") rekna " + v + " ≠ " + o.delsporsmal[i].fasit).filter(Boolean); return feil.length ? feil.join("; ") + " · " + q.slice(0, 50) : ""; }
+    if ("val" in e) { const vist = rein(o.retting.oh[o.retting.k]).replace(/\s/g, "").replace(",", "."); if (e.unik === false) return "to alternativ er like nær · " + rein(u); return like(+vist, e.val) ? "" : "rett alternativ " + vist + " ≠ rekna " + e.val; }
+    if ("ja" in e) { const vist = rein(o.retting.oh[o.retting.k]); return /^Ja/.test(vist) === e.ja ? "" : "ja/nei feil: " + q; }
+    if ("ulik" in e) { const fs = String(o.fasit).replace(/\s/g, ""); return fs === e.ulik.replace(/\s/g, "") ? "" : "ulikskap rekna " + e.ulik + " ≠ fasit " + fs; }
+    if ("likn" in e) { const x = fasitTal(o.fasit), [v, h] = e.likn; if (!like(ev(v, x), ev(h, x))) return "innsetjing x = " + x + " stemmer ikkje i " + rein(u); if (like(ev(v, x + 1), ev(h, x + 1))) return "likninga har ikkje éi løysing: " + rein(u); return ""; }
+    if ("v" in e) { const fs = String(o.fasit); if (!like(e.v, fasitTal(fs))) return "rekna " + e.v + " ≠ fasit " + fs + " · " + q.slice(0, 40) + " " + rein(u);
+      if (e.enklast) { const b = /^(-?\d+)\/(\d+)$/.exec(fs); if (b && gcd(+b[1], +b[2]) !== 1) return "fasit ikkje i enklaste form: " + fs; }
+      if (e.nemnar) { const b = /^(\d+)\/(\d+)$/.exec(fs); if (!b || +b[2] !== e.nemnar) return "fasit har ikkje nemnaren " + e.nemnar + ": " + fs; }
+      if (e.under1 && !(e.v < 1)) return "konteksten tillèt ikkje meir enn heile (" + fs + ") · " + q.slice(0, 50);
+      if (e.desimalar) { const d = (/,(\d+)$/.exec(fs) || ["", ""])[1].length; if (d !== e.desimalar) return "fasit har " + d + " desimalar, ikkje " + e.desimalar + ": " + fs; }
+      return ""; }
+    return "ukjend kontrolltype";
+  }
+  return { kontroller, ev, rein, tal, S };
+})();
+/** Eksportert for dokumentasjon av den faglege gjennomgangen (dokumentasjon/OVERLEVERING.md). */
+export { UAVH7 };
+/** Dekningsmåling for 7.-poolen (same definisjon som DOKUMENT: DEKNING 7. TRINN). Blir rekna éin gong per køyring. */
+let DEKNING7 = null;
+function dekning7() {
+  if (DEKNING7) return DEKNING7;
+  const per = {}, lv = { V1: 0, V2: 0, V3: 0 };
+  L.oppgavetyparFor(7).forEach(id => { const s = new Set(); for (let i = 1; i <= 20000 && s.size < C.OPPGAVEBANK.nivaA; i++) { const o = M.lag(id, (i * 2654435761) >>> 0 || 1, 7); if (o) s.add(o.nokkel); }
+    const n = s.size >= C.OPPGAVEBANK.nivaA ? "V1" : s.size >= C.OPPGAVEBANK.nivaB ? "V2" : "V3"; lv[n]++; per[id] = { unike: s.size, niva: n }; });
+  DEKNING7 = { per, lv, tot: lv.V1 + lv.V2 + lv.V3 }; return DEKNING7;
+}
+/** Typar som er tekne ut av 7.-poolen i 2b, med grunngjeving (AK8). Tom når ingen er tekne ut. */
+const TEKNE_UT_7 = {};
+/** vanske: køyr kvalitetsporten (seksjon 5) for oppgåvene på vanskegrad A, B eller C (v9.0 2c). nFro: tal frø per type. */
+async function testarV9D(R, node, vanske, nFro) {
+  const { gruppe: gruppe0, sjekk } = R, lik = R.lik.bind(R), gruppe = n => gruppe0(vanske ? n.replace("V9-D", "V9-D (vanskegrad " + vanske + ")") : n);
+  const ids = vanske ? L.oppgavetyparFor(7).filter(id => M.vanskarForType(7, id).indexOf(vanske) >= 0) : L.oppgavetyparFor(7), N = nFro || (node ? 1000 : 40);
+  const lag7 = (id, f) => M.lag(id, f, 7, vanske || undefined);
+  gruppe("V9-D1/D2 dekning 7. trinn (AK8)");
+  if (vanske) sjekk(ids.length >= 12, "vanskegrad " + vanske + ": " + ids.length + " typar i 7.-poolen");
+  else if (node) { const d = dekning7();
+    R.maal("V9-D DEKNING 7. TRINN · " + d.tot + " typar · V1 " + d.lv.V1 + " (" + Math.round(100 * d.lv.V1 / d.tot) + " %), V2 " + d.lv.V2 + ", V3 " + d.lv.V3 + " · V2: " + ids.filter(id => d.per[id].niva === "V2").map(id => id + "=" + d.per[id].unike).join(" "));
+    sjekk(d.lv.V3 === 0, "AK8: ingen type i variasjonsklasse V3 (" + ids.filter(id => d.per[id].niva === "V3").join(", ") + ")");
+    sjekk(d.lv.V1 / d.tot >= C.OPPGAVEBANK.maalAndelA[7], "AK8: minst " + Math.round(100 * C.OPPGAVEBANK.maalAndelA[7]) + " % av typane i variasjonsklasse V1 (" + d.lv.V1 + " av " + d.tot + ")");
+  } else R.ikkje("V9-D dekning (krev Node)");
+  lik(Object.keys(TEKNE_UT_7).filter(id => ids.indexOf(id) >= 0), [], "typar som er tekne ut, er ikkje i 7.-poolen");
+  sjekk(Object.keys(PARAM7).length >= 16 && Object.keys(PARAM7).every(id => L.oppgavetyparFor(7).indexOf(id) >= 0 && M.harTrinnvariant(id)), "PARAM7: parametrar samla per omskriven type, alle i 7.-poolen med trinnvariant (" + Object.keys(PARAM7).length + ")");
+  gruppe("V9-D3 kvalitetsport: uavhengig fasit (" + N + " frø per type)");
+  { const feil = [], mangla = ids.filter(id => !UAVH7.S[id]);
+    lik(mangla, [], "kvar type i 7.-poolen har ein uavhengig reknefunksjon i testen");
+    ids.forEach(id => { let f = 0; for (let i = 0; i < N; i++) { const o = lag7(id, (i * 2246822519 + 101) >>> 0); if (!o) { if (vanske) continue; feil.push(id + ": null"); break; } const r = UAVH7.kontroller(id, o); if (r) { feil.push(id + ": " + r); if (++f >= 1) break; } } });
+    lik(feil.slice(0, 6), [], "fasit stemmer med uavhengig utrekning for alle " + ids.length + " typar × " + N + " frø"); }
+  gruppe("V9-D3 kvalitetsport: språk for 12-åringar");
+  { const lange = [], setn = [], fag = [], bm = [], BOKMAAL = /\b(ikke|hva|hvor|hvordan|hvis|jeg|mye|noen|regn ut)\b/i;
+    ids.forEach(id => { for (let i = 0; i < N; i++) { const o = lag7(id, (i * 2654435761 + 7) >>> 0); if (!o) continue;
+      const tekstar = [o.sporsmal].concat((o.delsporsmal || []).map(d => d.sporsmal));
+      tekstar.forEach(t => { const r = UAVH7.rein(t); if (ordTal(r) >= 30 && lange.length < 5) lange.push(id + ": " + ordTal(r) + " ord · " + r.slice(0, 60)); setningar(r).forEach(s => { if (ordTal(s) > 20 && setn.length < 5) setn.push(id + ": " + s.slice(0, 60)); });
+        if (FAG10.test(r) && fag.length < 5) fag.push(id + ": " + r.slice(0, 60)); if (BOKMAAL.test(r) && bm.length < 5) bm.push(id + ": " + r.slice(0, 60)); }); } });
+    lik(lange, [], "oppgåvetekst (spørsmål og kvart delspørsmål) under 30 ord");
+    lik(setn, [], "ingen setning over 20 ord i oppgåveteksten");
+    lik(fag, [], "ingen faguttrykk frå 10. trinn i oppgåveteksten");
+    lik(bm, [], "ingen typiske bokmålsord i oppgåveteksten"); }
+  gruppe("V9-D3 kvalitetsport: realistiske kontekstar");
+  { const feil = [], REGLAR = [[/(-?\d+(?:,\d+)?) °C/g, v => v >= -40 && v <= 30, "temperatur utanfor −40 til 30 °C"], [/går det (\d+) elevar/g, v => v <= 1000, "skule med over 1000 elevar"], [/klasse har (\d+) elevar/g, v => v <= 35, "klasse med over 35 elevar"], [/(?:søkk med|fall temperaturen|stige|steig temperaturen|var det) (\d+(?:,\d+)?) gradar(?! kvar time)/g, v => v <= 25, "temperaturendring over 25 gradar"]];
+    ids.forEach(id => { for (let i = 0; i < N; i++) { const o = lag7(id, (i * 2654435761 + 7) >>> 0); if (!o) continue; const t = UAVH7.rein([o.sporsmal].concat((o.delsporsmal || []).map(d => d.sporsmal)).join(" "));
+      for (const [re, ok, kva] of REGLAR) for (const m of t.matchAll(re)) if (!ok(+m[1].replace(",", "."))) { if (feil.length < 5) feil.push(id + ": " + kva + " · " + t.slice(0, 60)); } } });
+    lik(feil, [], "temperaturar, skular og klassar har realistiske storleikar"); }
+  gruppe("V9-D3 kvalitetsport: formatering");
+  { const feil = [], vis = t => String(t == null ? "" : t).replace(/<span class="ovf"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, "⟦$1/$2⟧").replace(/<[^>]+>/g, "").replace(/&lt;|&gt;/g, " "),
+      REGLAR = [[/NaN|undefined|Infinity/, "NaN/undefined"], [/(^|[^\d,])[\u2212-]0(?![,\d])/, "−0"], [/\d\.\d/, "desimalpunktum"], [/\d{5,}/, "manglar tusenskilje"], [/\d,\d{5,}/, "lang desimalhale"], [/\d(?:kr|km|cm|°C|L|g|m)\b|\d%/, "eining utan mellomrom"], [/(?<![⟦\d])\d+\/\d+/, "brøk utan brøkstrek"], [/\d,\d(?!\d)[\s\u00a0]kr\b/, "kronebeløp med éin desimal"]];
+    ids.forEach(id => { for (let i = 0; i < N; i++) { const o = lag7(id, (i * 40503 + 977) >>> 0); if (!o) continue;
+      const tekst = [o.sporsmal, o.uttrykk, o.svar].concat((o.delsporsmal || []).flatMap(d => [d.sporsmal, d.svar])).map(vis).join(" ¦ ");
+      const brot = REGLAR.find(([re]) => re.test(tekst)); if (brot) { feil.push(id + ": " + brot[1] + " · " + tekst.slice(0, 80)); break; } } });
+    lik(feil.slice(0, 5), [], "desimalkomma, tusenskilje, brøkstrek, einingar med mellomrom, ingen NaN, −0 eller lange desimalhalar"); }
+  gruppe("V9-D3 kvalitetsport: svaralternativ");
+  { const feil = [], rng = lagRng(77); let sett = 0;
+    ids.filter(id => !M.TYPE[id].samansett).forEach(id => { for (let i = 0; i < N; i++) { const o = lag7(id, (i * 69069 + 5) >>> 0); if (!o) continue; const f = M.fleirval(o, rng); if (!f) continue; sett++;
+      if (f.alternativ.filter((a, k) => k !== f.k && rett(o.retting.t === "choice" ? { t: "num", v: "NaN" } : o.retting, String(a).replace(/\u2212/g, "-").replace(/\u00a0/g, "")).ok).length) { feil.push(id + ": distraktor blir godkjend · " + f.alternativ.join(" | ")); break; }
+      if (f.alternativ.some(a => /NaN|undefined|Infinity/.test(String(a)))) { feil.push(id + ": ugyldig alternativ"); break; } } });
+    lik(feil.slice(0, 3), [], sett + " fleirvalssett: nøyaktig eitt rett, ingen distraktor blir godkjend av retteverket"); }
+}
+
+// ===== MODUL: tests/kladdfri.js (v9.0 økt 2c, AK17) =====
+// Uavhengig kontroll av kladdefri-kriteriet. Bruker ikkje motor.js sine reknefunksjonar: tala blir lesne frå den viste oppgåva
+// (eigen tolkar), kvart reknesteg blir rekna på nytt med eigne rasjonale tal, og reglane er skrivne direkte frå spesifikasjonen (TILLEGG V).
+const KF = (() => {
+  const SPEK = { maksSteg: 3, maksSiffer: 3, fellesnemnar: 24, omgjering: 1, runde: [0.25, 0.75, 1.5, 2.5, 25, 250], konst: [1, 2, 10, 100, 1000, 60, 180, 360] };
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+  const R = (p, q) => { q = q === undefined ? 1 : q; if (!q || !Number.isFinite(p) || !Number.isFinite(q)) return null; if (q < 0) { p = -p; q = -q; } const d = gcd(p, q); return { p: p / d, q: q / d }; };
+  const fraDes = s => { const m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(String(s).trim()); if (!m) return null; const d = m[3] || ""; return R((m[1] ? -1 : 1) * Number(m[2] + d), 10 ** d.length); };
+  const fra = x => { if (x && typeof x === "object") return x; if (typeof x === "number") { let s = x.toFixed(9).replace(/0+$/, "").replace(/\.$/, ""); return fraDes(s); } const m = /^(-?\d+)\/(-?\d+)$/.exec(String(x).trim()); return m ? R(+m[1], +m[2]) : fraDes(String(x).replace(",", ".")); };
+  const lik = (a, b) => !!a && !!b && a.p === b.p && a.q === b.q, abs = a => R(Math.abs(a.p), a.q);
+  const add = (a, b) => R(a.p * b.q + b.p * a.q, a.q * b.q), sub = (a, b) => R(a.p * b.q - b.p * a.q, a.q * b.q), mul = (a, b) => R(a.p * b.p, a.q * b.q), div = (a, b) => b.p ? R(a.p * b.q, a.q * b.p) : null;
+  const pot = (a, e) => { if (!Number.isInteger(e) || Math.abs(e) > 12) return null; let r = R(1); for (let i = 0; i < Math.abs(e); i++) r = mul(r, a); return e < 0 ? div(R(1), r) : r; };
+  const rot = a => { const p = Math.round(Math.sqrt(a.p)), q = Math.round(Math.sqrt(a.q)); return a.p >= 0 && p * p === a.p && q * q === a.q ? R(p, q) : null; };
+  const rund = (a, b) => { const v = a.p / a.q, s = b.p / b.q; const k = Math.sign(v) * Math.floor(Math.abs(v) / s + 0.5 + 1e-9); return fra(+(k * s).toPrecision(12)); };
+  const desimal = a => { let q = a.q; for (const f of [2, 5]) while (q % f === 0) q /= f; return q === 1; };
+  const sifferHeil = n => { const s = String(Math.abs(n)).replace(/0+$/, ""); return Math.max(1, s.length); };
+  const siffer = (a, brok) => { if (brok || !desimal(a)) return Math.max(sifferHeil(a.p), sifferHeil(a.q)); const s = Math.abs(a.p / a.q).toFixed(9).replace(/0+$/, "").replace(/\.$/, ""); return s.indexOf(".") >= 0 ? Math.max(1, s.replace(".", "").replace(/^0+/, "").length) : sifferHeil(+s); };
+  const lett = (a, brok) => (!brok && desimal(a)) ? (siffer(a) === 1 || SPEK.runde.some(r => Math.abs(r - Math.abs(a.p / a.q)) < 1e-9)) : (Math.abs(a.p) <= 9 && a.q <= 12);
+  const erBrok = x => typeof x === "string" && /^-?\d+\/\d+$/.test(x);
+  /** Tala i den viste oppgåva: tekst, uttrykk, tabell, kode og etikettar i figuren. Brøkstrek gir brøken, teljaren og nemnaren. */
+  function tal(o) {
+    const fig = (String(o.figur || "").match(/<text[^>]*>([^<]*)<\/text>/g) || []).map(t => t.replace(/<[^>]+>/g, "")).join(" ");
+    let s = [o.sporsmal, o.uttrykk, o.tabell, o.kode, fig].filter(Boolean).join(" ; ");
+    s = s.replace(/<\/?(i|b|em|strong)>/g, "").replace(/<span class="ovf"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, " $1 ⁄ $2 ").replace(/<[^>]+>/g, " ").replace(/&[a-z]+;/g, " ")
+      .replace(/[\u2212\u2013]/g, "-").replace(/(\d)[\s\u00a0\u202f\u2009](?=\d{3}(?!\d))/g, "$1").replace(/(\d),(\d)/g, "$1.$2");
+    const ut = []; s.replace(/(\d+)\s*⁄\s*(\d+)/g, (m, a, b) => { ut.push(R(+a, +b)); return m; });
+    (s.match(/\d+(?:\.\d+)?/g) || []).forEach(x => ut.push(fraDes(x)));
+    return ut.filter(Boolean).map(abs);
+  }
+  /** Fasiten som tal, eller null når svaret er eit uttrykk, ei liste eller eit val. */
+  function fasit(o) {
+    const c = o.retting || {}; const f = c.t === "num" || c.t === "frac" ? c.v : c.t === "any" && c.a && c.a[0] ? c.a[0].v : null;
+    if (f != null && /^-?[\d.]+(\/\d+)?$/.test(String(f))) return fra(String(f));
+    const m = /^[a-z]=(-?[\d.,]+(?:\/\d+)?)$/i.exec(String(o.fasit || "").replace(/\s+/g, "")); return m ? fra(m[1].replace(",", ".")) : null;
+  }
+  function svarTal(o) {
+    const c = o.retting || {}; let s = c.t === "choice" && Array.isArray(c.oh) ? String(c.oh[c.k]) : Array.isArray(o.fasit) ? o.fasit.join(" ; ") : String(o.fasit == null ? "" : o.fasit);
+    s = s.replace(/<span class="ovf"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, "$1 $2").replace(/<[^>]+>/g, " ").replace(/[²³]/g, "").replace(/\^\(?-?\d+\)?/g, "").replace(/\u00a0/g, "").replace(/(\d),(\d)/g, "$1.$2");
+    return (s.match(/\d+(?:\.\d+)?/g) || []).map(fraDes).filter(Boolean);
+  }
+  /** Kontrollerer éi oppgåve. Returnerer null når ho er kladdefri, elles grunnen. */
+  function sjekk(o) {
+    const k = o.kladd; if (!k || !Array.isArray(k.ops)) return "manglar reknemetadata";
+    if (k.steg !== k.ops.length || !Array.isArray(k.mellom) || k.mellom.length !== k.ops.length) return "metadata er ikkje konsistente";
+    if (k.ops.length > SPEK.maksSteg) return "meir enn 3 reknesteg (" + k.ops.length + ")";
+    if (!k.ops.length && !k.ingenRekning) return "ingen reknesteg";
+    if (/\bteikn(a|e)?\s+(opp|ein|eit|inn|grafen|figuren)|oppstilling|still opp/i.test(String(o.sporsmal))) return "eleven må teikne eller stille opp";
+    const kjende = tal(o), brukte = [], har = v => { const a = abs(v); return kjende.some(x => lik(x, a)) || SPEK.konst.some(c => lik(R(c), a)) || kjende.some(x => lik(div(x, R(100)), a) || lik(mul(x, R(100)), a)); };
+    let omgj = k.omgj || 0;
+    for (let i = 0; i < k.ops.length; i++) {
+      const op = k.ops[i], a = fra(op.a), b = op.b === undefined ? null : fra(op.b), r = fra(op.r), ab = erBrok(op.a), bb = erBrok(op.b), rb = erBrok(op.r);
+      if (!a || !r || (op.o !== "√" && !b)) return "steg " + (i + 1) + ": ugyldig tal";
+      if (String(k.mellom[i]) !== String(op.r)) return "steg " + (i + 1) + ": mellomresultatet manglar";
+      const v = { "+": () => add(a, b), "−": () => sub(a, b), "·": () => mul(a, b), ":": () => div(a, b), "/": () => div(a, b), "^": () => b.q === 1 ? pot(a, b.p) : null, "√": () => rot(a), "≈": () => rund(a, b) }[op.o];
+      if (!v) return "steg " + (i + 1) + ": ukjend operasjon " + op.o;
+      if (!lik(v(), r)) return "steg " + (i + 1) + ": " + op.a + " " + op.o + " " + op.b + " er ikkje " + op.r;
+      const valtB = op.valt && op.o === ":" && b.q === 1 && b.p >= 2 && b.p <= 12, valtA = op.valt && op.o === "/" && a.q === 1 && a.p >= 1 && a.p <= 12;
+      if ((!har(a) && !valtA) || (b && op.o !== "^" && op.o !== "≈" && !valtB && !har(b))) return "steg " + (i + 1) + ": tal som ikkje står i oppgåva eller i eit tidlegare steg";
+      kjende.push(abs(r)); brukte.push(abs(a)); if (b) brukte.push(abs(b));
+      if (siffer(r, rb) > SPEK.maksSiffer) return "steg " + (i + 1) + ": mellomresultat " + op.r + " har meir enn 3 gjeldande siffer";
+      if (op.o === "·" && !lett(a, ab) && !lett(b, bb)) return "steg " + (i + 1) + ": gonging utan eittsifra eller rund faktor";
+      if (op.o === ":" && !lett(b, bb) && !valtB) return "steg " + (i + 1) + ": deling utan eittsifra eller rund divisor";
+      if (op.o === "/" && (a.q !== 1 || b.q !== 1)) return "steg " + (i + 1) + ": brøk av desimaltal";
+      if (op.o === "^" && !(Math.abs(a.p) === 10 && a.q === 1 || Math.abs(b.p) <= 3 && (Math.abs(a.p) <= 12 && a.q <= 12 || lett(a, ab)) || Math.abs(a.p) <= 3 && a.q <= 3 && Math.abs(b.p) <= 5)) return "steg " + (i + 1) + ": potens som ikkje kan reknast i hovudet";
+      if (op.o === "√" && !(Math.abs(r.p) <= 15 && r.q <= 15 || lett(r, rb))) return "steg " + (i + 1) + ": rot som ikkje kan reknast i hovudet";
+      if ((op.o === "+" || op.o === "−") && (ab || bb)) { const qa = ab ? a.q : 1, qb = bb ? b.q : 1, L = qa / gcd(qa, qb) * qb; if (L > SPEK.fellesnemnar) return "steg " + (i + 1) + ": fellesnemnar " + L + " er over 24"; omgj += (qa !== L && qa !== 1 ? 1 : 0) + (qb !== L && qb !== 1 ? 1 : 0); }
+    }
+    if (omgj > SPEK.omgjering) return "meir enn éi omgjering (" + omgj + ")";
+    const fv = fasit(o), siste = k.ops.length ? fra(k.ops[k.ops.length - 1].r) : null;
+    if (fv && siste && !lik(siste, fv) && !(k.svar !== undefined && lik(fra(k.svar), fv))) return "reknestega endar ikkje i fasiten";
+    if (k.svar !== undefined && !(lik(siste, fra(k.svar)) || String(k.svar).split("/").every(x => kjende.some(y => lik(y, abs(fra(x))))))) return "svaret er ikkje rekna ut i stega";
+    if (fv && !k.ops.length && !har(fv)) return "svaret står ikkje i oppgåva, og det finst ingen reknesteg";
+    if (!fv && !svarTal(o).every(x => kjende.concat(brukte).some(y => lik(y, x)) || SPEK.konst.some(c => lik(R(c), x)))) return "tal i svaret er ikkje rekna ut";
+    if (fv && siffer(fv) > SPEK.maksSiffer) return "svaret har meir enn 3 gjeldande siffer";
+    return null;
+  }
+  return { sjekk, SPEK, tal, fasit };
+})();
+
+// ===== MODUL: tests/v9v.js (v9.0 økt 2c: vanskegrad, AK9 og AK15–AK19) =====
+function kartMaalt(trinn, id, v, nFro) {
+  let ok = 0, n = 0; const u = new Set();
+  for (let i = 0; i < nFro; i++) { n++; const o = M.lag(id, 9000 + i * 7919, trinn, v); if (o) { ok++; u.add(o.nokkel); } if (i === 19 && ok < 15) break; }
+  return n === nFro && ok / nFro >= C.VANSKE.kart.minDel && u.size / nFro >= C.VANSKE.kart.minUnike;
+}
+/** Byggjer VANSKEKART frå generatorane (same regel som testen kontrollerer). Underkommando «vanskekart». */
+export function byggVanskekart() {
+  const kart = { 7: {}, 10: {} };
+  for (const t of [7, 10]) for (const c of L.kapittelFor(t)) for (const id of c.typar) { if (M.TYPE[id].samansett) continue; const s = M.VANSKAR.filter(v => kartMaalt(t, id, v, C.VANSKE.kart.fro)).join(""); if (s) kart[t][id] = s; }
+  return kart;
+}
+/** Logg som gir «Godt dokumentert» på typen g (sjekka i testen): 16 rette fritekstsvar over 4 dagar. */
+function godLogg(g, k, v) { const L0 = []; for (let i = 0; i < 16; i++) { const e = { t: Date.UTC(2026, 10, 2 + (i % 4), 10, i), g, c: L.kapittelAv(g), r: 2, fmt: "ft", k }; if (v) e.v = v; L0.push(e); } return L0; }
+async function testarV9V(R, node, opts) {
+  opts = opts || {}; const { gruppe, sjekk } = R, lik = R.lik.bind(R), N1000 = opts.full ? 1000 : node ? 60 : 8;
+  gruppe("V9-V omgrep og parametrar");
+  lik([C.VANSKE.standard, C.VANSKE.hovudrekning.maksSteg, C.VANSKE.hovudrekning.maksSiffer, C.VANSKE.hovudrekning.maksFellesnemnar, C.VANSKE.hovudrekning.maksOmgjering, C.VANSKE.minTyparPerKapittel], ["B", 3, 3, 24, 1, 3], "parametrar etter TILLEGG V (standard B, 3 steg, 3 siffer, fellesnemnar 24, éi omgjering, 3 typar per kapittel)");
+  lik([KF.SPEK.maksSteg, KF.SPEK.maksSiffer, KF.SPEK.fellesnemnar, KF.SPEK.omgjering], [C.VANSKE.hovudrekning.maksSteg, C.VANSKE.hovudrekning.maksSiffer, C.VANSKE.hovudrekning.maksFellesnemnar, C.VANSKE.hovudrekning.maksOmgjering], "den uavhengige kontrollen og appen har same grenser");
+  lik(M.VANSKAR, ["A", "B", "C"], "vanskegradene er A, B og C"); lik([M.VANSKE_NAMN.A, M.VANSKE_NAMN.B, M.VANSKE_NAMN.C], ["grunnleggjande", "middels", "krevjande"], "A grunnleggjande, B middels, C krevjande");
+  if (node) { const fs = await import("node:fs"), path = await import("node:path"), { fileURLToPath } = await import("node:url"), app = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
+    const ui = ["js/ui.js", "js/tekst.js", "index.html"].map(f => fs.readFileSync(path.join(app, f), "utf8")).join("\n"), tekstar = (ui.match(/"[^"\n]*"/g) || []).filter(s => /\s/.test(s) && !/^"(\.|#|\[|:|@)/.test(s));
+    lik(tekstar.filter(s => /\bnivå\b/i.test(s)).slice(0, 3), [], "ordet «nivå» blir ikkje brukt i brukargrensesnittet (tekststrengar i ui.js, tekst.js og index.html)");
+    const tt = fs.readFileSync(path.join(app, "tests/tests.js"), "utf8"); sjekk(/variasjonsklasse V1\/V2\/V3/.test(tt) && /AK8: ingen type i variasjonsklasse V3/.test(tt), "dekningstesten bruker variasjonsklasse V1/V2/V3 (tidlegare A/B/C)");
+  } else R.ikkje("V9-V: statisk søk etter «nivå» (krev Node)");
+  sjekk(/variasjonsklasse/.test(X.omAppen(10).map(s => JSON.stringify(s)).join(" ")) && !/nivå A er minst/.test(X.omAppen(10).map(s => JSON.stringify(s)).join(" ")), "Om appen kallar oppgåverommet variasjonsklasse V1/V2/V3");
+  sjekk(X.regelbok().some(r => r.id === "vanske" && /i hovudet/.test(r.formel) && r.parameterverdiar.length > 5), "regelboka har vanskegrad og kladdefri-kriteriet med parametrar");
+
+  gruppe("V9-V AK15 datamodell og innstilling");
+  { const S = T.migrerV7({ schema: 9, log: [{ t: 1, g: "1.1", c: "h1", r: 2, fmt: "mc" }], days: [] }, { trinn: 10 });
+    lik([S.trinn["7"].vanske, S.trinn["10"].vanske, S.schema], ["B", "B", 12], "migrering frå v8: vanskegrad B på begge trinn, framleis schema 12");
+    lik(T.migrerV7(JSON.parse(JSON.stringify(S))), S, "migreringa er idempotent med vanskegrad");
+    const S2 = T.migrerV7({ schema: 12, log: [], trinn: { "7": { vanske: "C" }, "10": { vanske: "x" } } }); lik([S2.trinn["7"].vanske, S2.trinn["10"].vanske], ["C", "B"], "gyldig vanskegrad blir bevart, ugyldig blir B");
+    const lg = mockLager(); T.fullforVelkomst(lg, { namn: "", trinn: 10 }, "2026-12-15"); let S3 = T.migrerV7({ schema: 9, log: [{ t: 5, g: "1.1", c: "h1", r: 2, fmt: "mc", k: 10 }, { t: 6, g: "1.1", c: "h1", r: 0, fmt: "mc", k: 7 }] }, { trinn: 10 }); S3 = T.lagreV7(lg, S3).S;
+    const for1 = JSON.parse(JSON.stringify(S3)); const r = T.settVanske(lg, S3, 10, "C");
+    sjekk(r.ok && r.endra && T.vanskeFor(r.S, 10) === "C" && T.vanskeFor(r.S, 7) === "B", "settVanske: 10. trinn får C, 7. trinn er uendra");
+    const etter = JSON.parse(JSON.stringify(r.S)); delete etter.rev; delete for1.rev; etter.trinn["10"].vanske = "B";
+    lik(etter, for1, "byte av vanskegrad slettar eller endrar ingen andre data (logg, dagar, milepælar, parkert økt)");
+    sjekk(T.lastV7(lg).trinn["10"].vanske === "C", "vanskegrada er lagra og blir lesen att");
+    const r2 = T.settVanske(lg, r.S, 10, "C"); sjekk(r2.ok && !r2.endra, "same vanskegrad gjer ingenting"); sjekk(!T.settVanske(lg, r.S, 10, "D").ok, "ugyldig vanskegrad blir avvist");
+    sjekk(T.TRINNFELT.indexOf("vanske") >= 0 && T.FELLESFELT.indexOf("vanske") < 0, "vanskegrad er trinnavhengig (TRINNFELT), ikkje felles");
+    const k1 = JSON.parse(T.lagKopi(r.S, T.hentProfil(lg))), back = T.lesKopi(JSON.stringify(k1)); sjekk(k1.v === 13 && back.ok && back.data.trinn["10"].vanske === "C", "kopiformat 13 tek med vanskegrada (ingen ny versjon)"); }
+
+  gruppe("V9-V loggpostar (v)");
+  { const o = M.lag("1.5", 4242, 10, "B"), k = T.nyttKort(Object.assign(o, { typeId: "1.5" }), "mc", null, 10), e = T.loggPost(k, 2, { t: 1, fmt: "mc", trinn: 10 });
+    sjekk(e.v === "B" && e.k === 10, "ny loggpost har v (vanskegrada kortet vart laga med) og k");
+    const o2 = M.lag("1.5", 4242, 10); o2.typeId = "1.5"; const e2 = T.loggPost(T.nyttKort(o2, "mc", null, 10), 2, { t: 1, fmt: "mc" }); sjekk(!("v" in e2), "kort laga utan vanskegrad får ingen v");
+    sjekk(T.vAv({ g: "1.1" }) === "B" && T.vAv({ v: "A" }) === "A" && T.vAv({ v: "Q" }) === "B", "postar utan v blir lesne som B");
+    const S = T.migrerV7({ schema: 12, log: [{ t: 1, g: "1.1", c: "h1", r: 2, fmt: "mc", k: 10 }], trinn: {} }); sjekk(!("v" in S.log[0]), "eldre postar blir ikkje skrivne om");
+    const ff = T.lagreFeilFro([], { g: "1.5", fro: 4242, t: 1, k: 10, v: "B" }); sjekk(ff[0].v === "B", "Mine feil (feilFro) lagrar vanskegrada"); }
+
+  gruppe("V9-V AK16 utval på vald vanskegrad");
+  for (const tr of [7, 10]) for (const v of M.VANSKAR) {
+    const pool = T.typePool(tr, { vanske: v }), feil = pool.filter(t => { const w = M.vanskeForType(tr, t.id, v); return !w || M.vanskarForType(tr, t.id).indexOf(w) < 0; });
+    lik(feil.map(t => t.id), [], tr + ". trinn " + v + ": berre typar som finst på vanskegrada for kapittelet (" + pool.length + " typar)");
+    const kap = {}; pool.forEach(t => { (kap[t.kapittel] = kap[t.kapittel] || []).push(t.id); });
+    L.kapittelFor(tr).forEach(c => { const kv = M.kapittelVanske(tr, c.id, v); if (!kv.fallback) sjekk((kap[c.id] || []).every(id => M.vanskeForType(tr, id, v) === v), tr + "/" + c.id + "/" + v + ": utan fallback blir vald vanskegrad brukt"); });
+    const rng = lagRng(31 + tr), uniq = new Set(); let ut = 0;
+    for (let i = 0; i < (node ? 60 : 10); i++) { const t = T.velType([], { trinn: tr, rng, vanske: v }); if (!t) continue; uniq.add(t.id); if (!M.vanskeForType(tr, t.id, v)) ut++; }
+    sjekk(ut === 0 && uniq.size >= 5, tr + ". trinn " + v + ": velType vel berre typar på vanskegrada (" + uniq.size + " ulike)");
+  }
+  { const S0 = [7, 10].flatMap(tr => L.kapittelFor(tr).map(c => [tr, c.id])); let fb = 0, rett = 0;
+    S0.forEach(([tr, kap]) => M.VANSKAR.forEach(v => { const kv = M.kapittelVanske(tr, kap, v), n = id => M.vanskarForType(tr, id); const typar = L.kapittelFor(tr).find(c => c.id === kap).typar.filter(id => !M.TYPE[id].samansett);
+      const tal = w => typar.filter(id => n(id).indexOf(w) >= 0).length;
+      if (!kv.fallback) { if (tal(v) >= 3) rett++; return; } fb++;
+      const venta = M.naboVanskar(v).find(w => tal(w) >= 3) || null; if (venta) sjekk(kv.v === venta && tal(v) < 3, tr + "/" + kap + "/" + v + ": fallback til næraste vanskegrad, lågare først (" + venta + ")");
+      else sjekk(kv.blanda && typar.filter(id => n(id).length).every(id => M.vanskeForType(tr, id, v) === M.naboVanskar(v).find(w => n(id).indexOf(w) >= 0)), tr + "/" + kap + "/" + v + ": ingen vanskegrad har 3 typar: kvar type på næraste vanskegrad han har"); }));
+    lik(M.naboVanskar("B"), ["B", "A", "C"], "rekkjefølgja for fallback: næraste, lågare først (B → A → C)"); lik(M.naboVanskar("C"), ["C", "B", "A"], "C → B → A"); lik(M.naboVanskar("A"), ["A", "B", "C"], "A → B → C");
+    sjekk(rett > 0, "kapittel utan fallback: " + rett + ", med fallback: " + fb);
+    sjekk(M.vanskeFallbackKapittel(10, "C").every(x => x.fallback) && M.vanskeFallbackKapittel(7, "B").length === 0, "lista over kapittel med fallback (for den nøytrale teksten)"); }
+  { const o = M.lag("1.5", 777, 10, "C") || M.lag("1.6", 777, 10, "B"); o.typeId = o.id; const k = T.nyttKort(o, "ft", null, 10); const s = T.kortSkildring(k);
+    sjekk(s.v === o.vanske, "parkert kort har vanskegrada (v) i skildringa");
+    const k2 = T.kortFraSkildring(s, M.lag(s.g, s.fro, s.k, s.v)); sjekk(k2 && k2.oppgave.sporsmal + k2.oppgave.uttrykk === o.sporsmal + o.uttrykk && k2.oppgave.vanske === o.vanske, "parkert kort kjem att som same oppgåve på same vanskegrad, også etter byte av vanskegrad");
+    const o3 = M.lag("1.5", 4242, 10, "B"), o4 = M.lag("1.5", 4242, 10, "B"); sjekk(JSON.stringify(o3) === JSON.stringify(o4), "same type, frø, trinn og vanskegrad gir same oppgåve (Mine feil «Prøv same oppgåve att»)"); }
+  { const H = M.nyHistorikk(null), rng = lagRng(5); let ok = 0, n = 0; for (const id of Object.keys(M.VANSKEKART[10]).slice(0, 25)) { const v = M.vanskarForType(10, id)[0], r = M.nyOppgave(H, id, 10, { rng, vanske: v }); if (!r) continue; n++; if (r.oppgave.vanske === v && r.oppgave.kladd) ok++; } sjekk(n >= 20 && ok === n, "nyOppgave med vanskegrad gir oppgåver på vanskegrada med reknemetadata (" + ok + "/" + n + ")"); }
+
+  gruppe("V9-V kanari: vanskegrad på 7 påverkar ikkje 10");
+  { const lg = mockLager(); T.fullforVelkomst(lg, { namn: "", trinn: 10 }, "2026-12-15"); let S = T.lagreV7(lg, T.migrerV7({}, { trinn: 10 })).S;
+    const p10 = JSON.stringify(T.typePool(10, { vanske: T.vanskeFor(S, 10) }).map(t => t.id)), o10 = JSON.stringify(M.lag("1.5", 99, 10, T.vanskeFor(S, 10)));
+    S = T.settVanske(lg, S, 7, "C").S;
+    sjekk(T.vanskeFor(S, 10) === "B" && T.vanskeFor(S, 7) === "C", "vanskegrad C på 7 endrar ikkje vanskegrada på 10");
+    sjekk(JSON.stringify(T.typePool(10, { vanske: T.vanskeFor(S, 10) }).map(t => t.id)) === p10 && JSON.stringify(M.lag("1.5", 99, 10, T.vanskeFor(S, 10))) === o10, "utvalet og oppgåvene på 10 er uendra"); }
+
+  gruppe("V9-V AK18 måloppnåing");
+  { const m = L.koplingTrinn(10).find(x => x.vurderbar !== "nei" && x.oppgavetypar.some(t => t.vekt === 1 && L.oppgavetyparFor(10).indexOf(t.id) >= 0)), g = m.oppgavetypar.find(t => t.vekt === 1 && L.oppgavetyparFor(10).indexOf(t.id) >= 0).id;
+    sjekk(T.statusFor(godLogg(g, 10)).status === T.STATUS.GODT, "grunnlag: loggen gir «Godt dokumentert» utan vanskegrad (v8-postar)");
+    const st = v => T.maaloppnaaing(godLogg(g, 10, v), 10).maal.find(x => x.id === m.id);
+    sjekk(st("A").status === T.STATUS.GOD_VEG, "berre svar på A: status er maks «På god veg» (nest høgaste)");
+    sjekk(st("B").status === T.STATUS.GODT && st("C").status === T.STATUS.GODT && st(null).status === T.STATUS.GODT, "svar på B eller C (eller utan v) gir «Godt dokumentert»");
+    const blanda = godLogg(g, 10, "A"); blanda[3].v = "B"; sjekk(T.maaloppnaaing(blanda, 10).maal.find(x => x.id === m.id).status === T.STATUS.GODT, "eitt rett svar på B innan målet er nok");
+    const feilB = godLogg(g, 10, "A"); feilB[3].v = "B"; feilB[3].r = 0; sjekk(T.maaloppnaaing(feilB, 10).maal.find(x => x.id === m.id).status !== T.STATUS.GODT, "eit feil svar på B gir ikkje høgaste status");
+    sjekk(T.hentStatus("maal", m.id, godLogg(g, 10, "A")).status === T.STATUS.GOD_VEG, "same regel i hentStatus (milepælar)");
+    sjekk(st("A").n === 16 && st("A").mestOvd === "A" && st("C").mestOvd === "C" && st(null).mestOvd === "B", "alle svar tel uansett vanskegrad, og «Mest øvd på» blir rekna");
+    const lg = mockLager(); T.fullforVelkomst(lg, { namn: "", trinn: 10 }, "2026-12-15"); let S = T.migrerV7({ schema: 12, log: godLogg(g, 10, "A"), trinn: {} }); S = T.lagreV7(lg, S).S; const for1 = JSON.stringify(T.maaloppnaaing(T.loggFor(S, 10), 10));
+    S = T.settVanske(lg, S, 10, "C").S; sjekk(JSON.stringify(T.maaloppnaaing(T.loggFor(S, 10), 10)) === for1, "byte av vanskegrad nullstiller ingenting i måloppnåinga");
+    const R0 = T.rapportObjekt(S, T.hentProfil(lg), 10, "2026-12-15", {}); sjekk(R0.maal.maal.find(x => x.id === m.id).mestOvd === "A", "rapportobjektet har «Mest øvd på» per mål");
+    if (node) { const fs = await import("node:fs"), path = await import("node:path"), { fileURLToPath } = await import("node:url"), ui = fs.readFileSync(path.join(path.resolve(fileURLToPath(new URL("..", import.meta.url))), "js/ui.js"), "utf8");
+      const rs = ui.slice(ui.indexOf("export function rapportSeksjonar")), mk = ui.slice(ui.indexOf("function kunnskapSkjerm"));
+      sjekk((/s\.push\(\{ id: "(\w+)"/.exec(rs) || [])[1] === "maal" && /Mest øvd på/.test(rs.slice(0, 2500)), "rapport-PDF: første seksjon er måloppnåing per kompetansemål, med «Mest øvd på»");
+      sjekk(mk.indexOf('"Måloppnåing mot læreplanen"') > 0 && mk.indexOf('"Måloppnåing mot læreplanen"') < mk.indexOf("sm.tittel"), "Min kunnskap: måloppnåinga kjem før samandraget"); } }
+
+  gruppe("V9-V AK9 utan vanskeparameter er uendra");
+  { let ulik = 0, n = 0; for (const id of L.oppgavetyparFor(10)) for (let i = 0; i < (node ? 10 : 2); i++) { const f = 1000 + i * 7919; n++; if (JSON.stringify(M.lag(id, f, 10)) !== JSON.stringify(M.lag(id, f, 10, undefined)) || JSON.stringify(M.lag(id, f, 10)) !== JSON.stringify(M.lag(id, f, 10, null))) ulik++; }
+    sjekk(ulik === 0, "lag(id, frø, 10) = lag(id, frø, 10, undefined) = lag(id, frø, 10, null) for alle typar (" + n + ")");
+    const o = M.lag("1.5", 5, 10), b = M.lag("1.5", 5, 10, "B"); sjekk(!o.vanske && !o.kladd && b.vanske === "B" && b.fro === 5, "vanskegrada er ei eiga grein med eigne frø (oppgåva utan vanske har verken vanske eller kladd)"); }
+
+  gruppe("V9-V AK19 dekning per kapittel og kompetansemål");
+  for (const tr of [7, 10]) {
+    L.kapittelFor(tr).forEach(c => M.VANSKAR.forEach(v => { const n = c.typar.filter(id => !M.TYPE[id].samansett && M.vanskarForType(tr, id).indexOf(v) >= 0).length, fb = M.VANSKE_FALLBACK[tr][c.id] && M.VANSKE_FALLBACK[tr][c.id][v];
+      sjekk(n >= 3 ? !fb : !!fb && /Næraste vanskegrad/.test(fb), tr + "/" + c.id + "/" + v + ": " + n + " typar" + (n < 3 ? ", lista med fallback og grunngjeving" : "")); }));
+    const utan = L.oppgavetyparFor(tr).filter(id => !M.harVanske(tr, id)); lik(utan.filter(id => !(M.VANSKE_UTEKNE[tr][id] || "").trim()), [], tr + ". trinn: kvar type som ikkje er med på nokon vanskegrad, har grunngjeving (" + utan.length + ")");
+    lik(Object.keys(M.VANSKE_UTEKNE[tr]).filter(id => M.harVanske(tr, id)), [], tr + ". trinn: ingen type er både med og teken ut");
+    L.koplingTrinn(tr).filter(m => m.vurderbar !== "nei" && m.oppgavetypar.some(t => L.oppgavetyparFor(tr).indexOf(t.id) >= 0)).forEach(m => sjekk(m.oppgavetypar.some(t => /[BC]/.test((M.VANSKEKART[tr][t.id] || ""))) || /Kjem i ein seinare versjon/.test(m.kommentar), tr + "/" + m.id + ": minst éin type på B eller C, eller grunngjeve med «Kjem i ein seinare versjon» (v9.0 4a, mellombels til 4b/4c)"));
+  }
+  sjekk(L.oppgavetyparFor(7).filter(id => !M.TYPE[id].samansett).every(id => M.harVanske(7, id)), "alle enkelttypar på 7. trinn er med på minst éi vanskegrad");
+  if (opts.full) { const k = byggVanskekart(); lik(k, M.VANSKEKART, "VANSKEKART stemmer med generatorane (" + C.VANSKE.kart.fro + " frø per type og vanskegrad)"); }
+  else R.ikkje("V9-V: VANSKEKART mot generatorane (node tests/tests.js v9v)");
+
+  gruppe("V9-V AK17 kladdefri (uavhengig kontroll, " + N1000 + " frø per type og vanskegrad)");
+  { const feil = [], nullar = []; let n = 0, par = 0;
+    for (const tr of [7, 10]) for (const id of Object.keys(M.VANSKEKART[tr])) for (const v of M.vanskarForType(tr, id)) { par++; let nn = 0;
+      for (let i = 0; i < N1000; i++) { const o = M.lag(id, (i * 2654435761 + 12345) >>> 0, tr, v); if (!o) { nn++; continue; } n++;
+        if (o.vanske !== v) { feil.push(tr + "/" + id + "/" + v + ": feil vanskegrad"); break; }
+        const g = KF.sjekk(o); if (g) { feil.push(tr + "/" + id + "/" + v + ": " + g + " · " + String(o.sporsmal + " " + o.uttrykk).replace(/<[^>]+>/g, "").slice(0, 70)); break; } }
+      if (nn > N1000 * (1 - C.VANSKE.kart.minDel + 0.10)) nullar.push(tr + "/" + id + "/" + v + ": " + nn); }
+    lik(feil.slice(0, 6), [], "alle oppgåver på A, B og C er kladdefrie (" + n + " oppgåver, " + par + " par type × vanskegrad)");
+    if (N1000 >= 50) lik(nullar.slice(0, 6), [], "greina gir oppgåve for minst 85 % av frøa (kartet krev 95 % på 100 andre frø; 10 prosentpoeng utvalstoleranse)"); else R.ikkje("V9-V: del frø med oppgåve (krev minst 50 frø; i nettlesaren berre " + N1000 + ")");
+    if (opts.full) R.maal("V9-V KLADDEFRI: " + n + " oppgåver, " + par + " par, " + N1000 + " frø per par, 0 brot"); }
+  { const lag = (q, m, svar, ops, ex) => Object.assign({ sporsmal: q, uttrykk: m, retting: { t: "num", v: String(svar) }, fasit: String(svar), kladd: Object.assign({ steg: ops.length, ops, mellom: ops.map(x => x.r) }, ex || {}) });
+    sjekk(KF.sjekk(lag("Rekn ut.", "12 − 2 · 4", 4, [{ o: "·", a: 2, b: 4, r: 8 }, { o: "−", a: 12, b: 8, r: 4 }])) === null, "kontrollen godtek ei kladdefri oppgåve");
+    sjekk(/gonging/.test(KF.sjekk(lag("Rekn ut.", "23 · 17", 391, [{ o: "·", a: 23, b: 17, r: 391 }]))), "kontrollen avviser 23 · 17 (ingen eittsifra eller rund faktor)");
+    sjekk(/siffer/.test(KF.sjekk(lag("Rekn ut.", "1 234 + 5", 1239, [{ o: "+", a: 1234, b: 5, r: 1239 }]))), "kontrollen avviser mellomresultat med 4 gjeldande siffer");
+    sjekk(KF.sjekk(lag("Rekn ut.", "1 200 + 300", 1500, [{ o: "+", a: 1200, b: 300, r: 1500 }])) === null, "runde tal som 1 200 er tillatne");
+    sjekk(/deling/.test(KF.sjekk(lag("Rekn ut.", "84 : 12", 7, [{ o: ":", a: 84, b: 12, r: 7 }]))), "kontrollen avviser deling med 12 (ikkje eittsifra eller rund)");
+    sjekk(/reknesteg/.test(KF.sjekk(lag("Rekn ut.", "1 + 2 + 3 + 4 + 5", 15, [{ o: "+", a: 1, b: 2, r: 3 }, { o: "+", a: 3, b: 3, r: 6 }, { o: "+", a: 6, b: 4, r: 10 }, { o: "+", a: 10, b: 5, r: 15 }]))), "kontrollen avviser fire reknesteg");
+    sjekk(/ikkje 9/.test(KF.sjekk(lag("Rekn ut.", "2 · 4", 9, [{ o: "·", a: 2, b: 4, r: 9 }]))), "kontrollen reknar kvart steg på nytt");
+    sjekk(/står i oppgåva/.test(KF.sjekk(lag("Rekn ut.", "7 · 8", 56, [{ o: "·", a: 7, b: 9, r: 63 }, { o: "−", a: 63, b: 7, r: 56 }]))), "kontrollen avviser tal som ikkje står i oppgåva");
+    sjekk(/fellesnemnar/.test(KF.sjekk(Object.assign(lag("Rekn ut.", "", 0, [{ o: "+", a: "1/5", b: "1/7", r: "12/35" }]), { retting: { t: "frac", v: "12/35" }, uttrykk: '<span class="ovf"><span>1</span><span>5</span></span> + <span class="ovf"><span>1</span><span>7</span></span>' }))), "kontrollen avviser fellesnemnar over 24");
+    sjekk(/endar ikkje/.test(KF.sjekk(lag("Rekn ut.", "2 · 4", 9, [{ o: "·", a: 2, b: 4, r: 8 }]))), "kontrollen krev at stega endar i fasiten"); }
+}
+
 if (typeof process !== "undefined" && process.argv?.[1]?.endsWith("tests.js")) {
-  if (process.argv[2] === "profilar") { console.log(JSON.stringify(simulerProfilar(+process.argv[3] || 60000))); }
+  if (process.argv[2] === "v9v") { const R = lagRammeverk(); await testarV9V(R, true, { full: true }); for (const v of M.VANSKAR) await testarV9D(R, true, v, 1000); console.log(JSON.stringify({ bestatt: R.res.bestatt, feila: R.res.feila, detaljar: R.res.detaljar, ikkjeKoyrd: R.res.ikkjeKoyrd, malingar: R.res.malingar })); if (R.res.feila) process.exitCode = 1; }
+  else if (process.argv[2] === "vanskekart") { console.log(JSON.stringify(byggVanskekart())); }
+  else if (process.argv[2] === "v9d") { const R = lagRammeverk(); await testarV9D(R, true); console.log(JSON.stringify({ bestatt: R.res.bestatt, feila: R.res.feila, detaljar: R.res.detaljar, ikkjeKoyrd: R.res.ikkjeKoyrd, malingar: R.res.malingar })); if (R.res.feila) process.exitCode = 1; }
+  else if (process.argv[2] === "v9c") { const R = lagRammeverk(); await testarV9C(R, true); console.log(JSON.stringify({ bestatt: R.res.bestatt, feila: R.res.feila, detaljar: R.res.detaljar, ikkjeKoyrd: R.res.ikkjeKoyrd })); if (R.res.feila) process.exitCode = 1; }
+  else if (process.argv[2] === "v9b") { const R = lagRammeverk(); await testarV9B(R, true); console.log(JSON.stringify({ bestatt: R.res.bestatt, feila: R.res.feila, detaljar: R.res.detaljar, ikkjeKoyrd: R.res.ikkjeKoyrd })); if (R.res.feila) process.exitCode = 1; }
+  else if (process.argv[2] === "v9a") { const R = lagRammeverk(); await testarV9A(R, true); console.log(JSON.stringify({ bestatt: R.res.bestatt, feila: R.res.feila, detaljar: R.res.detaljar, ikkjeKoyrd: R.res.ikkjeKoyrd })); if (R.res.feila) process.exitCode = 1; }
+  else if (process.argv[2] === "profilar") { console.log(JSON.stringify(simulerProfilar(+process.argv[3] || 60000))); }
+  else if (process.argv[2] === "mutasjon") { const R = lagRammeverk(); await testarV9A(R, true); await testarV9B(R, true); await testarV9V(R, true, {}); console.log(JSON.stringify({ bestatt: R.res.bestatt, feila: R.res.feila, detaljar: R.res.detaljar.slice(0, 5) })); if (R.res.feila) process.exitCode = 1; }
+  else if (process.argv[2] === "simulering9") { const n = +process.argv[3] || 20000, tr = process.argv[4] ? [+process.argv[4]] : [7, 10], vs = process.argv[5] ? [process.argv[5]] : M.VANSKAR; const ut = []; for (const t of tr) for (const v of vs) { const t0 = performance.now(); const r = simulerV9(n, t, v, 20261215 + t * 10 + v.charCodeAt(0)); r.sek = +((performance.now() - t0) / 1000).toFixed(1); ut.push(r); console.error(JSON.stringify(r)); } console.log(JSON.stringify(ut)); if (ut.some(r => r.kort < r.mal || r.feilTrinn || r.feilVanske || r.kladdBrot || r.format || r.fleirvalFeil || r.eksakte || !(r.p95ms1000 < 100))) process.exitCode = 1; } /* port: alle kort laga, rett trinn og vanskegrad, kladdefrie, rett format og fleirval, ingen eksakte gjentakingar, p95 < 100 ms over dei første 1 000 korta (same mål som «tusen» i v8.0). p95 over alle kort blir rapportert som stresstal. */
   else if (process.argv[2] === "simulering") { console.log(JSON.stringify(simuler(+process.argv[3] || 60000, 10, 1))); }
   else if (process.argv[2] === "kapasitet-kanonisk") { console.log(JSON.stringify(kapasitetKanonisk(+process.argv[3] || 5000, +process.argv[4] || 200000, +process.argv[5] || 0, +process.argv[6] || 1))); }
   else if (process.argv[2] === "kapasitet") { console.log(JSON.stringify(kapasitet(null, 5000, 200000))); }
   else { const r = await kjor(); console.log(JSON.stringify({ bestatt: r.bestatt, feila: r.feila, ikkjeKoyrd: r.ikkjeKoyrd, detaljar: r.detaljar, malingar: r.malingar })); if (r.feila) process.exitCode = 1; }
 }
+export { KF };

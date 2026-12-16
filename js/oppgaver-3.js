@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import * as __hjelp from "./kjerne.js";
-// Innhald: js/tasks/nye.js (v6.1), js/tasks/nye-v7.js (PROMPT 2: 34 enkelttypar og 20 samansette typar), js/tasks/trinn7.js (PROMPT 5: trinnvariantar for 7. trinn)
+// Innhald: js/tasks/nye.js (v6.1), js/tasks/nye-v7.js (PROMPT 2: 34 enkelttypar og 20 samansette typar), js/tasks/trinn7.js (PROMPT 5: trinnvariantar for 7. trinn; v9.0 2b: PARAM7 og utvida variantar)
 // ===== MODUL: js/tasks/nye.js =====
 const __nye = (() => {
 /* Nye oppgåvetypar i versjon 6: geometri med figurar, statistikk med diagram,
@@ -633,7 +633,7 @@ export const NY7 = __nye7.NY7;
 // Mekanisme: motor.lag(id, frø, 7) bruker GEN7[id] når han finst. For trinn 10 blir GEN7 aldri lese, så utdata der er uendra.
 // Kvar variant har minst tre malar, enklare tal og korte setningar, og løysingssteg der siste steg er «Svar: <fasit>».
 const __trinn7 = (() => {
-  const { R, pick, tilf, gcd, n, ty, nk, nr, fr, frv, fty, num, frac, mk, xs, V, X, sg, par, nz, red, kr, KONTEKST } = __hjelp;
+  const { R, pick, tilf, gcd, n, ty, nk, nr, fr, frv, fty, num, frac, mk, xs, V, X, sg, par, nz, red, kr, choice, KONTEKST } = __hjelp;
   const GEN7 = {};
   const sv = f => "Svar: " + f;
   const rn = x => Math.round(x * 1e6) / 1e6;
@@ -653,7 +653,7 @@ const __trinn7 = (() => {
   GEN7["1.2"] = () => { const t = R(1, 3);
     if (t === 1) { const a = R(1, 80), b = R(1, 80); return mk("Rekn ut.", "−" + a + " − " + b, n(-a - b), num(-a - b), ty(-a - b), "Start på −" + a + " og gå " + b + " steg mot venstre.", { w: [[b - a, "Begge ledda dreg mot venstre på tallinja."]], steg: ["−" + a + " − " + b + " = −" + (a + b), sv(ty(-a - b))] }); }
     if (t === 2) { const a = R(1, 70), b = R(a + 1, a + 90); return mk("Rekn ut.", a + " − " + b, n(a - b), num(a - b), ty(a - b), "Du trekkjer frå meir enn du har, så svaret blir negativt: " + a + " − " + b + " = " + n(a - b) + ".", { w: [[b - a, "Svaret skal vere negativt, fordi " + b + " er større enn " + a + "."]], steg: [b + " − " + a + " = " + (b - a), "Svaret blir negativt: " + n(a - b), sv(ty(a - b))] }); }
-    const a = R(-25, 25), b = R(1, 40); return mk("Temperaturen er " + n(a) + " °C. Han søkk med " + b + " gradar. Kva er temperaturen no?", n(a) + " − " + b, n(a - b) + " °C", num(a - b), ty(a - b), "Søkk betyr minus: " + n(a) + " − " + b + " = " + n(a - b) + ".", { steg: [n(a) + " − " + b, "= " + n(a - b), sv(ty(a - b))] }); };
+    const P = P7("1.2"), a = Rr(P.start), b = Rr(P.sokk); return mk("Temperaturen er " + n(a) + " °C. Han søkk med " + b + " gradar. Kva er temperaturen no?", n(a) + " − " + b, n(a - b) + " °C", num(a - b), ty(a - b), "Søkk betyr minus: " + n(a) + " − " + b + " = " + n(a - b) + ".", { steg: [n(a) + " − " + b, "= " + n(a - b), sv(ty(a - b))] }); };
   GEN7["1.3"] = () => { const t = R(1, 3), a = nz(-60, 60), b = R(1, 60);
     if (t === 1) return mk("Rekn ut.", n(a) + " − (−" + b + ")", n(a + b), num(a + b), ty(a + b), "Å trekkje frå eit negativt tal er det same som å leggje til.", { w: [[a - b, "To minusteikn etter kvarandre blir pluss."]], steg: [n(a) + " − (−" + b + ") = " + n(a) + " + " + b, "= " + n(a + b), sv(ty(a + b))] });
     if (t === 2) { const c = R(1, 40), r = a + b - c; return mk("Rekn ut.", n(a) + " − (−" + b + ") − " + c, n(r), num(r), ty(r), n(a) + " + " + b + " − " + c + " = " + n(r) + ".", { steg: [n(a) + " − (−" + b + ") = " + n(a + b), n(a + b) + " − " + c + " = " + n(r), sv(ty(r))] }); }
@@ -666,11 +666,6 @@ const __trinn7 = (() => {
     if (t === 1) { const a = R(5, 60), b = R(1, a - 1), c = R(2, 12), r = (a - b) * c; return mk("Rekn ut.", "(" + a + " − " + b + ") · " + c, String(r), num(r), String(r), "Parentesen først: " + (a - b) + ". Gong så med " + c + ".", { w: [[a - b * c, "Parentesen skal reknast først."]], steg: [a + " − " + b + " = " + (a - b), (a - b) + " · " + c + " = " + r, sv(String(r))] }); }
     if (t === 2) { const a = R(1, 40), b = R(1, 40), c = R(2, 12), r = c * (a + b); return mk("Rekn ut.", c + " · (" + a + " + " + b + ")", String(r), num(r), String(r), "Parentesen først: " + (a + b) + ". Gong så med " + c + ".", { w: [[c * a + b, "Talet framfor parentesen skal gongast med heile parentesen."]], steg: [a + " + " + b + " = " + (a + b), c + " · " + (a + b) + " = " + r, sv(String(r))] }); }
     const c = R(2, 12), q = R(2, 30), s = c * q, a = R(1, s - 1), b = s - a; return mk("Rekn ut.", "(" + a + " + " + b + ") : " + c, String(q), num(q), String(q), "Parentesen først: " + s + ". Del så på " + c + ".", { w: [[a + b / c, "Heile parentesen skal delast på " + c + "."]], steg: [a + " + " + b + " = " + s, s + " : " + c + " = " + q, sv(String(q))] }); };
-  const STAD7 = ["Finse", "Røros", "Karasjok", "Kautokeino", "Tynset", "Bardufoss", "Geilo", "Hjerkinn", "Lillehammer", "Voss", "Jondal", "Tromsø"];
-  GEN7["1.7"] = () => { const t = R(1, 3), a = R(1, 40), b = R(1, 50), st = pick(STAD7);
-    if (t === 1) return mk("Om morgonen var det −" + a + " °C på " + st + ". Til middag hadde det stige " + b + " gradar. Kva var temperaturen då?", "−" + a + " + " + b, n(b - a) + " °C", num(b - a), ty(b - a), "Stig betyr pluss: −" + a + " + " + b + " = " + n(b - a) + ".", { w: [[-(a + b), "Temperaturen stig, så du går mot høgre frå −" + a + "."]], steg: ["−" + a + " + " + b, "= " + n(b - a), sv(ty(b - a))] });
-    if (t === 2) return mk("På " + st + " var det " + a + " °C. Om kvelden fall temperaturen " + b + " gradar. Kva var temperaturen då?", a + " − " + b, n(a - b) + " °C", num(a - b), ty(a - b), "Fall betyr minus: " + a + " − " + b + " = " + n(a - b) + ".", { steg: [a + " − " + b, "= " + n(a - b), sv(ty(a - b))] });
-    return mk("Om natta var det −" + a + " °C på " + st + ", og om dagen var det " + b + " °C. Kor mange gradar skil det?", b + " − (−" + a + ")", (a + b) + " °C", num(a + b), String(a + b), "Frå −" + a + " til 0 er " + a + " gradar, og frå 0 til " + b + " er " + b + " gradar til.", { w: [[Math.abs(b - a), "Avstanden går gjennom 0. Legg saman " + a + " og " + b + "."]], steg: [a + " + " + b + " = " + (a + b), sv(String(a + b))] }); };
   GEN7["2.4"] = () => { const t = R(1, 3);
     if (t === 1) { const x = R(11, 99) / 10, c = R(2, 40), v = rn(x * c); return mk("Gong saman.", n(x) + " · " + c, n(v), num(v), ty(v), "Rekn " + Math.round(x * 10) + " · " + c + " = " + Math.round(x * 10) * c + " og set inn eitt siffer etter komma.", { w: [[rn(v * 10), "Hugs kommaet: eitt siffer etter komma i svaret."]], steg: [Math.round(x * 10) + " · " + c + " = " + Math.round(x * 10) * c, "Eitt siffer etter komma: " + n(v), sv(ty(v))] }); }
     if (t === 2) { const x = R(2, 99), c = R(1, 9), v = rn(x * c / 10); return mk("Gong saman.", x + " · 0," + c, n(v), num(v), ty(v), x + " · " + c + " = " + x * c + ". Tidelar: " + n(v) + ".", { w: [[x * c, "0," + c + " er tidelar. Svaret får eitt siffer etter komma."]], steg: [x + " · " + c + " = " + x * c, "Tidelar: " + n(v), sv(ty(v))] }); }
@@ -683,31 +678,12 @@ const __trinn7 = (() => {
     if (t === 1) { const k = R(2, 9), p = R(5, 99), ore = pick([0, 50, 90, 25, 75]), pris = p + ore / 100, v = rn(k * pris); return mk("Du kjøper " + k + " " + ting + " til " + kr(pris) + " kr per stykk. Kva kostar det til saman?", k + " · " + kr(pris), kr(v) + " kr", num(v), ty(v), "Gong prisen med " + k + ".", { steg: [k + " · " + kr(pris) + " = " + kr(v), sv(ty(v))] }); }
     if (t === 2) { const k = R(2, 6), p = R(5, 60), S = pick([100, 200, 500]), tot = k * p; if (tot >= S) return GEN7["2.7"](); return mk("Du kjøper " + k + " " + ting + " til " + p + " kr per stykk og betaler med " + S + " kr. Kor mykje får du att?", S + " − " + k + " · " + p, (S - tot) + " kr", num(S - tot), String(S - tot), "Pris: " + k + " · " + p + " = " + tot + " kr. Att: " + S + " − " + tot + " = " + (S - tot) + " kr.", { w: [[tot, "Det er prisen. Spørsmålet er kor mykje du får att."]], steg: [k + " · " + p + " = " + tot, S + " − " + tot + " = " + (S - tot), sv(String(S - tot))] }); }
     const k = R(2, 9), p = R(3, 80) + pick([0, 0.5]), tot = rn(k * p); return mk(k + " " + ting + " kostar " + kr(tot) + " kr til saman. Kva kostar éin?", kr(tot) + " : " + k, kr(p) + " kr", num(p), ty(p), "Del totalprisen på " + k + ".", { steg: [kr(tot) + " : " + k + " = " + kr(p), sv(ty(p))] }); };
-  GEN7["p.tal.hovud"] = () => { const t = R(1, 3);
-    if (t === 1) { const a = pick([5, 25, 50]), b = (a === 25 ? 4 : 2) * R(2, 60), v = a * b; return mk("Rekn ut i hovudet.", a + " · " + b, nk(v), num(v), String(v), a === 25 ? "25 · 4 = 100. Del " + b + " i firarar: " + b / 4 + " · 100 = " + v + "." : "Halver " + b + " og gong med " + 2 * a + ": " + b / 2 + " · " + 2 * a + " = " + v + ".", { steg: [a === 25 ? b / 4 + " · 100 = " + v : b / 2 + " · " + 2 * a + " = " + v, sv(String(v))] }); }
-    if (t === 2) { const k = R(1, 9), d = R(1, 3), a = 100 * k - d, b = R(11, 99), v = a + b; return mk("Rekn ut i hovudet.", a + " + " + b, String(v), num(v), String(v), "Rund av: " + 100 * k + " + " + b + " = " + (100 * k + b) + ". Trekk så frå " + d + ".", { steg: [100 * k + " + " + b + " = " + (100 * k + b), (100 * k + b) + " − " + d + " = " + v, sv(String(v))] }); }
-    const a = R(11, 999), v = a * 9; return mk("Rekn ut i hovudet.", a + " · 9", nk(v), num(v), String(v), "Gong med 10 og trekk frå éin gong: " + a + " · 10 − " + a + " = " + v + ".", { w: [[a * 10, "Du har gonga med 10. Trekk frå " + a + "."]], steg: [a + " · 10 = " + a * 10, a * 10 + " − " + a + " = " + v, sv(String(v))] }); };
-  GEN7["p.tal.neg"] = () => { const t = R(1, 3);
-    if (t === 1) { const a = R(2, 99), b = R(2, 9); return mk("Rekn ut.", "(−" + a + ") · " + b, n(-a * b), num(-a * b), String(-a * b), "Minus gonger pluss gir minus.", { w: [[a * b, "Eitt minusteikn i ei gonging gir negativt svar."]], steg: [a + " · " + b + " = " + a * b, "Eitt minus: −" + a * b, sv(String(-a * b))] }); }
-    if (t === 2) { const a = R(2, 12), b = R(2, 30); return mk("Rekn ut.", "(−" + a + ") · (−" + b + ")", String(a * b), num(a * b), String(a * b), "Minus gonger minus gir pluss.", { w: [[-a * b, "To minusteikn i ei gonging gir positivt svar."]], steg: [a + " · " + b + " = " + a * b, "To minus: +" + a * b, sv(String(a * b))] }); }
-    const a = R(2, 20), b = R(2, 20); return mk("Rekn ut.", "−" + a * b + " : " + b, n(-a), num(-a), String(-a), "Minus delt på pluss gir minus.", { w: [[a, "Eitt minusteikn i ei deling gir negativt svar."]], steg: [a * b + " : " + b + " = " + a, "Eitt minus: −" + a, sv(String(-a))] }); };
   GEN7["p.tal.rekkje"] = () => { const t = R(1, 3);
     if (t === 1) { const a = R(1, 50), b = R(2, 9), c = R(5, 20), d = R(1, c - 1), r = a + b * (c - d); return mk("Rekn ut.", a + " + " + b + " · (" + c + " − " + d + ")", String(r), num(r), String(r), "Parentes, så gonging, så pluss.", { w: [[(a + b) * (c - d), "Gonginga kjem før plusset."]], steg: [c + " − " + d + " = " + (c - d), b + " · " + (c - d) + " = " + b * (c - d), a + " + " + b * (c - d) + " = " + r, sv(String(r))] }); }
     if (t === 2) { const a = R(1, 30), b = R(1, 30), c = R(2, 9), d = R(1, 50), r = (a + b) * c - d; return mk("Rekn ut.", "(" + a + " + " + b + ") · " + c + " − " + d, n(r), num(r), ty(r), "Parentes, så gonging, så minus.", { steg: [a + " + " + b + " = " + (a + b), (a + b) + " · " + c + " = " + (a + b) * c, (a + b) * c + " − " + d + " = " + n(r), sv(ty(r))] }); }
     const a = R(2, 12), b = R(2, 12), c = R(2, 12), d = R(2, 12), r = a * b + c * d; return mk("Rekn ut.", a + " · " + b + " + " + c + " · " + d, String(r), num(r), String(r), "Rekn begge gongingane først, legg så saman.", { w: [[(a * b + c) * d, "Begge gongingane skal reknast før plusset."]], steg: [a + " · " + b + " = " + a * b, c + " · " + d + " = " + c * d, a * b + " + " + c * d + " = " + r, sv(String(r))] }); };
   /* ---------------------------------------------------------------- h2 Brøk */
   function brok(maks) { let p, q; do { q = R(2, maks); p = R(1, q - 1); } while (gcd(p, q) !== 1); return [p, q]; }
-  GEN7["3.1"] = () => { const t = R(1, 3), [p, q] = brok(40), k = R(2, 12);
-    if (t === 1) return mk("Forkort brøken så langt det går.", fr(k * p, k * q), fr(p, q), frac(p, q, true), p + "/" + q, "Del teljar og nemnar på " + k + ".", { w: [[(k * p) / q, "Både teljar og nemnar skal delast på same tal."]], steg: [k * p + " : " + k + " = " + p, k * q + " : " + k + " = " + q, sv(p + "/" + q)] });
-    if (t === 2) return mk("Skriv brøken i enklaste form.", fr(k * p, k * q) + " = ?", fr(p, q), frac(p, q, true), p + "/" + q, "Største tal som går opp i både " + k * p + " og " + k * q + " er " + k * gcd(p, q) + ".", { steg: ["Del begge på " + k, sv(p + "/" + q)] });
-    const a = k * p, b = k * q, ord = pick(["elevar har sykkel", "av kakene er med sjokolade", "av elevane går til skulen", "av kortspela er nye"]); return mk(a + " av " + b + " " + ord + ". Skriv delen som ein brøk i enklaste form.", "", fr(p, q), frac(p, q, true), p + "/" + q, "Delen er " + a + "/" + b + ". Forkort med " + k + ".", { steg: [a + "/" + b, "Forkort med " + k, sv(p + "/" + q)] }); };
-  GEN7["3.2"] = () => { const t = R(1, 3), [a, b] = brok(20), k = R(2, 12);
-    if (t === 1) return mk("Kva skal stå i staden for spørsmålsteiknet?", fr(a, b) + " = " + fr("?", b * k), fr(a * k, b * k), { t: "any", a: [num(a * k), { t: "frac", v: a * k + "/" + b * k, exact: true }] }, String(a * k), "Nemnaren er gonga med " + k + ". Gong teljaren med " + k + " òg.", { steg: [b + " · " + k + " = " + b * k, a + " · " + k + " = " + a * k, sv(String(a * k))] });
-    if (t === 2) return mk("Kva skal stå i staden for spørsmålsteiknet?", fr(a, b) + " = " + fr(a * k, "?"), fr(a * k, b * k), { t: "any", a: [num(b * k), { t: "frac", v: a * k + "/" + b * k, exact: true }] }, String(b * k), "Teljaren er gonga med " + k + ". Gong nemnaren med " + k + " òg.", { steg: [a + " · " + k + " = " + a * k, b + " · " + k + " = " + b * k, sv(String(b * k))] });
-    return mk("Utvid brøken slik at nemnaren blir " + b * k + ".", fr(a, b), fr(a * k, b * k), { t: "frac", v: a * k + "/" + b * k, exact: true }, a * k + "/" + b * k, "Gong teljar og nemnar med " + k + ".", { steg: ["Gong med " + k + " oppe og nede", sv(a * k + "/" + b * k)] }); };
-  GEN7["3.4"] = () => { const t = R(1, 3), h = R(0, 3), base = t === 1 ? 10 : t === 2 ? 100 : 1000; let x; do { x = R(1, base - 1); } while (x % 10 === 0 && base > 10);
-    const tot = h * base + x, rr = red(tot, base), v = tot / base;
-    return mk("Skriv som brøk i enklaste form.", n(v), frv(tot, base), frac(tot, base, true), fty(tot, base), n(v) + " = " + tot + "/" + base + (gcd(tot, base) > 1 ? ". Forkort med " + gcd(tot, base) + "." : "."), { steg: [n(v) + " = " + tot + "/" + base, sv(rr[0] + "/" + rr[1])] }); };
   GEN7["3.5"] = () => { const t = R(1, 3), d = t === 1 ? 10 : t === 2 ? 100 : 1000, h = R(0, 9); let k; do { k = R(1, d - 1); } while (k % 10 === 0 && d > 10);
     const tel = h * d + k, v = rn(tel / d);
     return mk("Skriv som desimaltal.", fr(tel, d), n(v), num(v, { nofrac: true }), ty(v), ["Tidelar: eitt siffer etter komma.", "Hundredelar: to siffer etter komma.", "Tusendelar: tre siffer etter komma."][t - 1], { steg: [tel + " : " + d + " = " + n(v), sv(ty(v))] }); };
@@ -719,69 +695,23 @@ const __trinn7 = (() => {
     if (t === 1) { const a = R(1, d - 1), b = R(1, d - 1); return mk("Rekn ut.", fr(a, d) + " + " + fr(b, d), frv(a + b, d), frac(a + b, d), fty(a + b, d), "Like nemnarar: legg saman teljarane.", { w: [[rn((a + b) / (2 * d)), "Nemnaren skal ikkje leggjast saman."]], steg: [a + " + " + b + " = " + (a + b), fr(a + b, d) + (gcd(a + b, d) > 1 ? " = " + fty(a + b, d) : ""), sv(fty(a + b, d))].map(String) }); }
     if (t === 2) { const a = R(2, d - 1), b = R(1, a - 1); return mk("Rekn ut.", fr(a, d) + " − " + fr(b, d), frv(a - b, d), frac(a - b, d), fty(a - b, d), "Like nemnarar: trekk frå teljarane.", { steg: [a + " − " + b + " = " + (a - b), sv(fty(a - b, d))] }); }
     const a = R(1, d - 1), b = R(1, d - 1), c = R(1, d - 1); return mk("Rekn ut.", fr(a, d) + " + " + fr(b, d) + " + " + fr(c, d), frv(a + b + c, d), frac(a + b + c, d), fty(a + b + c, d), "Legg saman alle teljarane.", { steg: [a + " + " + b + " + " + c + " = " + (a + b + c), sv(fty(a + b + c, d))] }); };
-  GEN7["4.2"] = () => { const t = R(1, 3), a = R(2, 10), k = R(2, 5), b = a * k, c = R(1, a - 1), d = R(1, b - 1), p = c * k + d;
-    if (t === 1) return mk("Legg saman.", fr(c, a) + " + " + fr(d, b), frv(p, b), frac(p, b), fty(p, b), "Skriv " + fr(c, a) + " som " + fr(c * k, b) + ".", { w: [[rn((c + d) / (a + b)), "Gjer nemnarane like før du legg saman."]], steg: [c + "/" + a + " = " + c * k + "/" + b, c * k + " + " + d + " = " + p, sv(fty(p, b))] });
-    if (t === 2) return mk("Legg saman.", fr(d, b) + " + " + fr(c, a), frv(p, b), frac(p, b), fty(p, b), "Felles nemnar er " + b + ".", { steg: [c + "/" + a + " = " + c * k + "/" + b, d + " + " + c * k + " = " + p, sv(fty(p, b))] });
-    const n1 = nm(); return mk(n1 + " et " + fr(c, a) + " av ei kake om morgonen og " + fr(d, b) + " om kvelden. Kor stor del av kaka åt " + n1 + " til saman?", "", frv(p, b), frac(p, b), fty(p, b), "Felles nemnar " + b + ": " + fr(c * k, b) + " + " + fr(d, b) + ".", { steg: [c + "/" + a + " = " + c * k + "/" + b, sv(fty(p, b))] }); };
-  GEN7["4.3"] = () => { const t = R(1, 3), b = R(2, 9), k = R(2, 5), d = b * k; let a, c; do { a = R(1, d - 1); c = R(1, b - 1); } while (a * b <= c * d);
-    const p = a - c * k;
-    if (t === 1) return mk("Trekk frå.", fr(a, d) + " − " + fr(c, b), frv(p, d), frac(p, d), fty(p, d), "Skriv " + fr(c, b) + " som " + fr(c * k, d) + ".", { steg: [c + "/" + b + " = " + c * k + "/" + d, a + " − " + c * k + " = " + p, sv(fty(p, d))] });
-    if (t === 2) { const r = d - c * k; return mk("Rekn ut.", "1 − " + fr(c, b), frv(r, d), frac(r, d), fty(r, d), "1 = " + fr(d, d) + ".", { steg: ["1 = " + d + "/" + d, c + "/" + b + " = " + c * k + "/" + d, sv(fty(r, d))] }); }
-    return mk("Ei flaske var " + fr(a, d) + " full. Du drakk " + fr(c, b) + " av flaska. Kor mykje er att?", "", frv(p, d), frac(p, d), fty(p, d), "Felles nemnar " + d + ": " + fr(a, d) + " − " + fr(c * k, d) + ".", { steg: [c + "/" + b + " = " + c * k + "/" + d, sv(fty(p, d))] }); };
-  GEN7["p.brok.pm"] = () => { const t = R(1, 3); let b, d; do { b = R(2, 10); d = R(2, 10); } while (b === d); const a = R(1, b - 1), c = R(1, d - 1), L = b * d / gcd(b, d);
-    const plus = t !== 2 || a * d < c * b ? (t === 2 ? false : true) : false; const A = plus ? [a, b, c, d] : (a * d >= c * b ? [a, b, c, d] : [c, d, a, b]);
-    const p = plus ? A[0] * L / A[1] + A[2] * L / A[3] : A[0] * L / A[1] - A[2] * L / A[3];
-    return mk(t === 3 ? "Rekn ut og forkort svaret." : "Rekn ut.", fr(A[0], A[1]) + (plus ? " + " : " − ") + fr(A[2], A[3]), frv(p, L), frac(p, L, t === 3), fty(p, L), "Felles nemnar " + L + ".", { w: [[rn((A[0] + A[2]) / (A[1] + A[3])), "Nemnarane kan ikkje leggjast saman."]], steg: [A[0] + "/" + A[1] + " = " + A[0] * L / A[1] + "/" + L, A[2] + "/" + A[3] + " = " + A[2] * L / A[3] + "/" + L, sv(fty(p, L))] }); };
-  GEN7["p.brok.konv"] = () => { const t = R(1, 3), den = pick([2, 4, 5, 10, 20, 25, 50, 100]); let nu; do { nu = R(1, den - 1); } while (gcd(nu, den) !== 1); const v = nu / den;
-    if (t === 1) return mk("Skriv som prosent.", fr(nu, den), n(v * 100) + " %", num(v * 100), ty(v * 100), "Utvid til hundredelar: " + fr(nu * 100 / den, 100) + " = " + n(v * 100) + " %.", { steg: [nu + "/" + den + " = " + rn(nu * 100 / den) + "/100", sv(ty(rn(v * 100)))] });
-    if (t === 2) return mk("Skriv som desimaltal.", fr(nu, den), n(v), num(v, { nofrac: true }), ty(v), "Del " + nu + " på " + den + ".", { steg: [nu + " : " + den + " = " + n(v), sv(ty(v))] });
-    return mk("Skriv som brøk i enklaste form.", n(v * 100) + " %", fr(nu, den), frac(nu, den, true), nu + "/" + den, n(v * 100) + " % = " + fr(n(v * 100), 100) + ". Forkort.", { steg: [n(v * 100) + "/100", sv(nu + "/" + den)] }); };
-  GEN7["p.brok.del"] = () => { const t = R(1, 3), [a, b] = brok(10), m = R(2, 40), N = b * m, del = a * m;
-    if (t === 1) return mk("Ein klasse har " + N + " elevar. " + fr(a, b) + " av dei spelar eit instrument. Kor mange spelar eit instrument?", "", String(del), num(del), String(del), N + " : " + b + " = " + m + ". " + m + " · " + a + " = " + del + ".", { steg: [N + " : " + b + " = " + m, m + " · " + a + " = " + del, sv(String(del))] });
-    if (t === 2) return mk("Ein tur er " + N + " km. Du har gått " + fr(a, b) + " av turen. Kor mange kilometer er att?", "", (N - del) + " km", num(N - del), String(N - del), "Gått: " + del + " km. Att: " + N + " − " + del + " = " + (N - del) + " km.", { w: [[del, "Det er kor langt du har gått. Spørsmålet er kor mykje som er att."]], steg: [N + " : " + b + " · " + a + " = " + del, N + " − " + del + " = " + (N - del), sv(String(N - del))] });
-    return mk(nm() + " har lese " + del + " sider. Det er " + fr(a, b) + " av boka. Kor mange sider har boka?", "", String(N), num(N), String(N), "Éin " + b + "-del er " + del + " : " + a + " = " + m + " sider. Heile boka: " + m + " · " + b + " = " + N + ".", { steg: [del + " : " + a + " = " + m, m + " · " + b + " = " + N, sv(String(N))] }); };
-  GEN7["n.s.brok"] = () => { let b, d, a, c; do { b = pick([2, 3, 4, 5, 6, 8, 10, 12]); d = pick([2, 3, 4, 5, 6, 8, 10, 12]); a = R(1, b - 1); c = R(1, d - 1); } while (b === d || gcd(a, b) !== 1 || gcd(c, d) !== 1 || a / b + c / d >= 1); const L = b * d / gcd(b, d), p = a * L / b + c * L / d, rest = L - p, n1 = nm(); let n2; do { n2 = nm(); } while (n2 === n1);
-    return samansett7(n1 + " les " + fr(a, b) + " av ei bok på måndag og " + fr(c, d) + " på tysdag.", [
-      D("Kor stor del av boka har " + n1 + " lese?", frv(p, L), frac(p, L), fty(p, L), "Felles nemnar " + L + ": " + fty(p, L) + "."),
-      D("Kor stor del av boka er att?", frv(rest, L), frac(rest, L), fty(rest, L), "1 − " + fty(p, L) + " = " + fty(rest, L) + "."),
-      D("Boka har " + L * 4 + " sider. Kor mange sider er att?", String(rest * 4), num(rest * 4), String(rest * 4), fty(rest, L) + " av " + L * 4 + " = " + rest * 4 + ".")]); };
+  GEN7["4.2"] = () => { const P = P7("4.2"), t = R(1, 4); let a, k, b, c, d; do { a = Rr(P.nemnar); k = Rr(P.faktor); b = a * k; c = R(1, a - 1); d = R(1, b - 1); } while (b > P.maksNemnar || gcd(c, a) !== 1 || gcd(d, b) !== 1 || (t === 3 && c * k + d >= b) || (t === 4 && c * k + d < b));
+    const h = t === 2 ? Rr(P.heile) : 0, p = (h * a + c) * k + d, steg = [c + "/" + a + " = " + c * k + "/" + b, c * k + " + " + d + " = " + (c * k + d), sv(fty(p, b))];
+    if (t === 1) return mk("Legg saman.", fr(c, a) + " + " + fr(d, b), frv(p, b), frac(p, b), fty(p, b), "Skriv " + fr(c, a) + " som " + fr(c * k, b) + ".", { w: [[rn((c + d) / (a + b)), "Gjer nemnarane like før du legg saman."]], steg });
+    if (t === 2) return mk("Legg saman. Svaret kan vere ein brøk eller eit blanda tal.", blanda(h, c, a) + " + " + fr(d, b), frv(p, b), frac(p, b), fty(p, b), "Skriv " + fr(c, a) + " som " + fr(c * k, b) + ". Hugs heile " + h + ".", { steg: [h + " " + c + "/" + a + " = " + (h * a + c) * k + "/" + b, (h * a + c) * k + " + " + d + " = " + p, sv(fty(p, b))] });
+    const n1 = nm();
+    if (t === 3) return mk(n1 + " et " + fr(c, a) + " av ei kake om morgonen og " + fr(d, b) + " om kvelden. Kor stor del av kaka åt " + n1 + " til saman?", "", frv(p, b), frac(p, b), fty(p, b), "Felles nemnar " + b + ": " + fr(c * k, b) + " + " + fr(d, b) + ".", { steg });
+    return mk(n1 + " går " + fr(c, a) + " km til butikken og " + fr(d, b) + " km vidare til skulen. Kor langt går " + n1 + " til saman?", "", frv(p, b) + " km", frac(p, b), fty(p, b), "Felles nemnar " + b + ": " + fr(c * k, b) + " + " + fr(d, b) + ".", { steg }); };
   /* ---------------------------------------------------------------- h3 Prosent */
-  GEN7["5.1"] = () => { const t = R(1, 3); const p = t === 3 ? R(1, 99) + 0.5 : t === 2 ? R(101, 300) : R(1, 99);
-    return mk("Skriv som desimaltal.", n(p) + " %", n(p / 100), num(p / 100, { nopct: true }), ty(p / 100), "Prosent betyr hundredelar: del på 100.", { w: [[rn(p / 10), "Del på 100, ikkje på 10."]], steg: [n(p) + " : 100 = " + n(p / 100), sv(ty(p / 100))] }); };
-  GEN7["5.2"] = () => { const t = R(1, 3); const p = t === 3 ? R(1, 99) + 0.5 : t === 2 ? R(101, 300) : R(1, 99);
-    return mk("Skriv som prosent.", n(p / 100), n(p) + " %", num(p), ty(p), "Gong med 100.", { w: [[rn(p / 10), "Gong med 100, ikkje med 10."]], steg: [n(p / 100) + " · 100 = " + n(p), sv(ty(p))] }); };
-  GEN7["5.3"] = () => { const t = R(1, 3);
-    if (t === 1) { const p = pick([10, 20, 25, 50, 75, 5, 1, 2, 30, 40, 60, 70, 80, 90]), N = 20 * R(1, 100), v = rn(p * N / 100); return mk("Finn " + p + " % av " + nk(N) + ".", "", n(v), num(v), ty(v), "10 % av " + nk(N) + " er " + n(N / 10) + ". Bruk det til å finne " + p + " %.", { steg: ["1 % = " + n(N / 100), p + " % = " + n(v), sv(ty(v))] }); }
-    if (t === 2) { const p = pick([10, 20, 25, 50]), N = 4 * R(5, 500), v = rn(p * N / 100); return mk("Rekn ut i hovudet: " + p + " % av " + nk(N) + ".", p + " % · " + nk(N), n(v), num(v), ty(v), p + " % er " + fr(1, 100 / p) + ": del " + nk(N) + " på " + 100 / p + ".", { steg: [p + " % = 1/" + 100 / p, nk(N) + " : " + 100 / p + " = " + n(v), sv(ty(v))] }); }
-    const p = pick([10, 15, 20, 25, 30, 40, 50]), N = 10 * R(5, 300), v = rn(p * N / 100); return mk("Ein sykkel kostar " + nk(N) + " kr. Du har spart " + p + " % av prisen. Kor mykje har du spart?", "", n(v) + " kr", num(v), ty(v), n(p / 100) + " · " + nk(N) + " = " + n(v) + ".", { steg: [n(p / 100) + " · " + nk(N), "= " + n(v), sv(ty(v))] }); };
-  GEN7["5.4"] = () => { const t = R(1, 3), N = 10 * R(5, 400), p = pick([10, 20, 25, 30, 40, 50, 15, 5]), rab = rn(N * p / 100), ny = N - rab, vare = pick(["Ei jakke", "Eit par joggesko", "Ein sekk", "Eit brettspel", "Ein hjelm", "Ei klokke"]);
+  GEN7["5.4"] = () => { const P = P7("5.4"), t = R(1, 3), N = 20 * Rr(P.pris), p = pick(P.prosent), rab = N * p / 100, ny = N - rab, vare = pick(["Ei jakke", "Eit par joggesko", "Ein sekk", "Eit brettspel", "Ein hjelm", "Ei klokke"]);
     if (t === 1) return mk(vare + " kostar " + nk(N) + " kr. Det er " + p + " % rabatt. Kva kostar vara no?", "", nk(ny) + " kr", num(ny), ty(ny), "Rabatt: " + n(rab) + " kr. " + nk(N) + " − " + n(rab) + " = " + nk(ny) + ".", { w: [[rab, "Det er rabatten. Spørsmålet er den nye prisen."]], steg: [p + " % av " + N + " = " + rab, N + " − " + rab + " = " + ny, sv(ty(ny))] });
     if (t === 2) return mk(vare + " kostar " + nk(N) + " kr. Du får " + p + " % rabatt. Kor mange kroner sparer du?", "", n(rab) + " kr", num(rab), ty(rab), p + " % av " + nk(N) + " = " + n(rab) + ".", { w: [[ny, "Det er den nye prisen. Spørsmålet er kor mykje du sparer."]], steg: [p + " % av " + N + " = " + rab, sv(ty(rab))] });
     return mk(vare + " er sett ned frå " + nk(N) + " kr til " + nk(ny) + " kr. Kor mange prosent er rabatten?", "", p + " %", num(p), String(p), "Rabatten er " + n(rab) + " kr. " + n(rab) + " av " + nk(N) + " er " + p + " %.", { steg: [N + " − " + ny + " = " + rab, rab + " : " + N + " · 100 = " + p, sv(String(p))] }); };
-  GEN7["5.5"] = () => { const t = R(1, 3); let b, a, r; do { b = pick([2, 4, 5, 10, 20, 25, 40, 50, 100, 200, 400, 500]); a = R(1, b - 1); r = a * 100 / b; } while (r % 0.5);
-    const ctx = pick(["elevar har katt", "kampar enda uavgjort", "frø spirte", "oppgåver var rette", "bilar var elektriske", "svar var ja"]);
-    if (t === 1) return mk(a + " av " + b + " " + ctx + ". Kor mange prosent er det?", "", n(r) + " %", num(r), ty(r), a + " : " + b + " · 100 = " + n(r) + " %.", { w: [[rn(b / a * 100), "Del delen på heilskapen, ikkje omvendt."]], steg: [a + " : " + b + " = " + n(a / b), n(a / b) + " · 100 = " + n(r), sv(ty(r))] });
-    if (t === 2) return mk("Kor mange prosent er " + a + " av " + b + "?", fr(a, b) + " · 100 %", n(r) + " %", num(r), ty(r), "Del og gong med 100.", { steg: [a + "/" + b + " = " + n(a / b), sv(ty(r))] });
-    return mk("Skriv brøken som prosent.", fr(a, b), n(r) + " %", num(r), ty(r), a + " : " + b + " = " + n(a / b) + " = " + n(r) + " %.", { steg: [a + " : " + b + " = " + n(a / b), sv(ty(r))] }); };
-  GEN7["p.pros.del"] = () => { const t = R(1, 3), p = pick([5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 80]), N = 20 * R(1, 150), D2 = rn(p * N / 100);
-    if (t === 1) return mk("Finn " + p + " % av " + nk(N) + ".", "", n(D2), num(D2), ty(D2), n(p / 100) + " · " + nk(N) + " = " + n(D2) + ".", { steg: [n(p / 100) + " · " + N + " = " + D2, sv(ty(D2))] });
-    if (t === 2) return mk("Kor mange prosent er " + n(D2) + " av " + nk(N) + "?", "", p + " %", num(p), String(p), n(D2) + " : " + nk(N) + " · 100 = " + p + ".", { w: [[rn(N / D2 * 100), "Del delen på heilskapen."]], steg: [D2 + " : " + N + " = " + n(p / 100), sv(String(p))] });
-    return mk(p + " % av elevane på ein skule et i kantina. Det er " + n(D2) + " elevar. Kor mange elevar går på skulen?", "", nk(N), num(N), String(N), "1 % er " + n(D2) + " : " + p + " = " + n(rn(D2 / p)) + ". 100 % er " + nk(N) + ".", { steg: [D2 + " : " + p + " = " + rn(D2 / p), rn(D2 / p) + " · 100 = " + N, sv(String(N))] }); };
-  GEN7["n.s.prosent"] = () => { let N, p, A; do { N = pick([20, 25, 40, 50, 60, 80, 100, 120, 200, 250, 300, 400]); p = pick([10, 20, 25, 30, 40, 50, 60, 75]); A = N * p / 100; } while (!Number.isInteger(A));
-    const lag = pick(["fotball", "handball", "kor", "korps", "sjakk", "klatring"]);
-    return samansett7("På ein skule går det " + N + " elevar. " + p + " % av dei er med i " + lag + ".", [
-      D("Kor mange elevar er med i " + lag + "?", String(A), num(A), String(A), p + " % av " + N + " = " + A + "."),
-      D("Kor mange elevar er ikkje med?", String(N - A), num(N - A), String(N - A), N + " − " + A + " = " + (N - A) + "."),
-      D("Kor mange prosent er ikkje med?", (100 - p) + " %", num(100 - p), String(100 - p), "100 % − " + p + " % = " + (100 - p) + " %.")]); };
   /* ---------------------------------------------------------------- h6 Likningar */
   GEN7["8.1"] = () => { const t = R(1, 3), x = R(-20, 99), a = R(1, 99);
     if (t === 1) return mk("Løys likninga.", X + " + " + a + " = " + n(x + a), X + " = " + n(x), xs(x), "x=" + x, "Trekk frå " + a + " på begge sider.", { w: [[x + 2 * a, "For å få x åleine må du trekkje frå " + a + "."]], steg: ["x = " + n(x + a) + " − " + a, "x = " + n(x), sv("x=" + x)] });
     if (t === 2) return mk("Løys likninga.", X + " − " + a + " = " + n(x - a), X + " = " + n(x), xs(x), "x=" + x, "Legg til " + a + " på begge sider.", { w: [[x - 2 * a, "For å få x åleine må du leggje til " + a + "."]], steg: ["x = " + n(x - a) + " + " + a, "x = " + n(x), sv("x=" + x)] });
     return mk("Løys likninga.", a + " + " + X + " = " + n(x + a), X + " = " + n(x), xs(x), "x=" + x, "Kva tal må leggjast til " + a + " for å få " + n(x + a) + "?", { steg: ["x = " + n(x + a) + " − " + a, "x = " + n(x), sv("x=" + x)] }); };
-  GEN7["8.2"] = () => { const t = R(1, 3), a = R(2, 12), x = nz(-20, 60);
-    if (t === 1) return mk("Løys likninga.", a + X + " = " + n(a * x), X + " = " + n(x), xs(x), "x=" + x, "Del begge sider på " + a + ".", { w: [[a * a * x, "Du skal dele på " + a + ", ikkje gonge."]], steg: ["x = " + n(a * x) + " : " + a, "x = " + n(x), sv("x=" + x)] });
-    if (t === 2) return mk("Løys likninga.", n(a * x) + " = " + a + X, X + " = " + n(x), xs(x), "x=" + x, "Del begge sider på " + a + ".", { steg: ["x = " + n(a * x) + " : " + a, "x = " + n(x), sv("x=" + x)] });
-    const y = R(2, 60); return mk(a + " like store pakkar veg " + a * y + " gram til saman. Kor mange gram veg éin pakke (" + X + ")?", a + X + " = " + a * y, y + " g", num(y), String(y), "Del " + a * y + " på " + a + ".", { steg: [a + "x = " + a * y, "x = " + y, sv(String(y))] }); };
   GEN7["8.6"] = () => { const t = R(1, 3), a = R(1, 60), b = R(-20, 80), op = pick(["<", ">"]), s = op === "<" ? "&lt;" : "&gt;";
     if (t === 1) return mk("Løys ulikskapen.", X + " + " + a + " " + s + " " + n(b), X + " " + s + " " + n(b - a), { t: "ineq", v: "x" + op + (b - a) }, "x" + op + (b - a), "Trekk frå " + a + " på begge sider. Teiknet blir ståande.", { steg: ["x " + op + " " + b + " − " + a, "x " + op + " " + (b - a), sv("x" + op + (b - a))] });
     if (t === 2) return mk("Løys ulikskapen.", X + " − " + a + " " + s + " " + n(b), X + " " + s + " " + n(b + a), { t: "ineq", v: "x" + op + (b + a) }, "x" + op + (b + a), "Legg til " + a + " på begge sider.", { steg: ["x " + op + " " + b + " + " + a, "x " + op + " " + (b + a), sv("x" + op + (b + a))] });
@@ -793,7 +723,194 @@ const __trinn7 = (() => {
   GEN7["p.likn.tekst"] = () => { const t = R(1, 3);
     if (t === 1) { const x = R(2, 60), m = R(2, 9), p = R(1, 50); return mk("Eg tenkjer på eit tal. Når eg gongar det med " + m + " og legg til " + p + ", får eg " + (m * x + p) + ". Kva er talet?", m + X + " + " + p + " = " + (m * x + p), String(x), num(x), String(x), "Trekk frå " + p + " og del på " + m + ".", { steg: [m + "x = " + m * x, "x = " + x, sv(String(x))] }); }
     if (t === 2) { const s = R(3, 40), k = R(2, 5), tot = s * (k + 1); return mk("Ein stor fisk veg " + k + " gonger så mykje som ein liten fisk. Til saman veg dei " + tot + " hekto. Kor mykje veg den vesle fisken?", X + " + " + k + X + " = " + tot, s + " hekto", num(s), String(s), (k + 1) + "x = " + tot + ", x = " + s + ".", { steg: [(k + 1) + "x = " + tot, "x = " + s, sv(String(s))] }); }
-    const b = R(3, 30), d = R(2, 10), O = 2 * (b + b + d); return mk("Eit rektangel er " + d + " cm lengre enn det er breitt. Omkrinsen er " + O + " cm. Kor breitt er rektangelet?", "2" + X + " + 2(" + X + " + " + d + ") = " + O, b + " cm", num(b), String(b), "4x + " + 2 * d + " = " + O + ", så x = " + b + ".", { steg: ["4x = " + (O - 2 * d), "x = " + b, sv(String(b))] }); };
-  return { GEN7 };
+    const P = P7("p.likn.tekst"), b = Rr(P.breidd), d = Rr(P.lengre), O = 2 * (b + b + d); return mk("Eit rektangel er " + d + " cm lengre enn det er breitt. Omkrinsen er " + O + " cm. Kor breitt er rektangelet?", X + " + " + X + " + " + d + " = " + O / 2, b + " cm", num(b), String(b), "Breidd og lengd er til saman halve omkrinsen: " + O + " : 2 = " + O / 2 + " cm.", { w: [[(O - d) / 2, "Breidda og lengda er til saman berre halve omkrinsen."]], steg: [O + " : 2 = " + O / 2, "x + x + " + d + " = " + O / 2, "2x = " + (O / 2 - d), "x = " + b, sv(String(b))] }); };
+  /* ================================================================ v9.0 (økt 2b, D2): utvida trinnvariantar
+   * PARAM7 samlar talområde og tal steg per type for dei typane som er skrivne om i 2b, slik at økt 2c (vanskegrad) kan styre dei.
+   * Format: [min, maks] er heiltalsområde (begge med). «ledd» og «delar» er tal rekneoperasjonar eller delspørsmål.
+   * Generatorane les berre PARAM7 og endrar det aldri. Trinn 10 bruker aldri GEN7, så AK9 er uråka. */
+  const PARAM7 = {
+    "p.tal.hovud": { gongMed: [5, 25, 50], gongMaks: 200, hundrar: [1, 19], unna: [1, 4], leggTil: [11, 99], tal: [11, 999], nesten: [9, 11, 99], kvart: [3, 250] },
+    "p.tal.neg": { gongNeg: [2, 99], gongPos: [2, 9], delSvar: [2, 20], delMed: [2, 20], start: [1, 60], ledd: 3, leddTal: [1, 60] },
+    "1.2": { start: [-15, 20], sokk: [1, 20] },
+    "1.4": { tal: [1, 40], kor: [3, 4] },
+    "1.7": { kaldast: [1, 30], stig: [1, 25], start: [-10, 25], fall: [1, 20], dognSkilnad: 25, perTime: [1, 5], timar: [2, 8], tidelar: [1, 300], varmareTidelar: [1, 200] },
+    "p.likn.tekst": { breidd: [3, 30], lengre: [2, 10] },
+    "2.6": { tal: [1001, 99999], desimalar: [1, 2] },
+    "p.tal.avrund": { heile: [10000, 99999], til: [10, 100, 1000], desimal: [1001, 99999], overslagA: [18, 99], overslagB: [3, 9] },
+    "3.1": { maksNemnar: 40, faktor: [2, 12] },
+    "3.2": { maksNemnar: 20, faktor: [2, 16] },
+    "3.4": { heile: [0, 9] },
+    "p.brok.konv": { nemnarar: [2, 4, 5, 8, 10, 20, 25, 40, 50, 100, 200, 250, 500, 1000], heile: [0, 2] },
+    "4.2": { nemnar: [2, 12], faktor: [2, 6], maksNemnar: 48, heile: [1, 3] },
+    "4.3": { nemnar: [2, 12], faktor: [2, 6], maksFelles: 40, heile: [1, 5] },
+    "p.brok.pm": { nemnar: [2, 12], maksFelles: 40, heile: [1, 5] },
+    "p.brok.del": { maksNemnar: 12, gong: [2, 50] },
+    "5.1": { heile: [1, 99], over100: [101, 300], tideler: [1, 1999] },
+    "5.2": { heile: [1, 99], over100: [101, 300], tideler: [1, 1999] },
+    "5.3": { prosent: [1, 2, 5, 10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90], hovud: [10, 20, 25, 50], tal: [1, 250], sykkel: [25, 400], sykkelProsent: [5, 90] },
+    "5.4": { pris: [3, 250], prosent: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 75] },
+    "5.5": { heilskap: [2, 4, 5, 8, 10, 20, 25, 40, 50, 80, 100, 125, 200, 250, 400, 500, 1000], maksDesimalar: 1 },
+    "p.pros.del": { prosent: [5, 95], steg: 5, tal: [1, 150] },
+    "8.2": { koeff: [2, 15], losning: [-50, 150], pakke: [2, 150] },
+    "n.s.prosent": { elevar: [1, 40], prosent: [5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 80], innsamling: [10, 200], delar: 3 },
+    "n.s.brok": { nemnarar: [2, 3, 4, 5, 6, 8, 10, 12], maksFelles: 24, maksSider: 400, stykke: [6, 8, 10, 12, 16], delar: 3 }
+  };
+  const P7 = id => PARAM7[id];
+  const Rr = a => R(a[0], a[1]);
+  const lcm7 = (a, b) => a / gcd(a, b) * b;
+  /** Blanda tal til visning: «2 ¾» med brøkstrek (ovf). Heile tal utan brøk blir viste som tal. */
+  const blanda = (h, p, q) => (h ? h + " " : "") + fr(p, q);
+  /** Redusert ekte brøk med nemnar i [lo, hi]. */
+  function ekte(lo, hi) { let p, q; do { q = R(lo, hi); p = R(1, q - 1); } while (gcd(p, q) !== 1); return [p, q]; }
+
+  /* ---------------------------------------------------------------- h1 */
+  GEN7["p.tal.hovud"] = () => { const P = P7("p.tal.hovud"), t = R(1, 4);
+    if (t === 1) { const a = pick(P.gongMed), b = a === 25 ? 4 * R(2, P.gongMaks / 4) : 2 * R(2, P.gongMaks / 2), v = a * b;
+      return mk("Rekn ut i hovudet.", a + " · " + b, nk(v), num(v), String(v), a === 25 ? "25 · 4 = 100. Del " + b + " i firarar: " + b / 4 + " · 100 = " + nk(v) + "." : "Halver " + b + " og gong med " + 2 * a + ": " + b / 2 + " · " + 2 * a + " = " + nk(v) + ".", { w: [[a * b / 10, "Sjekk kor mange nullar svaret skal ha."]], steg: [a === 25 ? b / 4 + " · 100 = " + v : b / 2 + " · " + 2 * a + " = " + v, sv(String(v))] }); }
+    if (t === 2) { const k = Rr(P.hundrar), d = Rr(P.unna), a = 100 * k - d, b = Rr(P.leggTil), v = a + b;
+      return mk("Rekn ut i hovudet.", nk(a) + " + " + b, nk(v), num(v), String(v), "Rund av: " + nk(100 * k) + " + " + b + " = " + nk(100 * k + b) + ". Trekk så frå " + d + ".", { w: [[v + 2 * d, "Du runda av opp. Då må du trekkje frå att."]], steg: [100 * k + " + " + b + " = " + (100 * k + b), (100 * k + b) + " − " + d + " = " + v, sv(String(v))] }); }
+    if (t === 3) { const m = pick(P.nesten), a = m === 99 ? R(2, 99) : Rr(P.tal), v = a * m, rund = m === 11 ? 10 : m + 1, w = a * rund;
+      const how = m === 11 ? "Gong med 10 og legg til éin gong: " + a + " · 10 + " + a + " = " + nk(v) + "." : "Gong med " + rund + " og trekk frå éin gong: " + a + " · " + rund + " − " + a + " = " + nk(v) + ".";
+      return mk("Rekn ut i hovudet.", a + " · " + m, nk(v), num(v), String(v), how, { w: [[w, m === 11 ? "Du har gonga med 10. Legg til " + a + "." : "Du har gonga med " + rund + ". Trekk frå " + a + "."]], steg: [a + " · " + rund + " = " + w, (m === 11 ? w + " + " + a : w + " − " + a) + " = " + v, sv(String(v))] }); }
+    const kvart = R(1, 2) === 1, b = kvart ? 4 * Rr(P.kvart) : Rr(P.tal), f = kvart ? 0.25 : 0.5, v = rn(b * f);
+    return mk("Rekn ut i hovudet.", n(f) + " · " + nk(b), n(v), num(v), ty(v), kvart ? "0,25 er ein firedel. Del " + nk(b) + " på 4." : "0,5 er ein halv. Del " + nk(b) + " på 2.", { w: [[rn(b * f * 10), "Svaret skal vere mindre enn " + nk(b) + "."]], steg: [nk(b) + " : " + (kvart ? 4 : 2) + " = " + n(v), sv(ty(v))] }); };
+  GEN7["p.tal.neg"] = () => { const P = P7("p.tal.neg"), t = R(1, 3);
+    if (t === 1) { const a = Rr(P.gongNeg), b = Rr(P.gongPos), v = -a * b;
+      return mk("Rekn ut.", "(−" + a + ") · " + b, n(v), num(v), String(v), "Du legg saman −" + a + " heile " + b + " gonger. Svaret blir negativt.", { w: [[a * b, "Du legg saman negative tal. Då blir svaret negativt."]], steg: [a + " · " + b + " = " + a * b, "Svaret er negativt: " + n(v), sv(String(v))] }); }
+    if (t === 2) { const q = Rr(P.delSvar), d = Rr(P.delMed), top = q * d;
+      return mk("Rekn ut.", "−" + top + " : " + d, n(-q), num(-q), String(-q), "Del −" + top + " i " + d + " like store delar. Kvar del er negativ.", { w: [[q, "Eit negativt tal delt på eit positivt tal gir negativt svar."]], steg: [top + " : " + d + " = " + q, "Svaret er negativt: −" + q, sv(String(-q))] }); }
+    const s = Rr(P.start), b = Rr(P.leddTal), c = Rr(P.leddTal), m = b - s, v = m - c;
+    return mk("Rekn ut.", "−" + s + " + " + b + " − " + c, n(v), num(v), String(v), "Rekn frå venstre mot høgre. Bruk tallinja.", { w: [[-s - b - c, "Pluss betyr at du går mot høgre på tallinja."], [s + b - c, "Det første talet er negativt."]], steg: ["−" + s + " + " + b + " = " + n(m), n(m) + " − " + c + " = " + n(v), sv(String(v))] }); };
+
+  /* ---------------------------------------------------------------- h2 */
+  GEN7["3.2"] = () => { const P = P7("3.2"), t = R(1, 3), b = R(2, P.maksNemnar), a = R(1, b - 1), k = Rr(P.faktor);
+    if (t === 1) return mk("Kva skal stå i staden for spørsmålsteiknet?", fr(a, b) + " = " + fr("?", b * k), fr(a * k, b * k), { t: "any", a: [num(a * k), { t: "frac", v: a * k + "/" + b * k, exact: true }] }, String(a * k), "Nemnaren er gonga med " + k + ". Gong teljaren med " + k + " òg.", { w: [[a + (b * k - b), "Du skal gonge, ikkje leggje til."]], steg: [b + " · " + k + " = " + b * k, a + " · " + k + " = " + a * k, sv(String(a * k))] });
+    if (t === 2) return mk("Kva skal stå i staden for spørsmålsteiknet?", fr(a, b) + " = " + fr(a * k, "?"), fr(a * k, b * k), { t: "any", a: [num(b * k), { t: "frac", v: a * k + "/" + b * k, exact: true }] }, String(b * k), "Teljaren er gonga med " + k + ". Gong nemnaren med " + k + " òg.", { w: [[b + (a * k - a), "Du skal gonge, ikkje leggje til."]], steg: [a + " · " + k + " = " + a * k, b + " · " + k + " = " + b * k, sv(String(b * k))] });
+    return mk("Utvid brøken slik at nemnaren blir " + b * k + ".", fr(a, b), fr(a * k, b * k), { t: "frac", v: a * k + "/" + b * k, exact: true }, a * k + "/" + b * k, "Gong teljar og nemnar med " + k + ".", { steg: [b * k + " : " + b + " = " + k, a + " · " + k + " = " + a * k, sv(a * k + "/" + b * k)] }); };
+  GEN7["3.4"] = () => { const P = P7("3.4"), t = R(1, 3), h = Rr(P.heile), base = t === 1 ? 10 : t === 2 ? 100 : 1000; let x; do { x = R(1, base - 1); } while (x % 10 === 0 && base > 10);
+    const tot = h * base + x, rr = red(tot, base), v = tot / base;
+    return mk("Skriv som brøk i enklaste form.", n(v), frv(tot, base), frac(tot, base, true), fty(tot, base), n(v) + " = " + tot + "/" + base + (gcd(tot, base) > 1 ? ". Forkort med " + gcd(tot, base) + "." : "."), { steg: [n(v) + " = " + tot + "/" + base, sv(rr[0] + "/" + rr[1])] }); };
+  /* Verdiar for p.brok.konv: alle reduserte brøkar nu/den med nemnar frå lista, pluss heile 0–2. Rekna éin gong (rein funksjon). */
+  let KONV7 = null;
+  function konvVerdiar() { if (KONV7) return KONV7; const P = P7("p.brok.konv"), ut = []; P.nemnarar.forEach(den => { for (let nu = 1; nu < den; nu++) if (gcd(nu, den) === 1) ut.push([nu, den]); }); KONV7 = ut; return ut; }
+  GEN7["p.brok.konv"] = () => { const P = P7("p.brok.konv"), t = R(1, 6), [nu, den] = pick(konvVerdiar()), h = Rr(P.heile), tel = h * den + nu, v = rn(tel / den), pr = rn(v * 100);
+    const br = fr(tel, den), brT = tel + "/" + den;
+    if (t === 1) return mk("Skriv som prosent.", br, n(pr) + " %", num(pr), ty(pr), "Skriv brøken som desimaltal og gong med 100.", { w: [[v, "Det er desimaltalet. Gong med 100 for å få prosent."]], steg: [tel + " : " + den + " = " + n(v), n(v) + " · 100 = " + n(pr), sv(ty(pr))] });
+    if (t === 2) return mk("Skriv som desimaltal.", br, n(v), num(v, { nofrac: true }), ty(v), "Del " + tel + " på " + den + ".", { w: [[pr, "Det er prosenten. Desimaltalet er 100 gonger mindre."]], steg: [tel + " : " + den + " = " + n(v), sv(ty(v))] });
+    if (t === 3) return mk("Skriv som brøk i enklaste form.", n(pr) + " %", fr(tel, den), frac(tel, den, true), brT, n(pr) + " % = " + n(v) + ". Skriv det som brøk og forkort.", { steg: [n(pr) + " % = " + n(v), n(v) + " = " + brT, sv(brT)] });
+    if (t === 4) return mk("Skriv som brøk i enklaste form.", n(v), fr(tel, den), frac(tel, den, true), brT, "Skriv desimaltalet som tidelar, hundredelar eller tusendelar og forkort.", { steg: [n(v) + " = " + brT, sv(brT)] });
+    if (t === 5) return mk("Skriv som desimaltal.", n(pr) + " %", n(v), num(v, { nopct: true }), ty(v), "Prosent betyr hundredelar: del på 100.", { w: [[rn(pr / 10), "Del på 100, ikkje på 10."]], steg: [n(pr) + " : 100 = " + n(v), sv(ty(v))] });
+    return mk("Skriv som prosent.", n(v), n(pr) + " %", num(pr), ty(pr), "Gong med 100.", { w: [[rn(v * 10), "Gong med 100, ikkje med 10."]], steg: [n(v) + " · 100 = " + n(pr), sv(ty(pr))] }); };
+  GEN7["4.3"] = () => { const P = P7("4.3"), t = R(1, 6);
+    if (t >= 5) { let a, b, c, d; do { [a, b] = ekte(P.nemnar[0], P.nemnar[1]); [c, d] = ekte(P.nemnar[0], P.nemnar[1]); } while (b === d || lcm7(b, d) > P.maksFelles);
+      const h = Rr(P.heile), L = lcm7(b, d), A = (h * b + a) * L / b, C = c * L / d, p = A - C;
+      const ekstra = { steg: [h + " " + a + "/" + b + " = " + (h * b + a) + "/" + b + " = " + A + "/" + L, c + "/" + d + " = " + C + "/" + L, A + " − " + C + " = " + p, sv(fty(p, L))] }, how = "Skriv det blanda talet som brøk. Finn felles nemnar " + L + ".";
+      if (t === 6) return mk("Du har " + blanda(h, a, b) + " meter tau. Du klipper av " + fr(c, d) + " meter. Kor mange meter er att?", "", frv(p, L) + " m", frac(p, L), fty(p, L), how, ekstra);
+      return mk("Trekk frå. Svaret kan vere ein brøk eller eit blanda tal.", blanda(h, a, b) + " − " + fr(c, d), frv(p, L), frac(p, L), fty(p, L), how, ekstra); }
+    if (t === 2) { let a, b, c, d; do { [a, b] = ekte(P.nemnar[0], P.nemnar[1]); [c, d] = ekte(P.nemnar[0], P.nemnar[1]); } while (b === d || lcm7(b, d) > P.maksFelles || a * d <= c * b);
+      const L = lcm7(b, d), p = a * L / b - c * L / d;
+      return mk("Trekk frå.", fr(a, b) + " − " + fr(c, d), frv(p, L), frac(p, L), fty(p, L), "Finn felles nemnar " + L + ".", { w: [[rn((a - c) / Math.abs(b - d)), "Nemnarane skal ikkje trekkjast frå kvarandre."]], steg: [a + "/" + b + " = " + a * L / b + "/" + L, c + "/" + d + " = " + c * L / d + "/" + L, a * L / b + " − " + c * L / d + " = " + p, sv(fty(p, L))] }); }
+    if (t === 4) { const h = Rr(P.heile), [c, b] = ekte(P.nemnar[0], P.nemnar[1]), p = h * b - c;
+      return mk("Rekn ut.", h + " − " + fr(c, b), frv(p, b), frac(p, b), fty(p, b), "Skriv " + h + " som " + fr(h * b, b) + ".", { w: [[h - 1 + rn(c / b), "Du har lagt til brøken. Du skal trekkje han frå."]], steg: [h + " = " + h * b + "/" + b, h * b + " − " + c + " = " + p, sv(fty(p, b))] }); }
+    let b, k, d, a, c; do { b = R(P.nemnar[0], P.nemnar[1]); k = Rr(P.faktor); d = b * k; } while (d > P.maksFelles); do { a = R(1, d - 1); c = R(1, b - 1); } while (a * b <= c * d || gcd(c, b) !== 1 || gcd(a, d) !== 1);
+    const p = a - c * k;
+    if (t === 1) return mk("Trekk frå.", fr(a, d) + " − " + fr(c, b), frv(p, d), frac(p, d), fty(p, d), "Skriv " + fr(c, b) + " som " + fr(c * k, d) + ".", { w: [[rn((a - c) / (d - b)), "Nemnarane skal ikkje trekkjast frå kvarandre."]], steg: [c + "/" + b + " = " + c * k + "/" + d, a + " − " + c * k + " = " + p, sv(fty(p, d))] });
+    return mk("Ei flaske har " + fr(a, d) + " liter saft. Du drikk " + fr(c, b) + " liter. Kor mykje saft er att?", "", frv(p, d) + " L", frac(p, d), fty(p, d), "Felles nemnar " + d + ": " + fr(a, d) + " − " + fr(c * k, d) + ".", { steg: [c + "/" + b + " = " + c * k + "/" + d, a + " − " + c * k + " = " + p, sv(fty(p, d))] }); };
+  GEN7["p.brok.pm"] = () => { const P = P7("p.brok.pm"), t = R(1, 6); let a, b, c, d; do { [a, b] = ekte(P.nemnar[0], P.nemnar[1]); [c, d] = ekte(P.nemnar[0], P.nemnar[1]); } while (b === d || lcm7(b, d) > P.maksFelles || (t === 2 && a * d <= c * b));
+    const L = lcm7(b, d), h = t >= 3 ? Rr(P.heile) : 0, plus = t === 1 || t === 3 || t === 6, A = (h * b + a) * L / b, C = c * L / d, p = plus ? A + C : A - C;
+    const venstre = h ? blanda(h, a, b) : fr(a, b), steg0 = (h ? h + " " + a + "/" + b + " = " + (h * b + a) + "/" + b + " = " : a + "/" + b + " = ") + A + "/" + L;
+    const ekstra = { w: h ? [] : [[rn((a + (plus ? c : -c)) / (b + d)), "Nemnarane skal ikkje leggjast saman eller trekkjast frå."]], steg: [steg0, c + "/" + d + " = " + C + "/" + L, A + (plus ? " + " : " − ") + C + " = " + p, sv(fty(p, L))] };
+    const how = "Felles nemnar " + L + "." + (h ? " Skriv det blanda talet som brøk først." : "");
+    if (t === 5) return mk("Ei kanne har " + venstre + " liter vatn. Du hellar ut " + fr(c, d) + " liter. Kor mange liter er att?", "", frv(p, L) + " L", frac(p, L), fty(p, L), how, ekstra);
+    if (t === 6) { const n1 = nm(); return mk(n1 + " går " + venstre + " km til skulen og " + fr(c, d) + " km vidare til hallen. Kor langt går " + n1 + " til saman?", "", frv(p, L) + " km", frac(p, L), fty(p, L), how, ekstra); }
+    return mk(h ? "Rekn ut. Svaret kan vere ein brøk eller eit blanda tal." : "Rekn ut.", venstre + (plus ? " + " : " − ") + fr(c, d), frv(p, L), frac(p, L), fty(p, L), how, ekstra); };
+  GEN7["p.brok.del"] = () => { const P = P7("p.brok.del"), t = R(1, 3), [a, b] = ekte(2, P.maksNemnar), m = Rr(P.gong), N = b * m, del = a * m;
+    if (t === 1) return mk("På ein skule går det " + N + " elevar. " + fr(a, b) + " av dei spelar eit instrument. Kor mange spelar eit instrument?", "", String(del), num(del), String(del), N + " : " + b + " = " + m + ". " + m + " · " + a + " = " + del + ".", { w: [[m, "Det er éin " + b + "-del. Du skal ha " + a + " av dei."]], steg: [N + " : " + b + " = " + m, m + " · " + a + " = " + del, sv(String(del))] });
+    if (t === 2) return mk("Ein biltur er " + N + " km. Dei har køyrt " + fr(a, b) + " av turen. Kor mange kilometer er att?", "", (N - del) + " km", num(N - del), String(N - del), "Køyrt: " + del + " km. Att: " + N + " − " + del + " = " + (N - del) + " km.", { w: [[del, "Det er kor langt dei har køyrt. Spørsmålet er kor mykje som er att."]], steg: [N + " : " + b + " = " + m, m + " · " + a + " = " + del, N + " − " + del + " = " + (N - del), sv(String(N - del))] });
+    return mk(nm() + " har lese " + del + " sider. Det er " + fr(a, b) + " av boka. Kor mange sider har boka?", "", String(N), num(N), String(N), "Éin " + b + "-del er " + del + " : " + a + " = " + m + " sider. Heile boka: " + m + " · " + b + " = " + N + ".", { w: [[rn(del * a / b), "Her kjenner du delen. Finn heile boka."]], steg: [del + " : " + a + " = " + m, m + " · " + b + " = " + N, sv(String(N))] }); };
+  GEN7["n.s.brok"] = () => { const P = P7("n.s.brok"), n1 = nm(); let n2; do { n2 = nm(); } while (n2 === n1);
+    if (R(1, 2) === 1) { let b, d, a, c; do { b = pick(P.nemnarar); d = pick(P.nemnarar); a = R(1, b - 1); c = R(1, d - 1); } while (b === d || gcd(a, b) !== 1 || gcd(c, d) !== 1 || a / b + c / d >= 1 || lcm7(b, d) > P.maksFelles);
+      const L = lcm7(b, d), p = a * L / b + c * L / d, rest = L - p, m = R(1, Math.floor(P.maksSider / L)), S = L * m;
+      return samansett7(n1 + " les " + fr(a, b) + " av ei bok på måndag og " + fr(c, d) + " på tysdag. Boka har " + S + " sider.", [
+        D("Kor stor del av boka har " + n1 + " lese?", frv(p, L), frac(p, L), fty(p, L), "Felles nemnar " + L + ": " + fty(p, L) + "."),
+        D("Kor stor del av boka er att?", frv(rest, L), frac(rest, L), fty(rest, L), "1 − " + fty(p, L) + " = " + fty(rest, L) + "."),
+        D("Kor mange sider er att?", String(rest * m), num(rest * m), String(rest * m), fty(rest, L) + " av " + S + " = " + rest * m + ".")]); }
+    const s = pick(P.stykke), a = R(1, s - 2), c = R(1, s - 1 - a);
+    const til = a + c, att = s - til;
+    return samansett7("Ein pizza er delt i " + s + " like store stykke. " + n1 + " et " + a + " stykke, og " + n2 + " et " + c + " stykke.", [
+      D("Kor stor del av pizzaen åt " + n1 + "?", frv(a, s), frac(a, s), fty(a, s), a + " av " + s + " stykke er " + fty(a, s) + "."),
+      D("Kor stor del åt dei til saman?", frv(til, s), frac(til, s), fty(til, s), a + " + " + c + " = " + til + " stykke, altså " + fty(til, s) + "."),
+      D("Kor stor del av pizzaen er att?", frv(att, s), frac(att, s), fty(att, s), s + " − " + til + " = " + att + " stykke, altså " + fty(att, s) + ".")]); };
+
+  /* ---------------------------------------------------------------- h3 */
+  function prosentVerdi(P, t) { if (t === 1) return Rr(P.heile); if (t === 2) return Rr(P.over100); let x; do { x = Rr(P.tideler); } while (x % 10 === 0); return x / 10; }
+  GEN7["5.1"] = () => { const P = P7("5.1"), p = prosentVerdi(P, R(1, 3));
+    return mk("Skriv som desimaltal.", n(p) + " %", n(p / 100), num(p / 100, { nopct: true }), ty(p / 100), "Prosent betyr hundredelar: del på 100.", { w: [[rn(p / 10), "Del på 100, ikkje på 10."]], steg: [n(p) + " : 100 = " + n(p / 100), sv(ty(p / 100))] }); };
+  GEN7["5.2"] = () => { const P = P7("5.2"), p = prosentVerdi(P, R(1, 3));
+    return mk("Skriv som prosent.", n(p / 100), n(p) + " %", num(p), ty(p), "Gong med 100.", { w: [[rn(p / 10), "Gong med 100, ikkje med 10."]], steg: [n(p / 100) + " · 100 = " + n(p), sv(ty(p))] }); };
+  GEN7["5.3"] = () => { const P = P7("5.3"), t = R(1, 3);
+    if (t === 1) { const p = pick(P.prosent), N = 20 * Rr(P.tal), v = rn(p * N / 100); return mk("Finn " + p + " % av " + nk(N) + ".", "", n(v), num(v), ty(v), "1 % av " + nk(N) + " er " + n(N / 100) + ". Gong med " + p + ".", { w: [[rn(p * N / 10), "Del på 100, ikkje på 10."]], steg: ["1 % = " + nk(N) + " : 100 = " + n(N / 100), p + " % = " + n(N / 100) + " · " + p + " = " + n(v), sv(ty(v))] }); }
+    if (t === 2) { const p = pick(P.hovud), N = 20 * Rr(P.tal), v = p * N / 100; return mk("Rekn ut i hovudet: " + p + " % av " + nk(N) + ".", "", nk(v), num(v), String(v), p + " % er " + (p === 10 ? "ein tidel" : p === 20 ? "ein femtedel" : p === 25 ? "ein firedel" : "ein halvdel") + ": del " + nk(N) + " på " + 100 / p + ".", { w: [[rn(N / p), "Del på " + 100 / p + ", ikkje på " + p + "."]], steg: [p + " % = 1/" + 100 / p, nk(N) + " : " + 100 / p + " = " + nk(v), sv(String(v))] }); }
+    const p = 5 * R(P.sykkelProsent[0] / 5, P.sykkelProsent[1] / 5), N = 20 * Rr(P.sykkel), v = p * N / 100;
+    return mk("Ein sykkel kostar " + nk(N) + " kr. Du har spart " + p + " % av prisen. Kor mykje har du spart?", "", nk(v) + " kr", num(v), ty(v), n(p / 100) + " · " + nk(N) + " = " + nk(v) + ".", { w: [[N - v, "Det er det som manglar. Spørsmålet er kor mykje du har spart."]], steg: [p + " % = " + n(p / 100), n(p / 100) + " · " + nk(N) + " = " + nk(v), sv(ty(v))] }); };
+  /* Par (a, b) for 5.5: a av b gir ein prosent med høgst éin desimal. Rekna éin gong (rein funksjon). */
+  let PAR55 = null;
+  function par55() { if (PAR55) return PAR55; const P = P7("5.5"), f = 10 ** P.maksDesimalar, ut = []; P.heilskap.forEach(b => { for (let a = 1; a < b; a++) if ((a * 100 * f) % b === 0) ut.push([a, b]); }); PAR55 = ut; return ut; }
+  GEN7["5.5"] = () => { const t = R(1, 3), [a, b] = pick(par55()), r = rn(a * 100 / b);
+    const ctx = pick(["elevar har katt", "kampar enda uavgjort", "frø spirte", "oppgåver var rette", "bilar var elektriske", "svar var ja"]);
+    if (t === 1) return mk(a + " av " + b + " " + ctx + ". Kor mange prosent er det?", "", n(r) + " %", num(r), ty(r), a + " : " + b + " · 100 = " + n(r) + " %.", { w: [[rn(b / a * 100), "Del delen på heilskapen, ikkje omvendt."]], steg: [a + " : " + b + " = " + n(a / b), n(a / b) + " · 100 = " + n(r), sv(ty(r))] });
+    if (t === 2) return mk("Kor mange prosent er " + a + " av " + b + "?", fr(a, b) + " · 100 %", n(r) + " %", num(r), ty(r), "Del " + a + " på " + b + " og gong med 100.", { w: [[rn(b / a * 100), "Del delen på heilskapen, ikkje omvendt."]], steg: [a + " : " + b + " = " + n(a / b), n(a / b) + " · 100 = " + n(r), sv(ty(r))] });
+    return mk("Skriv brøken som prosent.", fr(a, b), n(r) + " %", num(r), ty(r), a + " : " + b + " = " + n(a / b) + ". Gong med 100.", { w: [[rn(a / b), "Det er desimaltalet. Gong med 100."]], steg: [a + " : " + b + " = " + n(a / b), n(a / b) + " · 100 = " + n(r), sv(ty(r))] }); };
+  GEN7["p.pros.del"] = () => { const P = P7("p.pros.del"), t = R(1, 3), p = P.steg * R(P.prosent[0] / P.steg, P.prosent[1] / P.steg), N = 20 * Rr(P.tal), D2 = rn(p * N / 100);
+    if (t === 1) return mk("Finn " + p + " % av " + nk(N) + ".", "", nk(D2), num(D2), ty(D2), n(p / 100) + " · " + nk(N) + " = " + nk(D2) + ".", { w: [[rn(p * N / 10), "Del på 100, ikkje på 10."]], steg: [p + " % = " + n(p / 100), n(p / 100) + " · " + nk(N) + " = " + nk(D2), sv(ty(D2))] });
+    if (t === 2) return mk("Kor mange prosent er " + nk(D2) + " av " + nk(N) + "?", "", p + " %", num(p), String(p), nk(D2) + " : " + nk(N) + " · 100 = " + p + ".", { w: [[rn(N / D2 * 100), "Del delen på heilskapen."]], steg: [nk(D2) + " : " + nk(N) + " = " + n(p / 100), n(p / 100) + " · 100 = " + p, sv(String(p))] });
+    return mk(p + " % av publikum på ein konsert var barn. Det var " + nk(D2) + " barn. Kor mange var på konserten?", "", nk(N), num(N), String(N), "1 % er " + nk(D2) + " : " + p + " = " + n(rn(D2 / p)) + ". 100 % er " + nk(N) + ".", { w: [[rn(D2 * p / 100), "Her kjenner du delen. Finn heile publikummet."]], steg: [nk(D2) + " : " + p + " = " + n(rn(D2 / p)), n(rn(D2 / p)) + " · 100 = " + nk(N), sv(String(N))] }); };
+  GEN7["n.s.prosent"] = () => { const P = P7("n.s.prosent");
+    if (R(1, 2) === 1) { let N, p, A; do { N = 20 * Rr(P.elevar); p = pick(P.prosent); A = N * p / 100; } while (!Number.isInteger(A));
+      const lag = pick(["fotball", "handball", "kor", "korps", "sjakk", "klatring"]);
+      return samansett7("På ein skule går det " + N + " elevar. " + p + " % av dei er med i " + lag + ".", [
+        D("Kor mange elevar er med i " + lag + "?", String(A), num(A), String(A), p + " % av " + N + " = " + A + "."),
+        D("Kor mange elevar er ikkje med?", String(N - A), num(N - A), String(N - A), N + " − " + A + " = " + (N - A) + "."),
+        D("Kor mange prosent er ikkje med?", (100 - p) + " %", num(100 - p), String(100 - p), "100 % − " + p + " % = " + (100 - p) + " %.")]); }
+    const N = 100 * Rr(P.innsamling), p = pick(P.prosent), A = N * p / 100;
+    return samansett7("Klassen samlar inn pengar til ein tur. Målet er " + nk(N) + " kr. Dei har fått inn " + p + " % av målet.", [
+      D("Kor mykje har dei fått inn?", nk(A) + " kr", num(A), String(A), p + " % av " + nk(N) + " = " + nk(A) + " kr."),
+      D("Kor mykje manglar?", nk(N - A) + " kr", num(N - A), String(N - A), nk(N) + " − " + nk(A) + " = " + nk(N - A) + " kr."),
+      D("Kor mange prosent manglar?", (100 - p) + " %", num(100 - p), String(100 - p), "100 % − " + p + " % = " + (100 - p) + " %.")]); };
+
+  /* ---------------------------------------------------------------- h6 */
+  GEN7["8.2"] = () => { const P = P7("8.2"), t = R(1, 3), a = Rr(P.koeff); let x; do { x = Rr(P.losning); } while (!x);
+    if (t === 1) return mk("Løys likninga.", a + X + " = " + n(a * x), X + " = " + n(x), xs(x), "x=" + x, "Del begge sider på " + a + ".", { w: [[a * a * x, "Du skal dele på " + a + ", ikkje gonge."]], steg: ["x = " + n(a * x) + " : " + a, "x = " + n(x), sv("x=" + x)] });
+    if (t === 2) return mk("Løys likninga.", n(a * x) + " = " + a + X, X + " = " + n(x), xs(x), "x=" + x, "Del begge sider på " + a + ".", { w: [[a * a * x, "Du skal dele på " + a + ", ikkje gonge."]], steg: ["x = " + n(a * x) + " : " + a, "x = " + n(x), sv("x=" + x)] });
+    const y = Rr(P.pakke); return mk(a + " like store pakkar veg " + nk(a * y) + " gram til saman. Kor mange gram veg éin pakke (" + X + ")?", a + X + " = " + a * y, y + " g", num(y), String(y), "Del " + nk(a * y) + " på " + a + ".", { w: [[a * a * y, "Du skal dele på " + a + ", ikkje gonge."]], steg: [a + "x = " + a * y, "x = " + a * y + " : " + a + " = " + y, sv(String(y))] }); };
+  /* v9.0 (2b): avrunding med fasit i det talet på desimalar som oppgåva ber om (44,797 → 44,80), og eit overslag der rett alternativ alltid er nærast den nøyaktige verdien. */
+  const avrund7 = (v, d) => { const f = 10 ** d; return Math.floor(v * f + 0.5 + 1e-9) / f; };
+  GEN7["2.6"] = () => { const P = P7("2.6"), d = Rr(P.desimalar); let h; do { h = Rr(P.tal); } while (h % 10 === 0); const v = h / 1000, r = avrund7(v, d), vis = nr(r, d), hs = String(h), trunk = Math.floor(h / 10 ** (3 - d)) / 10 ** d;
+    return mk("Rund av til " + (d === 1 ? "éin desimal" : "to desimalar") + ".", n(v), vis, num(r), vis, "Sjå på sifferet etter den " + (d === 1 ? "første" : "andre") + " desimalen. Er det 5 eller meir, rundar du opp.", { w: [[trunk === r ? rn(r + 10 ** -d) : trunk, "Sjå berre på sifferet rett etter. 5 eller meir rundar opp."]], steg: ["Sifferet etter er " + hs.charAt(hs.length - 3 + d), n(v) + " ≈ " + vis, sv(vis)] }); };
+  GEN7["p.tal.avrund"] = () => { const P = P7("p.tal.avrund"), t = R(1, 3);
+    if (t === 1) { const x = Rr(P.heile), to = pick(P.til), r = Math.round(x / to) * to; return mk("Rund av til næraste " + nk(to) + ".", nk(x), nk(r), num(r), String(r), "Sjå på sifferet etter " + (to === 10 ? "tiarplassen" : to === 100 ? "hundreplassen" : "tusenplassen") + ": 5 eller meir rundar opp.", { w: [[Math.floor(x / to) * to === r ? r + to : r - to, "Sjå på sifferet rett etter plassen du rundar til."]], steg: [nk(x) + " ≈ " + nk(r), sv(String(r))] }); }
+    if (t === 2) { let k; do { k = Rr(P.desimal); } while (k % 10 === 0); const d = R(1, 2), v = k / 1000, r = avrund7(v, d), vis = nr(r, d); return mk("Rund av til " + (d === 1 ? "éin desimal" : "to desimalar") + ".", n(v), vis, num(r), vis, "Sjå på sifferet etter den siste desimalen du skal behalde.", { steg: [n(v) + " ≈ " + vis, sv(vis)] }); }
+    const A = Rr(P.overslagA) + R(1, 9) / 10, B = Rr(P.overslagB) + R(1, 9) / 10, a = Math.round(A / 10) * 10, b = Math.round(B), est = a * b, ch = choice([est, est * 10, est / 10, est * 2].map(nk), 0);
+    return mk("Kva er det beste overslaget?", n(A) + " · " + n(B), ch.a, ch.c, ch.ty, "Rund av til " + a + " · " + b + " = " + nk(est) + ". Nøyaktig: " + nr(A * B, 2) + ".", { steg: [n(A) + " ≈ " + a + " og " + n(B) + " ≈ " + b, a + " · " + b + " = " + nk(est), sv(nk(est))] }); };
+  GEN7["3.1"] = () => { const P = P7("3.1"), t = R(1, 3), [p, q] = ekte(2, P.maksNemnar), k = Rr(P.faktor);
+    if (t === 1) return mk("Forkort brøken så langt det går.", fr(k * p, k * q), fr(p, q), frac(p, q, true), p + "/" + q, "Del teljar og nemnar på " + k + ".", { w: [[(k * p) / q, "Både teljar og nemnar skal delast på same tal."]], steg: [k * p + " : " + k + " = " + p, k * q + " : " + k + " = " + q, sv(p + "/" + q)] });
+    if (t === 2) return mk("Skriv brøken i enklaste form.", fr(k * p, k * q) + " = ?", fr(p, q), frac(p, q, true), p + "/" + q, "Største tal som går opp i både " + k * p + " og " + k * q + " er " + k + ".", { steg: ["Del begge på " + k, sv(p + "/" + q)] });
+    const a = k * p, b = k * q, ord = pick([["elevar", "har sykkel"], ["kaker", "er med sjokolade"], ["elevar", "går til skulen"], ["kortspel", "er nye"], ["bøker", "er lånte"]]);
+    return mk(a + " av " + b + " " + ord[0] + " " + ord[1] + ". Kor stor del er det? Skriv svaret som ein brøk i enklaste form.", "", fr(p, q), frac(p, q, true), p + "/" + q, "Delen er " + a + "/" + b + ". Forkort med " + k + ".", { steg: [a + "/" + b, "Forkort med " + k, sv(p + "/" + q)] }); };
+  /* v9.0 (2b, D4): 1.4 har alltid negative tal å samanlikne (ingen opplagde val), og 1.7 har realistiske temperaturar og rett preposisjon (i/på). */
+  GEN7["1.4"] = () => { const P = P7("1.4"), k = Rr(P.kor), big = R(1, 5) <= 3, set = new Set();
+    while (set.size < k) { const v = Rr(P.tal); set.add(big || set.size === 0 || R(1, 4) > 1 ? -v : v); }
+    const vals = Array.from(set), best = big ? Math.max(...vals) : Math.min(...vals), ch = choice(vals.map(n), vals.indexOf(best));
+    return mk("Kva tal er " + (big ? "størst" : "minst") + "?", vals.map(n).join("   "), ch.a, ch.c, ch.ty, (big ? "Det største talet ligg lengst til høgre" : "Det minste talet ligg lengst til venstre") + " på tallinja. −2 er større enn −10.", { steg: [vals.slice().sort((x, y) => x - y).map(n).join(" < "), sv(n(best))] }); };
+  const STAD7 = ["på Finse", "på Røros", "i Karasjok", "i Kautokeino", "på Tynset", "på Bardufoss", "på Geilo", "på Hjerkinn", "på Lillehammer", "på Voss", "i Jondal", "i Tromsø"];
+  GEN7["1.7"] = () => { const P = P7("1.7"), t = R(1, 5), st = pick(STAD7);
+    if (t === 1) { const a = Rr(P.kaldast), b = Rr(P.stig); return mk("Om morgonen var det −" + a + " °C " + st + ". Til middag hadde det stige " + b + " gradar. Kva var temperaturen då?", "−" + a + " + " + b, n(b - a) + " °C", num(b - a), ty(b - a), "Stig betyr pluss: −" + a + " + " + b + " = " + n(b - a) + ".", { w: [[-(a + b), "Temperaturen stig, så du går mot høgre frå −" + a + "."]], steg: ["−" + a + " + " + b + " = " + n(b - a), sv(ty(b - a))] }); }
+    if (t === 2) { const a = Rr(P.start), b = Rr(P.fall); return mk("Det var " + n(a) + " °C " + st + ". Om kvelden fall temperaturen " + b + " gradar. Kva var temperaturen då?", n(a) + " − " + b, n(a - b) + " °C", num(a - b), ty(a - b), "Fall betyr minus: " + n(a) + " − " + b + " = " + n(a - b) + ".", { w: [[a + b, "Temperaturen fall, så du går mot venstre."]], steg: [n(a) + " − " + b + " = " + n(a - b), sv(ty(a - b))] }); }
+    if (t === 3) { const a = R(1, P.dognSkilnad - 1), b = R(1, P.dognSkilnad - a); return mk("Om natta var det −" + a + " °C " + st + ", og om dagen var det " + b + " °C. Kor mange gradar skil det?", b + " − (−" + a + ")", (a + b) + " gradar", num(a + b), String(a + b), "Frå −" + a + " til 0 er " + a + " gradar, og frå 0 til " + b + " er " + b + " gradar til.", { w: [[Math.abs(b - a), "Avstanden går gjennom 0. Legg saman " + a + " og " + b + "."]], steg: [a + " + " + b + " = " + (a + b), sv(String(a + b))] }); }
+    if (t === 4) { const a = Rr(P.kaldast), b = Rr(P.perTime), c = Rr(P.timar), v = -a + b * c; return mk("Klokka seks var det −" + a + " °C " + st + ". Så steig temperaturen " + b + " gradar kvar time i " + c + " timar. Kva var temperaturen då?", "−" + a + " + " + b + " · " + c, n(v) + " °C", num(v), ty(v), "Temperaturen steig " + b + " · " + c + " = " + b * c + " gradar.", { w: [[(-a + b) * c, "Rekn ut kor mykje det steig, før du legg til."]], steg: [b + " · " + c + " = " + b * c, "−" + a + " + " + b * c + " = " + n(v), sv(ty(v))] }); }
+    const a = Rr(P.tidelar) / 10, b = Rr(P.varmareTidelar) / 10, v = rn(b - a); return mk("Termometeret viste −" + n(a) + " °C " + st + " om morgonen. Til middag var det " + n(b) + " gradar varmare. Kva viste termometeret då?", "−" + n(a) + " + " + n(b), n(v) + " °C", num(v), ty(v), "Varmare betyr pluss: −" + n(a) + " + " + n(b) + " = " + n(v) + ".", { w: [[-rn(a + b), "Varmare betyr at du går mot høgre frå −" + n(a) + "."]], steg: ["−" + n(a) + " + " + n(b) + " = " + n(v), sv(ty(v))] }); };
+  return { GEN7, PARAM7 };
 })();
 export const GEN7 = __trinn7.GEN7;
+/** v9.0 (2b): parametrar (talområde, tal steg) per omskriven 7.-trinnstype. Les berre. Økt 2c (vanskegrad) styrer frå her. */
+export const PARAM7 = __trinn7.PARAM7;
