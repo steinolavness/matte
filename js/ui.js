@@ -2,7 +2,8 @@
 // Innhald: js/ui/dom.js (trygge DOM-hjelparar), js/ui/app.js (tilstand, navigasjon, botnmeny), js/ui/heim.js,
 //          js/ui/velkomst.js, js/ui/innstillingar.js, js/ui/kopi.js, js/ui/sider.js (Om appen, vilkår, plasshaldarar),
 //          js/ui/trygghtml.js, js/ui/tastatur.js, js/ui/sveip.js, js/ui/ovmeir.js, js/ui/minefeil.js (PROMPT 3),
-//          js/ui/blokker.js, js/ui/omappen.js, js/ui/kunnskap.js, js/ui/rapport.js (PROMPT 4), js/ui/einskjerm.js (v8.0 D), js/ui/sveipemotor.js (v8.0 E)
+//          js/ui/blokker.js, js/ui/omappen.js, js/ui/kunnskap.js, js/ui/rapport.js (PROMPT 4), js/ui/einskjerm.js (v8.0 D), js/ui/sveipemotor.js (v8.0 E), js/ui/trinnbyte.js (v9.0 A3/A4)
+// v9.0 (B): trinnmerke i topplinja på Heim, forslag per trinn på Heim, «Hald fram der du slapp» i Øv meir, rapport og utskriftstittel med trinn.
 // v8.0 (D1): Sveip på éin skjerm (tilpassKort, overlegg for hint, tilbakemelding og løysing).
 // v8.0 (E): ny sveipemotor med Pointer Events (js/ui/sveipemotor.js). Den gamle motoren (kopleSveip med passive touch-lyttarar og kanRulle) er sletta.
 // v8.0 (A1): prøver, øvingsark, kladd, plan, datoar, dagsmål og «Dette kan eg ikkje enno» er fjerna.
@@ -68,7 +69,7 @@ export function stadfest(tittel, tekst, jaTekst, neiTekst) {
 }
 
 // ===== MODUL: js/ui/app.js =====
-const A = { lager: null, modus: "lokal", S: null, skjerm: "heim", skjermArg: null, rot: null, nav: null, startar: false };
+const A = { lager: null, modus: "lokal", S: null, skjerm: "heim", skjermArg: null, rot: null, nav: null, startar: false, parkert: {}, kapittelValt: {} }; /* v9.0 (A3): parkert økt og kapittelval per trinn (i minnet) */
 /** v8.0 (B): appnamnet og namnet på fana står éin stad. */
 const APPTITTEL = "Mattesveip", SVEIP = "Sveip";
 const HOVUD = [["heim", "Heim", ikon.heim], ["sveip", SVEIP, ikon.sveip], ["ovmeir", "Øv meir", ikon.ovmeir], ["kunnskap", "Min kunnskap", ikon.kunnskap]];
@@ -76,7 +77,9 @@ export function tilstand() { return A; }
 function profil() { return T.hentProfil(A.lager); }
 function iDag() { return T.idag(); }
 function lagre() { const r = T.lagreV7(A.lager, A.S); if (r.ok) A.S = r.S; else toast("Klarte ikkje å lagre. Lagringsplassen kan vere full."); return r.ok; }
-function trinn() { const p = profil(); return (p && p.trinn) || TRINN.standard; }
+function trinn() { return T.aktivtTrinn(profil()); } /* v9.0 (A1): einaste kjelde for aktivt trinn */
+/** v9.0 (A1): loggen og lesevisinga for aktivt trinn. Avleidde tal blir alltid rekna frå loggen filtrert på k. */
+function logg(tr) { return T.loggFor(A.S, tr || trinn()); }
 function brukUtsjaanad() {
   const th = A.S.theme, mork = th === "dark" || (th === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.setAttribute("data-theme", mork ? "dark" : "light");
@@ -90,12 +93,8 @@ export function start(rot, nav, opts) {
   let kandidat = null; try { kandidat = window.localStorage; } catch (e) { kandidat = null; }
   const L0 = T.lagLager(kandidat); A.lager = L0.lager; A.modus = L0.modus;
   A.rot = rot; A.nav = nav;
-  T.migrerLager(A.lager); // v8.0 (A2): slettar datoar i profilen og gjer milepælane stille første gong
-  A.S = T.lastV7(A.lager);
-  T.oppgraderProfil(A.lager, A.S, iDag());
-  T.startMilepael(A.lager);
-  T.migrerSett(A.lager);
-  if (T.lesJsonTrygt(A.lager, T.NOKKEL) || A.S.log.length) lagre();
+  // v9.0 (A2): migrering til schema 12 (per-trinn-tilstand) og repetisjonsminne per trinn. Milepælane ligg i S.trinn; matte.v8.milepael blir ikkje lese etter migreringa.
+  const st = T.oppstartLager(A.lager, iDag()); A.S = st.S; if (!st.ok) toast("Klarte ikkje å lagre. Lagringsplassen kan vere full.");
   brukUtsjaanad();
   if (window.matchMedia) { const mq = matchMedia("(prefers-color-scheme: dark)"); mq.addEventListener && mq.addEventListener("change", brukUtsjaanad); }
   window.addEventListener("storage", e => {
@@ -151,14 +150,16 @@ function teiknNav() {
 /** v8.0 (C1): «🔥 N» i topplinja på Heim og i Sveip. Skjult når brytaren er av eller rekkja er 0. Oppdaterast på staden etter kvart svar. */
 function rekkjeMerke() { const e = h("span", { id: "rekkje", class: "fire", role: "img" }); oppdaterRekkje(e); return e; }
 function oppdaterRekkje(e) {
-  e = e || document.getElementById("rekkje"); if (!e) return; const r = T.rekkjeVising(A.S, A.S.vis);
+  e = e || document.getElementById("rekkje"); if (!e) return; const r = T.rekkjeVising(A.S, A.S.vis, trinn());
   e.hidden = !r; e.textContent = r ? r.tekst : ""; if (r) e.setAttribute("aria-label", r.etikett); else e.removeAttribute("aria-label");
 }
+/** v9.0 (B2): merke for aktivt trinn. Skjermlesaren høyrer «Aktivt trinn: 7. trinn». */
+function trinnMerke(kl) { return h("span", { class: "merke s3 " + (kl || ""), id: kl === "topptrinn" ? "topptrinn" : null }, h("span", { class: "sr-only", tekst: "Aktivt trinn: " }), L.trinnTekst(trinn())); }
 function topp(tittel, opts) {
   opts = opts || {};
   return h("header", { class: "top" },
     opts.tilbake ? h("button", { type: "button", class: "ib", "aria-label": "Tilbake", onclick: () => history.back() }, svgIkon(ikon.tilbake)) : null,
-    h("h1", { class: opts.stor ? "hello" : null, tekst: tittel }),
+    opts.trinnmerke ? h("div", { class: "tittelboks" }, h("h1", { class: opts.stor ? "hello" : null, tekst: tittel }), trinnMerke("topptrinn")) : h("h1", { class: opts.stor ? "hello" : null, tekst: tittel }),
     opts.rekkje ? rekkjeMerke() : null,
     opts.utanTannhjul ? null : h("button", { type: "button", class: "ib", "aria-label": "Innstillingar", onclick: () => gaaTil("innstillingar") }, svgIkon(ikon.tannhjul)));
 }
@@ -166,7 +167,7 @@ function topp(tittel, opts) {
 // ===== MODUL: js/ui/heim.js =====
 function heim(rot) {
   const p = profil(), vis = A.S.vis, tr = trinn();
-  rot.append(topp(APPTITTEL, { stor: false, rekkje: true }));
+  rot.append(topp(APPTITTEL, { stor: false, rekkje: true, trinnmerke: true }));
   const intro = h("section", { class: "card hero", "aria-labelledby": "helsing" },
     h("span", { class: "hi", "aria-hidden": "true", tekst: "\uD83D\uDC4B" }),
     h("div", { class: "grow" },
@@ -179,9 +180,14 @@ function heim(rot) {
     h("div", { class: "actions" },
       h("button", { type: "button", class: "btn sm", onclick: () => gaaTil("innstillingar") }, "Opne profil"),
       h("button", { type: "button", class: "btn sm ghost", onclick: () => { const q = profil(); q.kortLukka = (q.kortLukka || 0) + 1; A.kortSkjult = true; T.skrivJson(A.lager, T.NOKKEL_PROFIL, q); teikn(false); kunngjer("Kortet er lukka."); } }, "Lukk"))));
+  // v9.0 (B2): eitt forslag frå anbefalingane for aktivt trinn, først når eleven har svart på trinnet (ingen forslag til nye elevar).
+  const Lt = logg(tr), forslag = Lt.some(e => !e.del) ? T.anbefalingar(Lt, tr, iDag(), 1)[0] : null;
   rot.append(h("section", { class: "card", "aria-labelledby": "st-h" },
     h("h2", { id: "st-h", tekst: "Øv no" }),
-    h("button", { type: "button", class: "btn full", onclick: () => gaaTil("sveip") }, "Opne " + SVEIP)));
+    h("button", { type: "button", class: "btn full", onclick: () => gaaTil("sveip") }, "Opne " + SVEIP),
+    forslag ? h("div", { class: "anb heimforslag", id: "heim-forslag" },
+      h("p", { class: "small" }, h("b", { tekst: "Forslag: " }), h("span", { tekst: forslag.tittel }), " ", h("span", { class: "merke s1", tekst: forslag.merke })),
+      h("button", { type: "button", class: "btn sm sec", "data-type": forslag.typeId, "aria-label": "Øv på " + forslag.tittel, onclick: () => { A.kapittelValt[tr] = { id: forslag.kapittel, markert: forslag.typeId }; startOkt("maalretta", { typar: [forslag.typeId], kapittel: forslag.kapittel, tittel: forslag.tittel }); } }, "Øv på dette")) : null));
   rot.append(h("p", { class: "c" }, h("button", { type: "button", class: "lnk", onclick: () => gaaTil("omappen") }, "Om appen, læreplanen og matematikken")));
 }
 
@@ -295,7 +301,7 @@ function kopiEksport() {
   let medNamn = false;
   const p = profil();
   const avk = h("input", { type: "checkbox", id: "k-namn", onchange: e => { medNamn = e.target.checked; } });
-  const lag = () => T.lagKopi(A.S, p, { dato: iDag(), medNamn, milepael: T.lesJsonTrygt(A.lager, T.NOKKEL_MILEPAEL) });
+  const lag = () => T.lagKopi(A.S, p, { dato: iDag(), medNamn }); /* v9.0 (A2): kopiformat 13 med begge trinn */
   const reserve = h("div", { hidden: true }, h("label", { for: "k-tekst", tekst: "Kopier teksten og lagre han i eit notat eller send han til deg sjølv:" }), h("textarea", { id: "k-tekst", class: "inp", rows: "4", readonly: true }));
   return h("div", null,
     p && p.namn ? h("div", { class: "row" }, avk, h("label", { for: "k-namn", tekst: "Ta med namn i sikkerheitskopien" })) : null,
@@ -324,7 +330,7 @@ function kopiImport(ferdig) {
     status.append(h("div", { class: "card" }, h("h3", { tekst: "Innhald i kopien" }),
       h("ul", { class: "tips" },
         h("li", { tekst: "Laga: " + (i.dato ? T.visDato(i.dato) : "ukjend dato") }),
-        h("li", { tekst: i.svar + " svar, " + i.dagar + " øvingsdagar" }),
+        h("li", { tekst: i.svarPerTrinn && i.svarPerTrinn[7] && i.svarPerTrinn[10] ? "10. trinn: " + i.svarPerTrinn[10] + " svar · 7. trinn: " + i.svarPerTrinn[7] + " svar" : i.svar + " svar, " + i.dagar + " øvingsdagar" }), /* v9.0 (B2): svar per trinn når kopien har begge */
         h("li", { tekst: "Trinn: " + (i.trinn ? L.trinnTekst(i.trinn) : "ikkje oppgitt (blir 10. trinn)") }),
                 h("li", { tekst: i.harNamn ? "Kopien inneheld eit namn" : "Kopien inneheld ikkje namn" })),
       h("p", { class: "small", tekst: "Dette erstattar framgangen som ligg på eininga no." }),
@@ -365,18 +371,29 @@ function innstillingar(rot) {
   // Profil
   const namnInp = h("input", { id: "p-namn", class: "inp", type: "text", maxlength: "80", autocomplete: "given-name", "aria-describedby": "p-namn-h" }); namnInp.value = p.namn || "";
   namnInp.addEventListener("change", () => { const nn = T.normaliserNamn(namnInp.value); if (namnInp.value.trim() && !nn.namn) { toast("Namnet kan ikkje brukast. Skriv med bokstavar."); return; } if (lagraP({ namn: nn.namn }, nn.endra && nn.namn ? "Lagra som «" + nn.namn + "»" : "Lagra") === true) namnInp.value = nn.namn; });
-  const sju = L.trinnOpna(7), tr = p.trinn || 10;
-  const trinnVal = t => h("button", { type: "button", class: "valg sm" + (tr === t ? " sel" : ""), "aria-pressed": tr === t ? "true" : "false", onclick: async () => {
-    if (t === tr) return;
-    if (t === 7 && !(await stadfest("Byte til 7. trinn?", "Oppgåvene, kapitla og måla blir byte til 7. trinn. Svara dine blir ståande lagra.", "Byt trinn", "Avbryt"))) return;
-    if (lagraP({ trinn: t }) === true) { A.okt = null; T.skrivJson(A.lager, T.NOKKEL_MILEPAEL, T.stillMilepael(T.reinsMilepael(T.lesJsonTrygt(A.lager, T.NOKKEL_MILEPAEL)))); teikn(false); } } }, L.trinnTekst(t));
+  // v9.0 (A4): trinnval med radioknappar. Byte skjer straks, utan stadfesting, og blir kunngjort. Ingenting blir sletta.
+  const sju = L.trinnOpna(7), tr = trinn();
+  const trinnRadio = t => h("label", { class: "valg sm radio" + (tr === t ? " sel" : ""), for: "p-trinn-" + t },
+    h("input", { type: "radio", name: "p-trinn", id: "p-trinn-" + t, value: String(t), checked: tr === t ? true : null, onchange: e => { if (e.target.checked) byttTrinnUI(t); } }), h("span", { class: "rdot", "aria-hidden": "true" }), h("span", { tekst: L.trinnTekst(t) }));
   const profilKort = h("section", { class: "card", "aria-labelledby": "s-profil" }, h("h2", { id: "s-profil", tekst: "Profil" }),
     h("div", { class: "felt" }, h("label", { for: "p-namn", tekst: "Namn (valfritt)" }), namnInp, h("small", { id: "p-namn-h", class: "mut", tekst: "Blir berre lagra på denne eininga." })),
-    h("h3", { id: "p-trinn-h", tekst: "Klassetrinn" }), h("div", { class: "choice", role: "group", "aria-labelledby": "p-trinn-h" }, sju ? trinnVal(7) : null, trinnVal(10)),
-    sju ? null : h("p", { class: "small mut", tekst: "7. trinn er ikkje klart enno." }));
+    h("fieldset", { class: "trinnval", "aria-describedby": "p-trinn-f" }, h("legend", { id: "p-trinn-h", tekst: "Klassetrinn" }),
+      h("div", { class: "choice" }, sju ? trinnRadio(7) : null, trinnRadio(10)),
+      h("small", { id: "p-trinn-f", class: "mut", tekst: sju ? "Du kan byte når du vil. Alt du har gjort på begge trinn blir teke vare på." : "7. trinn er ikkje klart enno." })));
   profilKort.append(h("div", { class: "actions" },
     h("button", { type: "button", class: "btn sm ghost danger", onclick: async () => { if (!(await stadfest("Fjerne namnet?", "Namnet blir sletta frå eininga.", "Fjern namn"))) return; T.fjernNamn(A.lager); teikn(false); toast("Namnet er fjerna."); } }, "Fjern namn")), lagraStatus);
   rot.append(profilKort);
+  // v9.0 (2c, AK15): vanskegrad per trinn. Radioknappar med synleg etikett og forklaring. Tek effekt straks, slettar og endrar ingen data.
+  const vv = T.vanskeFor(A.S, tr), VF = { A: "Korte oppgåver med små tal.", B: "Litt større tal og gjerne eitt steg til.", C: "Fleire steg og meir krevjande tal." };
+  const vRadio = v => h("label", { class: "valg sm radio" + (vv === v ? " sel" : ""), for: "p-vanske-" + v },
+    h("input", { type: "radio", name: "p-vanske", id: "p-vanske-" + v, value: v, checked: vv === v ? true : null, "aria-describedby": "p-vanske-f-" + v, onchange: e => { if (e.target.checked) byttVanskeUI(v); } }),
+    h("span", { class: "rdot", "aria-hidden": "true" }), h("span", { class: "vtekst" }, h("span", { tekst: "Vanskegrad " + v + " – " + M.VANSKE_NAMN[v] }), h("small", { id: "p-vanske-f-" + v, tekst: VF[v] })));
+  const vfb = M.vanskeFallbackKapittel(tr, vv);
+  rot.append(h("section", { class: "card", "aria-labelledby": "s-vanske" }, h("h2", { id: "s-vanske", tekst: "Vanskegrad" }),
+    h("fieldset", { class: "vanskeval", "aria-describedby": "p-vanske-h" }, h("legend", { tekst: "Vanskegrad på " + L.trinnTekst(tr) }),
+      h("div", { class: "choice col" }, M.VANSKAR.map(vRadio)),
+      h("small", { id: "p-vanske-h", class: "mut", tekst: "Alle oppgåver kan reknast i hovudet. Du kan byte når du vil. Ingenting blir sletta." })),
+    vfb.length ? h("p", { class: "small mut", id: "p-vanske-fb", tekst: vanskeFallbackTekst(vfb, vv) } ) : null));
   // Utsjånad
   const seg = (namn, val, akt, set) => h("div", { class: "seg", role: "group", "aria-label": namn }, val.map(([v, t]) => h("button", { type: "button", class: akt === v ? "on" : null, "aria-pressed": akt === v ? "true" : "false", onclick: () => { set(v); lagre(); brukUtsjaanad(); teikn(false); } }, t)));
   rot.append(h("section", { class: "card", "aria-labelledby": "s-ut" }, h("h2", { id: "s-ut", tekst: "Utsjånad" }),
@@ -390,11 +407,11 @@ function innstillingar(rot) {
     bryter("vis-namn", "Bruk namnet mitt i appen", S.vis.namn && !!p.namn, v => sv("namn", v), p.namn ? null : "Blir brukt når du har lagt inn namn.")));
   // Sikkerheitskopi
   rot.append(h("section", { class: "card", "aria-labelledby": "s-kopi" }, h("h2", { id: "s-kopi", tekst: "Sikkerheitskopi" }),
-    h("p", { class: "small", tekst: "Kopien inneheld framgang, trinn og visningsval. Namn er berre med om du vel det." }),
+    h("p", { class: "small", tekst: "Kopien inneheld framgangen på begge trinn, valt trinn og visningsval. Namn er berre med om du vel det." }),
     kopiEksport(), h("h3", { tekst: "Hent kopi" }), kopiImport(() => teikn(false))));
   // Nullstilling
   rot.append(h("section", { class: "card", "aria-labelledby": "s-null" }, h("h2", { id: "s-null", tekst: "Nullstilling" }),
-    h("p", { class: "small", tekst: "Slettar all framgang, profil og alle val på denne eininga." }),
+    h("p", { class: "small", tekst: "Slettar all framgang på begge trinn, profil og alle val på denne eininga." }),
     h("button", { type: "button", class: "btn sm ghost danger", onclick: async () => {
       if (!(await stadfest("Nullstille alt?", "All framgang, namn og val blir sletta frå eininga. Dette kan ikkje angrast.", "Nullstill alt"))) return;
       T.nullstillAlt(A.lager); A.S = T.lastV7(A.lager); brukUtsjaanad(); history.replaceState({ s: "velkomst-rot" }, ""); gaaTil("velkomst");
@@ -404,6 +421,68 @@ function innstillingar(rot) {
     h("p", { tekst: "Versjon " + JURIDISK.versjon + "." }),
     h("button", { type: "button", class: "lnk", onclick: () => gaaTil("vilkaar") }, X.VILKAAR_TITTEL)));
 }
+
+// ===== MODUL: js/ui/trinnbyte.js (v9.0 A3/A4) =====
+// Trinnbyte parkerer pågåande arbeid per trinn: heile økta i minnet (A.parkert) og ei serialiserbar skildring av kortet
+// i S.trinn[k].parkert (overlever omlasting). Eit parkert kort har trinnet sitt i kort.k og blir aldri logga to gonger (kort.logga, delLogga).
+/** Fangar utkast i svarfelta på det aktive kortet (fritekst og delspørsmål) før parkering. */
+function fangUtkast(O) {
+  const k = O && O.kort[O.i]; if (!k || k.komprimert) return;
+  const nr = O.i + 1, ft = [];
+  for (let i = 0; i < 8; i++) { const e = document.getElementById("ft-" + nr + "-" + i); if (!e) break; ft.push(e.value); }
+  if (ft.length && k.status === "ny") k.svartekst = ft;
+  (k.oppgave.delsporsmal || []).forEach(d => { const e = document.getElementById("del-" + nr + "-" + d.del), st = k.delsvar[d.del]; if (e && st && st.r == null) st.tekst = e.value; });
+}
+/** Serialiserbar skildring av økta og det aktive kortet (T.kortSkildring). */
+function parkerSkildring(O, tr) {
+  const kv = A.kapittelValt[tr] || null; if (!O && !kv) return null;
+  const k = O && O.kort[O.i];
+  return { modus: O ? O.modus : null, tittel: O && O.tittel || null, kapittel: O && O.kapittel || null, typar: O && O.typar || null, feilPost: O && O.feilPost || null, kort: k ? T.kortSkildring(k) : null, kapittelValt: kv, t: T.no().getTime() };
+}
+/** Tek opp att ei parkert økt frå lageret (etter omlasting). Kortet blir berre teke opp att på same trinn. */
+function oktFraParkert(P, tr) {
+  if (!P || !P.modus) return null;
+  const O = nyOkt(P.modus, { tittel: P.tittel || undefined, kapittel: P.kapittel || undefined, typar: P.typar || undefined, feilPost: P.feilPost || undefined });
+  const s = P.kort; if (!s || s.k !== tr) return O;
+  const k = T.kortFraSkildring(s, M.lag(s.g, s.fro, tr, s.v)); if (!k) return O; /* v9.0 (2c): same vanskegrad som då kortet vart parkert */
+  O.kort.push(k); O.i = 0; return O;
+}
+/** Parkerer ei økt som høyrer til eit anna trinn enn det aktive (til dømes etter trinnbyte i ei anna fane), og tek opp att økta for aktivt trinn. */
+function sikreOktTrinn() {
+  const tr = trinn();
+  if (A.okt && A.okt.trinn !== tr) { A.parkert[A.okt.trinn] = A.okt; A.okt = null; }
+  if (!A.okt && A.parkert[tr]) { A.okt = A.parkert[tr]; delete A.parkert[tr]; }
+}
+/** A3/A4: byte trinn straks, utan stadfesting. Parkerer, lagrar, set nytt trinn, teiknar skjermen på nytt og kunngjer bytet. Slettar aldri noko. */
+function byttTrinnUI(nytt) {
+  const fra = trinn(); if (nytt === fra) return false;
+  const O = A.okt && A.okt.trinn === fra ? A.okt : null;
+  if (O) { fangUtkast(O); lukkPanel(); }
+  const r = T.byttTrinn(A.lager, A.S, nytt, parkerSkildring(O, fra), iDag());
+  if (!r.endra) { toast("Klarte ikkje å byte trinn. Prøv igjen."); teikn(false); return false; }
+  A.S = r.S; if (O) A.parkert[fra] = O;
+  A.okt = A.parkert[nytt] || oktFraParkert(r.parkert, nytt) || null; delete A.parkert[nytt];
+  if (r.parkert && r.parkert.kapittelValt && !A.kapittelValt[nytt]) A.kapittelValt[nytt] = r.parkert.kapittelValt;
+  teikn(false);
+  const rb = document.getElementById("p-trinn-" + nytt); if (rb) rb.focus({ preventScroll: true });
+  kunngjer("Du øver no på " + L.trinnTekst(nytt));
+  return true;
+}
+
+/** v9.0 (2c, AK15): byte vanskegrad for aktivt trinn straks, utan stadfesting. Pågåande og parkerte kort blir ikkje bytte ut.
+ *  Kort som er laga på førehand og ikkje er viste enno, blir laga på nytt med den nye vanskegrada. Ingen data blir sletta eller endra. */
+function byttVanskeUI(v) {
+  const tr = trinn(), r = T.settVanske(A.lager, A.S, tr, v);
+  if (!r.ok) { toast("Klarte ikkje å lagre vanskegrada. Prøv igjen."); teikn(false); return false; }
+  A.S = r.S;
+  const O = A.okt; if (O && O.trinn === tr && O.modus !== "igjen") O.kort = O.kort.filter((k, i) => i <= O.i || k.vist || k.logga);
+  teikn(false);
+  const rb = document.getElementById("p-vanske-" + v); if (rb) rb.focus({ preventScroll: true });
+  kunngjer("Vanskegrad " + v + ", " + M.VANSKE_NAMN[v] + ", på " + L.trinnTekst(tr));
+  return true;
+}
+/** Kort, nøytral tekst når eit kapittel har for få typar på vald vanskegrad (AK16). */
+function vanskeFallbackTekst(fb, v) { return "Nokre kapittel har få oppgåvetypar på vanskegrad " + v + ". Der får du næraste vanskegrad: " + fb.map(x => x.n + " (" + (x.v || "blanda") + ")").join(", ") + "."; }
 
 const SKJERMAR = {
   velkomst, heim, innstillingar, omappen: omappenFull, vilkaar,
@@ -457,11 +536,11 @@ function matteTastatur(inp) {
 // Gestar finst berre i Sveip (js/ui/sveipemotor.js). Andre økter har vanleg side som rullar, og blir navigerte med knappar og tastatur.
 const LAS_MS = 120;
 function nyOkt(modus, opts) {
-  const p = profil(), tr = trinn(), H = M.nyHistorikk(T.lesJsonTrygt(A.lager, M.SETT_NOKKEL));
-  return Object.assign({ modus, trinn: tr, kort: [], i: -1, H, rng: lagRng(nyttFro()), kortSidanTips: 0, sisteTips: (A.S.sisteTips || []).slice(-40), kortSidanMelding: 99, oktMeldingar: 0, oktNamn: 0,
-    utan: new Set(), las: 0, panel: null, sisteLRU: -1e9, profilNamn: !!(p && p.namn), fmtSiste: [], forsteOkt: !A.S.log.some(e => !e.prove) }, opts || {});
+  const p = profil(), tr = trinn(), H = M.nyHistorikk(T.lesSett(A.lager, tr)); /* v9.0 (A1): repetisjonsminne per trinn */
+  return Object.assign({ modus, trinn: tr, kort: [], i: -1, H, rng: lagRng(nyttFro()), kortSidanTips: 0, sisteTips: T.trinnTilstand(A.S, tr).sisteTips.slice(-40), kortSidanMelding: 99, oktMeldingar: 0, oktNamn: 0,
+    utan: new Set(), las: 0, panel: null, sisteLRU: -1e9, profilNamn: !!(p && p.namn), fmtSiste: [], forsteOkt: !logg(tr).some(e => !e.prove) }, opts || {});
 }
-function lagreHistorikk(O) { const r = T.skrivJson(A.lager, M.SETT_NOKKEL, M.tilLagring(O.H)); if (!r.ok) toast("Lagringsplassen er full. Øvinga held fram."); }
+function lagreHistorikk(O) { const r = T.skrivSett(A.lager, O.trinn, M.tilLagring(O.H)); if (!r.ok) toast("Lagringsplassen er full. Øvinga held fram."); }
 /** Lagar neste kort etter modusen. Ein generatorfeil stoppar aldri økta: typen blir hoppa over og ein annan valt. */
 function lagNesteKort(O) {
   const k = lagNesteKort1(O); if (k || O.modus === "igjen") return k;
@@ -469,19 +548,20 @@ function lagNesteKort(O) {
   O.utan.clear(); O.sisteLRU = -1e9; O.tomForsok = (O.tomForsok || 0) + 1; return lagNesteKort1(O);
 }
 function lagNesteKort1(O) {
-  const logg = A.S.log;
+  const logg = T.loggFor(A.S, O.trinn); /* v9.0 (A1): utvalet bruker berre loggen for trinnet til økta */
   for (let forsok = 0; forsok < 40; forsok++) {
     let typeId, fmt = "mc";
-    if (O.modus === "igjen") { if (O.kort.length) return null; const o = M.lag(O.feilPost.g, O.feilPost.fro, O.trinn); if (!o) return null; o.typeId = O.feilPost.g; const kanMc = !T.KREV_FRITEKST.has(o.typeId); const fv = kanMc ? M.fleirval(o, O.rng) : null; return T.nyttKort(o, fv ? "mc" : "ft", fv); }
+    if (O.modus === "igjen") { if (O.kort.length) return null; const o = M.lag(O.feilPost.g, O.feilPost.fro, O.trinn, O.feilPost.v); if (!o) return null; /* v9.0 (2c): vanskegrada oppgåva opphavleg hadde */ o.typeId = O.feilPost.g; const kanMc = !T.KREV_FRITEKST.has(o.typeId); const fv = kanMc ? M.fleirval(o, O.rng) : null; return T.nyttKort(o, fv ? "mc" : "ft", fv, O.trinn); }
     const siste = O.kort.slice(-6).map(k => k.oppgave.typeId);
-    const ctx = { trinn: O.trinn, rng: O.rng, okt: siste, oktNiva: O.kort.slice(-6).map(k => M.TYPE[k.oppgave.typeId].niva), oktKapittel: O.kort.slice(-2).map(k => M.TYPE[k.oppgave.typeId].kapittel), utan: O.utan, iDag: iDag() };
+    const vv = T.vanskeFor(A.S, O.trinn), eksplisitt = O.modus === "oppgavetype" || O.modus === "maalretta"; /* v9.0 (2c, AK16): vald vanskegrad gjeld straks for nye kort */
+    const ctx = { trinn: O.trinn, rng: O.rng, okt: siste, oktNiva: O.kort.slice(-6).map(k => M.TYPE[k.oppgave.typeId].niva), oktKapittel: O.kort.slice(-2).map(k => M.TYPE[k.oppgave.typeId].kapittel), utan: O.utan, iDag: iDag(), vanske: eksplisitt ? null : vv };
     if (O.modus === "mattesveip") { const v = T.velType(logg, ctx); if (!v) return null; typeId = v.id; }
     else {
-      const typar = O.typar && O.typar.length ? O.typar.filter(id => !O.utan.has(id)) : null; if (typar && !typar.length) return null;
+      const typar = O.typar && O.typar.length ? O.typar.filter(id => !O.utan.has(id) && T.vanskeIOkt(O.trinn, id, vv, eksplisitt) != null) : null; if (typar && !typar.length) return null;
       const v = T.velType(logg, Object.assign(ctx, { fleirval: false, kapittel: O.kapittel, typar, okt: typar && typar.length <= 3 ? [] : siste })); if (!v) return null; typeId = v.id;
     }
     const lru = O.kort.length - O.sisteLRU >= 500;
-    const r = M.nyOppgave(O.H, typeId, O.trinn, { rng: O.rng, begrensa: lru });
+    const r = M.nyOppgave(O.H, typeId, O.trinn, { rng: O.rng, begrensa: lru, vanske: T.vanskeIOkt(O.trinn, typeId, vv, eksplisitt) });
     if (!r) { O.utan.add(typeId); continue; }
     const o = r.oppgave, t = M.TYPE[typeId];
     if (O.modus === "mattesveip") fmt = "mc";
@@ -489,13 +569,13 @@ function lagNesteKort1(O) {
     let fv = null; if (fmt === "mc") { fv = M.fleirval(o, O.rng); if (!fv) { if (O.modus === "mattesveip") { O.utan.add(typeId); continue; } fmt = "ft"; } }
     if (r.kjelde === "lru") O.sisteLRU = O.kort.length;
     M.registrer(O.H, o); lagreHistorikk(O); O.fmtSiste.push(fmt);
-    return T.nyttKort(o, fmt, fv);
+    return T.nyttKort(o, fmt, fv, O.trinn);
   }
   return null;
 }
 function startOkt(modus, opts, skjerm) { A.okt = nyOkt(modus, opts); gaaTil(skjerm || "okt"); }
 function oktSkjerm(rot) {
-  const O = A.okt; if (!O) { gaaTil("ovmeir", null, true); return; }
+  sikreOktTrinn(); const O = A.okt; if (!O) { gaaTil("ovmeir", null, true); return; }
   const tittel = O.tittel || (O.modus === "mattesveip" ? SVEIP : "Øving");
   rot.append(topp(tittel, { tilbake: O.modus !== "mattesveip", rekkje: O.modus === "mattesveip" }));
   if (einskjerm()) {
@@ -562,9 +642,9 @@ function forhandsLag(O) {
 function visTom() { const f = document.getElementById("kortplass") || document.getElementById("kortflate"); if (f) f.replaceChildren(h("div", { class: "card" }, h("h2", { tekst: "Ingen fleire nye oppgåver her no" }), h("p", { tekst: "Du har vore gjennom dei oppgåvene som finst for dette utvalet. Prøv eit anna kapittel eller Sveip." }))); }
 function visTipsOmAktuelt(k) {
   const O = A.okt; if (O.modus === "igjen") return;
-  const t = T.velTips(X.TIPSBANK, { trinn: O.trinn, kortSidanTips: O.kortSidanTips, siste: O.sisteTips, typeId: k.oppgave.typeId, kapittel: M.TYPE[k.oppgave.typeId].kapittel, logg: A.S.log, rng: O.rng });
+  const t = T.velTips(X.TIPSBANK, { trinn: O.trinn, kortSidanTips: O.kortSidanTips, siste: O.sisteTips, typeId: k.oppgave.typeId, kapittel: M.TYPE[k.oppgave.typeId].kapittel, logg: T.loggFor(A.S, O.trinn), rng: O.rng });
   const b = document.getElementById("tipsboks"); if (!t || !b) return;
-  O.kortSidanTips = 0; O.sisteTips.push(t.id); A.S.sisteTips = O.sisteTips.slice(-40); lagre();
+  O.kortSidanTips = 0; O.sisteTips.push(t.id); T.trinnTilstand(A.S, O.trinn).sisteTips = O.sisteTips.slice(-40); lagre();
   b.replaceChildren(h("p", { class: "grow" }, h("b", { tekst: "Tips" }), " " + t.tekst), h("button", { type: "button", class: "ib lukk", "aria-label": "Lukk tipset", onclick: skjulTips }, "×")); b.hidden = false;
 }
 function visKort() {
@@ -595,7 +675,7 @@ function mcSvar(k, fb) {
     wrap.append(h("button", { type: "button", class: cls, disabled: ferdig || valt ? true : null, "aria-pressed": valt ? "true" : "false", onclick: () => {
       if (k.status !== "ny") return; k.valt.push(i);
       const ok = i === k.fv.k, r = T.svarKort(k, ok, 2), fk = ok ? null : T.feilKategori(k.fv.forklaring[i]);
-      k.fb = { cls: ok ? "ok" : r.ferdig ? "bad" : "info", tekst: T.tilbakemelding({ rett: ok, forsok: k.forsok, hint: k.hint, kategori: fk, forklaring: ok ? null : k.fv.forklaring[i] || null, kanProve: !r.ferdig }) };
+      k.fb = { cls: ok ? "ok" : r.ferdig ? "bad" : "info", tekst: T.tilbakemelding({ rett: ok, forsok: k.forsok, hint: k.hint, kategori: fk, forklaring: ok ? null : k.fv.forklaring[i] || null, kanProve: !r.ferdig, trinn: k.k }) };
       if (r.logg) ferdigKort(k, r.r, "mc", k.fv.alternativ.length, fk);
       if (einskjerm()) { if (k.status === "ny") k.fbTopp = true; else { k.fbTopp = false; A.okt.panel = "fb"; A.okt.arkFra = null; } }
       visKort();
@@ -608,14 +688,14 @@ function ftSvar(k, fb) {
   const o = k.oppgave, ferdig = k.status === "svart" || k.status === "fasit", nr = A.okt.i + 1;
   const labels = o.retting.t === "list" ? (o.retting.labels || o.retting.v.map((_, i) => "Svar " + (i + 1))) : ["Svaret ditt"];
   const inps = labels.map((l, i) => h("input", { class: "inp", id: "ft-" + nr + "-" + i, type: "text", inputmode: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", disabled: ferdig ? true : null }));
-  inps.forEach((x, i) => { x.value = (k.svartekst && k.svartekst[i]) || ""; x.addEventListener("focus", () => synleggjer(x)); x.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); sjekk(); } }); });
+  inps.forEach((x, i) => { x.value = (k.svartekst && k.svartekst[i]) || ""; x.addEventListener("focus", () => synleggjer(x)); x.addEventListener("input", () => { if (k.status === "ny") k.svartekst = inps.map(y => y.value); }); /* v9.0 (A3): utkastet følgjer kortet (parkering) */ x.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); sjekk(); } }); });
   function sjekk() {
     if (k.status !== "ny") return; const sv = lesSvar(inps, o); k.svartekst = inps.map(x => x.value);
     if (erTomt(sv)) { k.fb = { cls: "info", tekst: "Skriv eit svar først, eller trykk Neste for å hoppe over." }; visKort(); return; }
     const res = rett(o.retting, sv);
     if (!res.ok && res.msg && /Verdien stemmer|Skriv|Eg skjønar|Eg klarer|Fyll ut/.test(res.msg)) { k.fb = { cls: "info", tekst: res.msg }; visKort(); return; } // formfeil: ikkje eit forsøk
     const r = T.svarKort(k, res.ok, 2), diag = res.ok ? "" : diagnoser(o.retting, sv, o.typiskeFeil, null, o.prosentsvar), fk = res.ok ? null : T.feilKategori(diag);
-    k.fb = { cls: res.ok ? "ok" : r.ferdig ? "bad" : "info", tekst: T.tilbakemelding({ rett: res.ok, forsok: k.forsok, hint: k.hint, kategori: fk, forklaring: diag || null, kanProve: !r.ferdig }) };
+    k.fb = { cls: res.ok ? "ok" : r.ferdig ? "bad" : "info", tekst: T.tilbakemelding({ rett: res.ok, forsok: k.forsok, hint: k.hint, kategori: fk, forklaring: diag || null, kanProve: !r.ferdig, trinn: k.k }) };
     if (r.logg) ferdigKort(k, r.r, "ft", null, fk);
     visKort();
   }
@@ -626,7 +706,7 @@ function delSvar(k, fb) {
   const o = k.oppgave, nr = A.okt.i + 1, wrap = h("div", { class: "delar" });
   o.delsporsmal.forEach(d => {
     const st = k.delsvar[d.del] || (k.delsvar[d.del] = { forsok: 0, r: null }), ferdig = st.r != null;
-    const inp = h("input", { class: "inp", id: "del-" + nr + "-" + d.del, type: "text", autocomplete: "off", spellcheck: "false", disabled: ferdig || k.status === "fasit" ? true : null }); inp.value = st.tekst || "";
+    const inp = h("input", { class: "inp", id: "del-" + nr + "-" + d.del, type: "text", autocomplete: "off", spellcheck: "false", disabled: ferdig || k.status === "fasit" ? true : null }); inp.value = st.tekst || ""; inp.addEventListener("input", () => { if (st.r == null) st.tekst = inp.value; }); /* v9.0 (A3) */
     const dfb = h("p", { class: "small", "aria-live": "polite", tekst: ferdig ? (st.r >= 1 ? "Rett." : "Fasit: " + d.fasit) : "" });
     const sjekk = () => {
       if (st.r != null) return; const sv = inp.value; st.tekst = sv; if (erTomt(sv)) { dfb.textContent = "Skriv eit svar først."; return; }
@@ -642,14 +722,15 @@ function delSvar(k, fb) {
 }
 /** Felles logging når eit kort er ferdig. Kvart kort blir logga éin gong (kort.logga). */
 function ferdigKort(k, r, fmt, alt, kategori, berreHeilt, losning) {
-  const O = A.okt, o = k.oppgave;
+  const O = A.okt, o = k.oppgave, kt = T.gyldigK(k.k) ? k.k : O.trinn;
   if (!berreHeilt) loggSvar(k, r, fmt, alt, kategori, null, losning);
-  if (r === 0 && Number.isFinite(o.fro)) A.S.feilFro = T.lagreFeilFro(A.S.feilFro, { g: o.typeId, fro: o.fro, t: T.no().getTime() });
-  T.oppdaterAktivDag(A.S, iDag()); lagre(); oppdaterRekkje();
+  if (r === 0 && Number.isFinite(o.fro)) A.S.feilFro = T.lagreFeilFro(A.S.feilFro, { g: o.typeId, fro: o.fro, t: T.no().getTime(), k: kt, v: o.vanske });
+  // v9.0 (A1): aktiv dag, streak og milepælar per trinn (trinnet kortet vart laga på).
+  T.oppdaterAktivDag(A.S, iDag(), kt);
   // Milepæl: aldri etter feil svar eller hint, maks 1 per 8 kort og 3 per økt.
-  const reg = T.lesJsonTrygt(A.lager, T.NOKKEL_MILEPAEL);
-  const res = T.oppdaterMilepael(reg, A.S.log, { trinn: O.trinn, sisteRett: r >= 1, hint: k.hint, kortSidanMelding: O.kortSidanMelding, oktMeldingar: O.oktMeldingar, kortSidanTips: O.kortSidanTips, vis: A.S.vis.framgang !== false, forsteOkt: O.forsteOkt });
-  T.skrivJson(A.lager, T.NOKKEL_MILEPAEL, res.reg);
+  const tt = T.trinnTilstand(A.S, kt), reg = tt.milepael;
+  const res = T.oppdaterMilepael(reg, T.loggFor(A.S, kt), { trinn: kt, sisteRett: r >= 1, hint: k.hint, kortSidanMelding: O.kortSidanMelding, oktMeldingar: O.oktMeldingar, kortSidanTips: O.kortSidanTips, vis: A.S.vis.framgang !== false, forsteOkt: O.forsteOkt });
+  tt.milepael = res.reg; lagre(); oppdaterRekkje();
   if (res.melding) { O.kortSidanMelding = 0; O.oktMeldingar++; let tekst = res.melding.tekst; const p = profil();
     if (p && p.namn && A.S.vis.namn !== false && O.oktNamn < PERSONLEG_NAMN_MAKS && O.oktMeldingar % 3 === 1) { tekst = T.medNamn("Bra arbeid, {namn}. " + tekst, "milepael", p, A.S.vis); O.oktNamn++; }
     visMelding(tekst); }
@@ -705,6 +786,7 @@ function tastSveip(e) {
   else if (e.key === "ArrowUp" || e.key === "PageUp") { e.preventDefault(); forre(); }
 }
 function sveipSkjerm(rot) {
+  sikreOktTrinn();
   if (!A.okt || A.okt.modus !== "mattesveip" || A.okt.trinn !== trinn()) A.okt = nyOkt("mattesveip", { tittel: SVEIP });
   oktSkjerm(rot);
 }
@@ -944,24 +1026,30 @@ function hjul(st, e) {
 
 // ===== MODUL: js/ui/ovmeir.js =====
 function ovmeir(rot) {
-  const tr = trinn(), p = profil(), vis = A.S.vis;
+  sikreOktTrinn(); /* v9.0 (B2): ei økt frå det andre trinnet blir parkert, økta for dette trinnet blir teken fram */
+  const tr = trinn(), p = profil(), vis = A.S.vis, O = A.okt;
   rot.append(topp("Øv meir"));
-  rot.append(h("p", { class: "trinnmerke" }, h("span", { class: "merke s3", tekst: L.trinnTekst(tr) })));
+  rot.append(h("p", { class: "trinnmerke" }, trinnMerke()));
   rot.append(h("p", { tekst: T.medNamn("Her kan du øve meir på det du vel sjølv, {namn}.", "ovmeir", p, vis) }));
+  // v9.0 (B2): synleg vegen tilbake til ei påbyrja øving på dette trinnet (også etter trinnbyte).
+  if (O && O.trinn === tr && O.modus !== "mattesveip" && O.kort.length && O.i >= 0)
+    rot.append(h("section", { class: "card callout", "aria-labelledby": "hf-h", id: "hald-fram" }, h("h2", { id: "hf-h", tekst: "Hald fram der du slapp" }),
+      h("p", { class: "small", tekst: (O.tittel || "Øving") + " · oppgåve " + (O.i + 1) }),
+      h("button", { type: "button", class: "btn sm", onclick: () => gaaTil("okt") }, "Hald fram")));
   // Dette bør du øve på no
-  const anb = T.anbefalingar(A.S.log, tr, iDag(), 3);
+  const anb = T.anbefalingar(logg(tr), tr, iDag(), 3);
   rot.append(h("section", { class: "card", "aria-labelledby": "anb-h" }, h("h2", { id: "anb-h", tekst: "Dette bør du øve på no" }),
     anb.length ? anb.map(a => h("div", { class: "anb" },
       h("p", null, h("b", { tekst: a.tittel }), " ", h("span", { class: "merke s1", tekst: a.merke })),
       h("p", { class: "small", tekst: a.observert + " " + a.kvifor }),
       h("p", { class: "small", tekst: a.maal }), a.laereplan ? h("p", { class: "small mut", tekst: a.laereplan }) : null,
-      h("button", { type: "button", class: "btn sm", "data-type": a.typeId, onclick: () => { A.kapittelValt = { id: a.kapittel, markert: a.typeId }; startOkt("maalretta", { typar: [a.typeId], kapittel: a.kapittel, tittel: a.tittel }); } }, "Øv på dette"))) : h("p", { class: "small", tekst: "Øv litt først, så kjem det forslag her." })));
+      h("button", { type: "button", class: "btn sm", "data-type": a.typeId, onclick: () => { A.kapittelValt[tr] = { id: a.kapittel, markert: a.typeId }; startOkt("maalretta", { typar: [a.typeId], kapittel: a.kapittel, tittel: a.tittel }); } }, "Øv på dette"))) : h("p", { class: "small", tekst: "Øv litt først, så kjem det forslag her." })));
   // Kapittel
   const kopFeil = L.validerKopling().length > 0;
   rot.append(h("section", { class: "card", "aria-labelledby": "kap-h" }, h("h2", { id: "kap-h", tekst: "Kapittel" }),
     kopFeil ? h("p", { class: "small mut", tekst: "Nokre oppgåvetypar er skjulte fordi koplinga til læreplanen ikkje er gyldig." }) : null,
-    L.kapittelFor(tr).map(c => { const st = T.hentStatus("kapittel", c.id, A.S.log).status;
-      return h("button", { type: "button", class: "crow", onclick: () => gaaTil("kapittel", c.id) }, h("span", { class: "ic", "aria-hidden": "true", tekst: c.i }), h("span", { class: "grow nm", tekst: c.n }), merke(st)); })));
+    L.kapittelFor(tr).map(c => { const st = T.hentStatus("kapittel", c.id, logg(tr)).status, kv = M.kapittelVanske(tr, c.id, T.vanskeFor(A.S, tr));
+      return h("button", { type: "button", class: "crow", onclick: () => gaaTil("kapittel", c.id) }, h("span", { class: "ic", "aria-hidden": "true", tekst: c.i }), h("span", { class: "grow nm" }, h("span", { tekst: c.n }), kv.fallback ? h("small", { class: "mut vfb", tekst: kv.blanda ? " · blanda vanskegrad her" : " · vanskegrad " + kv.v + " her" }) : null), merke(st)); })));
   rot.append(h("section", { class: "card", "aria-labelledby": "ann-h" }, h("h2", { id: "ann-h", tekst: "Mine feil" }),
     h("button", { type: "button", class: "crow", onclick: () => gaaTil("minefeil") }, h("span", { class: "grow nm", tekst: "Opne Mine feil" }))));
 }
@@ -969,40 +1057,42 @@ function kapittelSkjerm(rot) {
   const tr = trinn(), cid = A.skjermArg, c = L.kapittelFor(tr).find(x => x.id === cid);
   if (!c) { rot.append(topp("Kapittel", { tilbake: true }), h("p", { class: "card", tekst: "Kapittelet finst ikkje på dette trinnet." })); return; }
   const gyldige = new Set(c.typar.filter(id => M.TYPE[id]));
-  const typar = c.typar.map(id => M.TYPE[id]).filter(Boolean);
-  const ix = T.indeks(A.S.log), markert = A.kapittelValt && A.kapittelValt.id === cid ? A.kapittelValt.markert : null;
+  const vv = T.vanskeFor(A.S, tr), kvv = M.kapittelVanske(tr, cid, vv); /* v9.0 (2c, AK16) */
+  const typar = c.typar.map(id => M.TYPE[id]).filter(Boolean), iOkt = typar.filter(t => M.vanskeForType(tr, t.id, vv) != null);
+  const ix = T.indeks(logg(tr)), kv = A.kapittelValt[tr], markert = kv && kv.id === cid ? kv.markert : null;
   rot.append(topp(c.n, { tilbake: true }));
-  const st = T.hentStatus("kapittel", c.id, A.S.log).status;
+  const st = T.hentStatus("kapittel", c.id, logg(tr)).status;
   const maal = L.koplingTrinn(tr).filter(m => m.oppgavetypar.some(t => gyldige.has(t.id)));
   rot.append(h("section", { class: "card" }, h("p", null, "Status: ", merke(st)),
     maal.length ? [h("h2", { tekst: "Kompetansemål kapittelet dekkjer" }), h("ul", { class: "tips" }, maal.map(m => h("li", { tekst: m.tema + " (" + m.id + ")" })))] : h("p", { class: "small", tekst: L.STOTTE_KAPITTEL[c.id] || "" }),
-    h("p", { class: "small mut", tekst: "Koplinga gjeld " + L.LAEREPLAN_META.kode + " (kontrollert " + T.visDato(L.LAEREPLAN_META.hentaDato) + ") og er appens eigen tolking." })));
-  const uprovd = typar.filter(t => !(ix[t.id] || []).length).map(t => t.id);
-  const anb = T.anbefalingar(A.S.log, tr, iDag(), 20).filter(a => a.kapittel === c.id).map(a => a.typeId);
+    h("p", { class: "small mut", tekst: "Koplinga gjeld " + L.LAEREPLAN_META.kode + " (kontrollert " + T.visDato(tr === 7 ? L.LAEREPLAN_META.hentaDato7 : L.LAEREPLAN_META.hentaDato) + ") og er appens eigen tolking." /* v9.0 (C3): kontrolldato for trinnet */ })));
+  const uprovd = iOkt.filter(t => !(ix[t.id] || []).length).map(t => t.id);
+  if (kvv.fallback) rot.append(h("p", { class: "small mut card", id: "kap-vfb", tekst: "Det er få oppgåvetypar på vanskegrad " + vv + " i dette kapittelet. " + (kvv.blanda ? "Her får du oppgåver på den næraste vanskegrada kvar oppgåvetype har." : "Her får du oppgåver på vanskegrad " + kvv.v + ".") }));
+  const anb = T.anbefalingar(logg(tr), tr, iDag(), 20).filter(a => a.kapittel === c.id).map(a => a.typeId);
   rot.append(h("section", { class: "card", "aria-labelledby": "ov-h" }, h("h2", { id: "ov-h", tekst: "Øv" }),
     h("div", { class: "actions col" },
-      h("button", { type: "button", class: "btn full", disabled: typar.length ? null : true, onclick: () => startOkt("kapittel", { kapittel: c.id, typar: typar.map(t => t.id), tittel: c.n }) }, "Øv heile kapittelet"),
+      h("button", { type: "button", class: "btn full", disabled: iOkt.length ? null : true, onclick: () => startOkt("kapittel", { kapittel: c.id, typar: iOkt.map(t => t.id), tittel: c.n }) }, "Øv heile kapittelet"),
       uprovd.length ? h("button", { type: "button", class: "btn sec full", onclick: () => startOkt("kapittel", { kapittel: c.id, typar: uprovd, tittel: c.n + ": uprøvde" }) }, "Uprøvde typar (" + uprovd.length + ")") : null,
       anb.length ? h("button", { type: "button", class: "btn sec full", onclick: () => startOkt("maalretta", { kapittel: c.id, typar: anb, tittel: c.n + ": anbefalte" }) }, "Anbefalte typar (" + anb.length + ")") : null)));
   rot.append(h("section", { class: "card", "aria-labelledby": "ty-h" }, h("h2", { id: "ty-h", tekst: "Oppgåvetypar" }),
     typar.length ? typar.map(t => h("div", { class: "srow" + (markert === t.id ? " markert" : "") },
-      h("span", { class: "grow" }, h("span", { tekst: t.namn }), h("br"), merke(T.hentStatus("type", t.id, A.S.log).status)),
-      h("button", { type: "button", class: "btn sm sec", "aria-label": "Øv på " + t.namn, onclick: () => startOkt("oppgavetype", { kapittel: c.id, typar: [t.id], tittel: t.namn }) }, "Øv"))) : h("p", { class: "small", tekst: "Ingen oppgåvetypar i kapittelet." })));
+      h("span", { class: "grow" }, h("span", { tekst: t.namn }), h("br"), merke(T.hentStatus("type", t.id, logg(tr)).status)),
+      M.harVanske(tr, t.id) ? h("button", { type: "button", class: "btn sm sec", "aria-label": "Øv på " + t.namn, onclick: () => startOkt("oppgavetype", { kapittel: c.id, typar: [t.id], tittel: t.namn }) }, "Øv") : h("small", { class: "mut", tekst: "Ikkje med i øvinga no" }))) : h("p", { class: "small", tekst: "Ingen oppgåvetypar i kapittelet." })));
 }
 
 // ===== MODUL: js/ui/minefeil.js =====
 function minefeilSkjerm(rot) {
-  const mf = T.mineFeil(A.S.log, A.S.feilSkjult);
+  const tr = trinn(), V = T.trinnVising(A.S, tr), mf = T.mineFeil(V.log, V.feilSkjult); /* v9.0 (A1): Mine feil per trinn */
   rot.append(topp("Mine feil", { tilbake: true }));
   const kap = Object.keys(mf.grupper);
   if (!kap.length) rot.append(h("p", { class: "card", tekst: "Lista er tom. Oppgåvetypar du har svart feil på, dukkar opp her." }));
   kap.forEach(k => rot.append(h("section", { class: "card", "aria-labelledby": "mf-" + k }, h("h2", { id: "mf-" + k, tekst: L.KAP[k].n }),
-    mf.grupper[k].map(p => { const fro = (A.S.feilFro || []).slice().reverse().find(x => x.g === p.typeId);
+    mf.grupper[k].map(p => { const fro = V.feilFro.slice().reverse().find(x => x.g === p.typeId);
       return h("div", { class: "mfrad" }, h("p", null, h("b", { tekst: p.namn }), h("br"), h("small", { class: "mut", tekst: (p.tal === 1 ? "1 gong" : p.tal + " gonger") + " feil · sist " + T.visDato(T.dstr(new Date(p.sist))) + (p.kategori && p.kategori !== "anna" ? " · " + KATEGORI_NAMN[p.kategori] : "") + (p.losning ? " · Viste løysinga" + (p.losning > 1 ? " " + p.losning + " gonger" : "") : "") })),
         h("div", { class: "actions" },
           h("button", { type: "button", class: "btn sm", onclick: () => startOkt("oppgavetype", { typar: [p.typeId], kapittel: p.kapittel, tittel: p.namn }) }, "Øv på dette"),
           fro ? h("button", { type: "button", class: "btn sm sec", onclick: () => startOkt("igjen", { feilPost: fro, tittel: p.namn }) }, "Prøv same oppgåve att") : null,
-          h("button", { type: "button", class: "btn sm ghost", "aria-label": "Fjern " + p.namn + " frå lista", onclick: () => { A.S.feilSkjult = Object.assign({}, A.S.feilSkjult, { [p.typeId]: T.no().getTime() }); lagre(); teikn(false); kunngjer("Fjerna frå lista."); } }, "Fjern frå lista"))); }))));
+          h("button", { type: "button", class: "btn sm ghost", "aria-label": "Fjern " + p.namn + " frå lista", onclick: () => { const tt = T.trinnTilstand(A.S, tr); tt.feilSkjult = Object.assign({}, tt.feilSkjult, { [p.typeId]: T.no().getTime() }); lagre(); teikn(false); kunngjer("Fjerna frå lista."); } }, "Fjern frå lista"))); }))));
   if (mf.sit.length) rot.append(h("section", { class: "card", "aria-labelledby": "sit-h" }, h("h2", { id: "sit-h", tekst: "Dette sit no" }), h("ul", { class: "tips" }, mf.sit.map(p => h("li", { tekst: p.namn })))));
 }
 const KATEGORI_NAMN = { forteikn: "forteikn", komma: "komma", avrunding: "avrunding", parentes: "parentes", brok: "brøk", prosent: "prosent", eining: "einingar", rekkjefolgje: "rekkjefølgje", formel: "formel" };
@@ -1010,7 +1100,7 @@ const KATEGORI_NAMN = { forteikn: "forteikn", komma: "komma", avrunding: "avrund
 /** Utskrift: alltid lys, nøytral tittel, gjenoppretta etterpå. Namn kjem aldri i tittelen. */
 function kopleUtskrift() {
   let tema = null;
-  window.addEventListener("beforeprint", () => { tema = document.documentElement.getAttribute("data-theme"); document.documentElement.setAttribute("data-theme", "light"); document.title = A.skjerm === "rapport" ? APPTITTEL + " – status" : APPTITTEL; });
+  window.addEventListener("beforeprint", () => { tema = document.documentElement.getAttribute("data-theme"); document.documentElement.setAttribute("data-theme", "light"); document.title = A.skjerm === "rapport" ? T.utskriftTittel(trinn()) : APPTITTEL; }); /* v9.0 (B3): trinnet i filnamnet, aldri namn */
   window.addEventListener("afterprint", () => { if (tema) document.documentElement.setAttribute("data-theme", tema); document.title = APPTITTEL; });
 }
 
@@ -1037,7 +1127,7 @@ function seksjonar(sek, opts) {
 function omappenFull(rot) {
   rot.append(topp("Om appen", { tilbake: true }));
   const lp = L.LAEREPLAN_META;
-  if (lp.verifisert !== true) rot.append(h("p", { class: "small callout warn", tekst: "Kompetansemåla er ikkje fullt kontrollerte mot Udir (" + T.visDato(lp.hentaDato) + ")." }));
+  /* v9.0 (4a): mållistene er komplette og kontrollerte mot MAT01-06; merknaden om ufullstendig kontroll er fjerna. */
   rot.append(...seksjonar(X.omAppen(trinn()), { prefiks: "om-" }));
   rot.append(h("p", { class: "c" }, h("button", { type: "button", class: "lnk", onclick: () => gaaTil("vilkaar") }, X.VILKAAR_TITTEL), h("button", { type: "button", class: "lnk", onclick: () => gaaTil("regelbok") }, "Regelboka")));
 }
@@ -1052,22 +1142,24 @@ function regelbokSkjerm(rot) {
 // ===== MODUL: js/ui/kunnskap.js =====
 const PROS = x => x == null ? "–" : Math.round(100 * x) + " %";
 function kunnskapSkjerm(rot) {
-  const tr = trinn(), p = profil(), k = T.kunnskap(A.S, tr, iDag()), mo = T.maaloppnaaing(A.S.log, tr), sm = T.samandragTekst(k, p, A.S.vis);
+  const tr = trinn(), p = profil(), k = T.kunnskap(A.S, tr, iDag()), mo = T.maaloppnaaing(logg(tr), tr), sm = T.samandragTekst(k, p, A.S.vis);
   rot.append(topp("Min kunnskap"));
-  rot.append(h("section", { class: "card", "aria-labelledby": "mk-h" }, h("h2", { id: "mk-h", tekst: sm.tittel }), h("p", { tekst: sm.tekst }),
-    h("p", { class: "small mut", tekst: "Status er ein intern indikator frå appen og ikkje ei vurdering." }),
-    h("div", { class: "actions" }, h("button", { type: "button", class: "btn sm", id: "lag-rapport", onclick: () => eksportDialog() }, "Lag rapport"), h("button", { type: "button", class: "btn sm sec", onclick: () => delTekst(k, mo) }, "Del som tekst"))));
-  const ins = T.innsikter(A.S.log, { iDag: iDag(), trinn: tr });
-  if (ins.length) rot.append(h("section", { class: "card", "aria-labelledby": "mk-i" }, h("h2", { id: "mk-i", tekst: "Innsikt" }), ins.map(x => h("div", { class: "anb" }, h("p", { tekst: x.tekst }), h("p", { class: "small mut", tekst: x.grunnlag + " · tryggleik: " + x.tryggleik }),
-    x.handling ? h("button", { type: "button", class: "btn sm sec", onclick: () => x.handling.typeId ? startOkt("oppgavetype", { typar: [x.handling.typeId], tittel: L.namnAv(x.handling.typeId) }) : x.handling.kapittel ? gaaTil("kapittel", x.handling.kapittel) : gaaTil(x.handling.skjerm) }, x.handling.tekst) : null))));
+  rot.append(h("p", { class: "trinnmerke" }, trinnMerke())); /* v9.0 (B2) */
+  // v9.0 (2c, AK18): Min kunnskap opnar med måloppnåing per kompetansemål for aktivt trinn. Alle svar tel, uansett vanskegrad.
   // Måloppnåing
   const ms = h("section", { class: "card", "aria-labelledby": "mk-m" }, h("h2", { id: "mk-m", tekst: "Måloppnåing mot læreplanen" }),
     h("p", { tekst: mo.samla.minstUtvikling + " av " + mo.samla.vurderbare + " vurderbare mål har minst «Under utvikling». " + mo.samla.uprovd + " er ikkje prøvde enno." }),
     h("p", { class: "small callout", tekst: mo.avgrensing }),
-    h("p", { class: "small mut", tekst: "Kjelde: " + mo.kjelde.kode + ", " + (mo.kjelde.verifisert === true ? "kontrollert" : "delvis kontrollert") + " " + T.visDato(mo.kjelde.hentaDato) + ". Koplinga er appens eigen tolking." }));
+    h("p", { class: "small mut", tekst: "Kjelde: " + mo.kjelde.kode + ", " + (mo.kjelde.verifisert === true ? "kontrollert" : "delvis kontrollert") + " " + T.visDato(mo.kjelde.hentaDato) + ". Koplinga er appens eigen tolking. Alle svar tel, uansett vanskegrad." }));
   mo.maal.forEach(m => ms.append(maalKort(m)));
   if (mo.repetisjon.length) ms.append(h("details", { class: "rv" }, h("summary", null, h("span", { tekst: "Repetisjon frå 7. trinn (" + mo.repetisjon.length + " mål)" })), mo.repetisjon.map(maalKort)));
   rot.append(ms);
+  rot.append(h("section", { class: "card", "aria-labelledby": "mk-h" }, h("h2", { id: "mk-h", tekst: sm.tittel }), h("p", { tekst: sm.tekst }),
+    h("p", { class: "small mut", tekst: "Status er ein intern indikator frå appen og ikkje ei vurdering." }),
+    h("div", { class: "actions" }, h("button", { type: "button", class: "btn sm", id: "lag-rapport", onclick: () => eksportDialog() }, "Lag rapport"), h("button", { type: "button", class: "btn sm sec", onclick: () => delTekst(k, mo, tr) }, "Del som tekst"))));
+  const ins = T.innsikter(logg(tr), { iDag: iDag(), trinn: tr });
+  if (ins.length) rot.append(h("section", { class: "card", "aria-labelledby": "mk-i" }, h("h2", { id: "mk-i", tekst: "Innsikt" }), ins.map(x => h("div", { class: "anb" }, h("p", { tekst: x.tekst }), h("p", { class: "small mut", tekst: x.grunnlag + " · tryggleik: " + x.tryggleik }),
+    x.handling ? h("button", { type: "button", class: "btn sm sec", onclick: () => x.handling.typeId ? startOkt("oppgavetype", { typar: [x.handling.typeId], tittel: L.namnAv(x.handling.typeId) }) : x.handling.kapittel ? gaaTil("kapittel", x.handling.kapittel) : gaaTil(x.handling.skjerm) }, x.handling.tekst) : null))));
   // Kvantitativt
   rot.append(h("section", { class: "card", "aria-labelledby": "mk-t" }, h("h2", { id: "mk-t", tekst: "Tal" }),
     h("div", { class: "stats" }, statBoks(k.mengd.svar, "oppgåver"), statBoks(k.mengd.aktiveDagar, "aktive dagar"), statBoks(PROS(k.dekning.del), "dekning av pensum")),
@@ -1083,22 +1175,23 @@ function kunnskapSkjerm(rot) {
   // Kvalitativt
   const KAT = [["sit", "Dette sit", "Typar med god og stabil dokumentasjon."], ["oppover", "På veg opp", "Svara i det siste er betre enn før."], ["ovMeir", "Øv meir på", "Grunnlaget er usikkert eller svakt."], ["repeter", "Repeter snart", "Det er ei stund sidan du øvde."], ["uprovd", "Dette har du ikkje prøvd enno", "Uprøvd er ikkje det same som at du ikkje kan det."]];
   rot.append(h("section", { class: "card", "aria-labelledby": "mk-k" }, h("h2", { id: "mk-k", tekst: "Oppgåvetypar" }), KAT.map(([id, t, f]) => h("details", { class: "rv" }, h("summary", null, h("span", { tekst: t }), h("small", { tekst: String(k.kategori[id].length) })), h("p", { class: "small mut", tekst: f }),
-    k.kategori[id].slice(0, 30).map(x => h("div", { class: "srow" }, h("span", { class: "grow" }, h("span", { tekst: x.namn }), x.anbefaling ? h("small", { class: "mut", tekst: " · " + x.anbefaling }) : null), h("button", { type: "button", class: "btn sm sec", "aria-label": "Øv på " + x.namn, onclick: () => startOkt("oppgavetype", { typar: [x.id], kapittel: x.kapittel, tittel: x.namn }) }, "Øv")))))));
+    k.kategori[id].slice(0, 30).map(x => h("div", { class: "srow" }, h("span", { class: "grow" }, h("span", { tekst: x.namn }), x.anbefaling ? h("small", { class: "mut", tekst: " · " + x.anbefaling }) : null), M.harVanske(tr, x.id) ? h("button", { type: "button", class: "btn sm sec", "aria-label": "Øv på " + x.namn, onclick: () => startOkt("oppgavetype", { typar: [x.id], kapittel: x.kapittel, tittel: x.namn }) }, "Øv") : null))))));
   rot.append(h("p", { class: "c" }, h("button", { type: "button", class: "lnk", onclick: () => gaaTil("omappen") }, "Om appen"), h("button", { type: "button", class: "lnk", onclick: () => gaaTil("regelbok") }, "Regelboka")));
 }
 function statBoks(v, t) { return h("div", { class: "st" }, h("b", { tekst: String(v) }), h("small", { tekst: t })); }
 function maalKort(m) {
   const vurd = m.vurderbar === "ja" ? "direkte" : m.vurderbar === "delvis" ? "delvis" : m.vurderbar === "nei" ? "ikkje vurderbart i appen" : "ikkje dekt";
-  return h("details", { class: "rv maal" }, h("summary", null, h("span", { class: "grow", tekst: (m.tema || m.id) }), merke(m.status)),
+  const ovTypar = (m.typar || []).filter(t => M.harVanske(trinn(), t.id)); /* v9.0 (2c): berre typar som finst på ei vanskegrad */
+  return h("details", { class: "rv maal" }, h("summary", null, h("span", { class: "grow" }, h("span", { tekst: (m.tema || m.id) }), m.mestOvd ? h("small", { class: "mut mestovd", tekst: " · Mest øvd på: " + m.mestOvd }) : null), merke(m.status)),
     h("p", { class: "small", tekst: "«" + m.tekst + "» (etter " + m.etterTrinn + ". trinn)" }), h("p", { class: "small mut", tekst: "Appen kan vurdere målet: " + vurd + "." + (m.grunngjeving ? " " + m.grunngjeving : "") }),
     m.skaar != null ? h("p", { class: "small", tekst: "Intern skår " + Math.round(100 * m.skaar) + " (spenn " + Math.round(100 * m.spenn[0]) + "–" + Math.round(100 * m.spenn[1]) + "). Grunnlag: " + m.n + " svar på " + m.dagar + " dagar, " + m.fleirval + " fleirval og " + m.fritekst + " fritekst" + (m.hjelp ? ", " + m.hjelp + " med hint eller løysing" : "") + (m.trend != null ? ", trend " + (m.trend > 0.05 ? "opp" : m.trend < -0.05 ? "ned" : "stabil") : "") + "." }) : m.n ? h("p", { class: "small", tekst: "For lite grunnlag for skår (" + m.n + " svar)." }) : null,
     m.typar && m.typar.length ? h("p", { class: "small mut", tekst: "Typar: " + m.typar.slice(0, 6).map(t => t.namn + (t.vekt < 1 ? " (delvis)" : "")).join(", ") + (m.typar.length > 6 ? " …" : "") }) : null,
     m.neste ? h("p", { class: "small", tekst: "Neste steg: " + m.neste }) : null,
-    m.typar && m.typar.length ? h("button", { type: "button", class: "btn sm sec", onclick: () => startOkt("maalretta", { typar: m.typar.map(t => t.id), tittel: m.tema }) }, "Øv på målet") : null,
+    ovTypar.length ? h("button", { type: "button", class: "btn sm sec", onclick: () => startOkt("maalretta", { typar: ovTypar.map(t => t.id), tittel: m.tema }) }, "Øv på målet") : null,
     h("button", { type: "button", class: "lnk", onclick: () => gaaTil("omappen") }, "Om læreplanen"));
 }
-function delTekst(k, mo) {
-  const t = [APPTITTEL + " – status", "Oppgåver: " + k.mengd.svar + ", aktive dagar: " + k.mengd.aktiveDagar, "Rett på første forsøk: " + PROS(k.treff.forste), "Mål med minst «Under utvikling»: " + mo.samla.minstUtvikling + " av " + mo.samla.vurderbare, "Dette er interne indikatorar frå appen og ikkje ei vurdering."].join("\n");
+function delTekst(k, mo, tr) {
+  const t = [APPTITTEL + " – status, " + L.trinnTekst(tr), "Oppgåver: " + k.mengd.svar + ", aktive dagar: " + k.mengd.aktiveDagar, "Rett på første forsøk: " + PROS(k.treff.forste), "Mål med minst «Under utvikling»: " + mo.samla.minstUtvikling + " av " + mo.samla.vurderbare, "Dette er interne indikatorar frå appen og ikkje ei vurdering."].join("\n");
   (navigator.share ? navigator.share({ text: t }).catch(() => {}) : (navigator.clipboard ? navigator.clipboard.writeText(t).then(() => toast("Kopiert.")).catch(() => {}) : null));
 }
 
@@ -1121,16 +1214,17 @@ function eksportDialog() {
 export function rapportSeksjonar(R, trinn) {
   const s = [], f = R.forside, er10 = trinn === 10, P = tekst => ({ t: "p", tekst }), LI = punkt => ({ t: "liste", punkt }), TB = (hovud, rader) => ({ t: "tabell", hovud, rader });
   const k = R.samandrag.nokkeltal;
+  /* v9.0 (2c, AK18): rapporten opnar med måloppnåing per kompetansemål */
+  s.push({ id: "maal", tittel: "Måloppnåing mot læreplanen", blokker: [P(R.maal.avgrensing), TB(["Mål", "Status", "Skår", "Grunnlag", "Vurderbart", "Mest øvd på"], R.maal.maal.map(m => [m.tema || m.id, m.status, m.skaar == null ? "–" : Math.round(100 * m.skaar) + " (" + Math.round(100 * m.spenn[0]) + "–" + Math.round(100 * m.spenn[1]) + ")", m.n + " svar" + (m.hjelp ? " (" + m.hjelp + " med hint eller løysing)" : ""), m.vurderbar || "–", m.mestOvd || "–"])), P("Alle svar på trinnet tel, uansett vanskegrad. Høgaste status krev rette svar på vanskegrad B eller C."),
+    er10 && R.maal.repetisjon.length ? TB(["Repetisjon frå 7. trinn", "Status"], R.maal.repetisjon.map(m => [m.tekst, m.status])) : null, LI(R.maal.maal.map(m => m.id + ": " + m.tekst))].filter(Boolean) });
   s.push({ id: "samandrag", tittel: "Samandrag og nøkkeltal", blokker: [P(R.samandrag.tekst), TB(["Nøkkeltal", "Verdi"], [["Oppgåver", k.mengd.svar], ["Aktive dagar", k.mengd.aktiveDagar], ["Rett på første forsøk", PROS(k.treff.forste)], ["Dekning av pensum", PROS(k.dekning.del)], ["Kunnskapsindeks (intern indikator)", k.indeks == null ? "–" : Math.round(100 * k.indeks)]]), P("Mengd, treffsikkerheit, kompetanse og dekning er ulike ting. Kunnskapsindeksen er usikker når grunnlaget er lite.")] });
   s.push({ id: "innsikt", tittel: "Innsikt", blokker: R.innsikt.length ? R.innsikt.map(x => P(x.tekst + " (" + x.grunnlag + ")")) : [P("Ikkje nok grunnlag for innsikt enno.")] });
-  s.push({ id: "maal", tittel: "Måloppnåing mot læreplanen", blokker: [P(R.maal.avgrensing), TB(["Mål", "Status", "Skår", "Grunnlag", "Vurderbart"], R.maal.maal.map(m => [m.tema || m.id, m.status, m.skaar == null ? "–" : Math.round(100 * m.skaar) + " (" + Math.round(100 * m.spenn[0]) + "–" + Math.round(100 * m.spenn[1]) + ")", m.n + " svar" + (m.hjelp ? " (" + m.hjelp + " med hint eller løysing)" : ""), m.vurderbar || "–"])),
-    er10 && R.maal.repetisjon.length ? TB(["Repetisjon frå 7. trinn", "Status"], R.maal.repetisjon.map(m => [m.tekst, m.status])) : null, LI(R.maal.maal.map(m => m.id + ": " + m.tekst))].filter(Boolean) });
   s.push({ id: "kapittel", tittel: "Kompetanse per tema og kapittel", blokker: [TB(["Kapittel", "Status", "Svar"], R.kapittel.map(c => [c.n, c.status, c.svar])), TB(["Tema", "Mål"], Object.keys(R.maal.tema).map(t => [t, R.maal.tema[t].join(", ")]))] });
   const kat = R.typar, nm = a => a.length ? a.slice(0, 25).map(x => x.namn).join(", ") + (a.length > 25 ? " …" : "") : "Ingen.";
   s.push({ id: "typar", tittel: "Oppgåvetypar", blokker: [TB(["Gruppe", "Typar"], [["Dette sit", nm(kat.sit)], ["På veg opp", nm(kat.oppover)], ["Øv meir på", nm(kat.ovMeir)], ["Repeter snart", nm(kat.repeter)], ["Ikkje prøvd enno", kat.uprovd.length + " typar"], ["Mine feil", R.mineFeil.length ? R.mineFeil.map(x => x.namn + " (" + x.tal + ")").join(", ") : "Ingen."]])] });
   s.push({ id: "format", tittel: "Fleirval og fritekst", blokker: [TB(["Format", "Rett", "Svar"], [["Fleirval", PROS(R.format.fleirval), R.format.nFleirval], ["Fritekst", PROS(R.format.fritekst), R.format.nFritekst]]), P("Eit rett fleirvalssvar dokumenterer mindre enn eit rett fritekstsvar.")] });
   const FK = { forteikn: "Forteikn", komma: "Komma", avrunding: "Avrunding", parentes: "Parentesar", brok: "Brøk", prosent: "Prosent", eining: "Einingar", rekkjefolgje: "Rekkjefølgje", formel: "Formlar" };
-  s.push({ id: "feil", tittel: "Typiske feil med tips", blokker: R.typiskeFeil.length ? [TB(["Feilkategori", "Tal", "Tips"], R.typiskeFeil.slice(0, 6).map(x => [FK[x.kategori] || x.kategori, x.tal, ((X.TIPSBANK.find(t => t.feilkategori === x.kategori) || {}).tekst || "").replace(/\{namn\}/g, "")]))] : [P("Ingen typiske feil er observerte.")] });
+  s.push({ id: "feil", tittel: "Typiske feil med tips", blokker: R.typiskeFeil.length ? [TB(["Feilkategori", "Tal", "Tips"], R.typiskeFeil.slice(0, 6).map(x => [FK[x.kategori] || x.kategori, x.tal, ((X.tipsFor(trinn).find(t => t.feilkategori === x.kategori && (trinn !== 7 || L.kapittelFor(7).some(c => c.id === t.kapittel))) || {}).tekst || "").replace(/\{namn\}/g, "")]))] : [P("Ingen typiske feil er observerte.")] });
   s.push({ id: "utvikling", tittel: "Utvikling", blokker: [TB(["Veke", "Svar", "Rett"], R.utvikling.map(u => [u.veke === 0 ? "denne" : u.veke, u.svar, u.rett]))] });
   s.push({ id: "neste", tittel: "Neste steg", blokker: [R.nesteSteg.length ? LI(R.nesteSteg) : P("Øv litt, så kjem det forslag.")] });
   s.push({ id: "metode", tittel: "Slik er tala rekna ut", blokker: X.regelbok().filter(r => ["vekt", "skaar", "status", "maal", "gjette", "adaptiv", "streak"].indexOf(r.id) >= 0).map(r => P(r.tittel + ": " + r.formel + ". Parametrar: " + r.parameterverdiar.map(([a, b]) => a.split(".").slice(-1)[0] + " = " + (Array.isArray(b) ? b.join("/") : b)).join(", ") + ". Døme: " + r.dome.inn + " → " + r.dome.ut + ".")) });

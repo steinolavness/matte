@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Innhald: OPPGAVEMENGD, OPPGAVEBANK, TRINN, KOMPETANSE, ADAPTIV, TIPS, MILEPAEL, STREAK, INNSIKT, PERSONLEG, PROFIL, LAGRING, JURIDISK
+// Innhald: OPPGAVEMENGD, OPPGAVEBANK, TRINN, VANSKE (v9.0 2c), KOMPETANSE, ADAPTIV, TIPS, MILEPAEL, STREAK, INNSIKT, PERSONLEG, PROFIL, LAGRING, JURIDISK
 // v8.0 (A1): tentamen, eksamen, dagsmål, karaktergrenser, PLAN, FOREBUING, datoparametrar og eigenvurdering er fjerna.
 // Alle tal er startverdiar og er IKKJE kalibrerte mot elevdata. Dei er føresetnader (sjå OVERLEVERING.md).
 
@@ -13,6 +13,7 @@ export const OPPGAVEMENGD = {
 
 // ===== MODUL: js/config/oppgavebank.js =====
 export const OPPGAVEBANK = {
+  // nivaA/nivaB: grensene for variasjonsklasse V1/V2 (unike oppgåver per type; tidlegare kalla nivå A/B). Namna på nøklane er behaldne.
   nivaA: 5000, nivaB: 1500, maalAndelA: { 10: 0.8, 7: 0.9 }, cTyparMaksPerAarDel: 1 / 3,
   maaling: { unike: 5000, maksTrekk: 200000 }, naerDuplikatVindauge: 200, forsok: 50, malskifteEtter: 10,
   lruMinKort: 500, historikk: { perTypeTak: 6000, totaltTak: 120000, maksBytes: 1200000 }, maksDelHardkodaOmgrep: 0.10
@@ -24,6 +25,13 @@ export const TRINN = {
   fullStotte: { minKapittel: 4, minTyparPerKapittel: 3, minFleirval: 30 },
   minTyparPerKapittel: 3, maksRepetisjonLavereTrinn: 0.25, maksNivaPerTrinn: { 7: 2, 10: 3 }
 };
+
+// ===== MODUL: js/config/vanskegrad.js (v9.0 økt 2c) =====
+// Vanskegrad A, B og C per trinn (standard B). Alle oppgåver på A, B og C skal kunne løysast i hovudet (kladdfri, AK17).
+// band: grenser for vanskepoeng (A ≤ 1 < B ≤ 2,5 < C). kart: kravet for at ein type er med på ei vanskegrad (del frø med oppgåve og del unike).
+// hovudrekning.rundeEkstra: tal som tel som runde faktorar i tillegg til tal med eitt gjeldande siffer. konstantar: tal ein kan bruke utan at dei står i oppgåva.
+export const VANSKE = { standard: "B", forsok: 300, minTyparPerKapittel: 3, band: { A: 1, B: 2.5 }, kart: { fro: 100, minDel: 0.95, minUnike: 0.1 },
+  hovudrekning: { maksSteg: 3, maksSiffer: 3, maksFellesnemnar: 24, maksOmgjering: 1, rundeEkstra: [0.25, 0.75, 1.5, 2.5, 25, 250], konstantar: [1, 2, 10, 100, 1000, 60, 180, 360] } };
 
 // ===== MODUL: js/config/kompetanse.js =====
 export const KOMPETANSE = {
@@ -72,6 +80,6 @@ export const JURIDISK = {
   rettshavar: "", // t.d. namn eller prosjektnamn. Tomt = «Utviklaren av Mattesveip»
   aar: "2026", // år for første publisering
   kontaktUrl: "", // valfritt, t.d. lenke til GitHub Issues. Tomt = ingen kontaktlinje
-  versjon: "8.0",
+  versjon: "9.0",
   tekstVersjon: "2" // auk når vilkårsteksten endrar seg
 };

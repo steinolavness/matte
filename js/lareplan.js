@@ -316,34 +316,47 @@ export const kalkAv = __kapittel.kalkAv;
 const KJ10 = "https://www.udir.no/lk20/mat01-06/kompetansemaal-og-vurdering/kv14";
 const KJ7 = "https://www.udir.no/lk20/mat01-06/kompetansemaal-og-vurdering/kv1026";
 export const LAEREPLAN_META = {
-  kode: "MAT01-06", gjeldFra: "2026-08-01", fastsett: "2026-06-08", hentaDato: "2026-12-13",
-  // 10. trinn: kontrollert mot kjeldesida via søkjeutdrag. 7. trinn: berre dei første seks måla er henta (sida vart ikkje lesen heilt).
-  // PROMPT 5 (13.12.2026): sju mål etter 7. trinn er kontrollerte ordrett mot kv1026. Sida vart avkorta ved henting, så det er ikkje stadfesta at lista er komplett.
-  // 7. trinn blir først opna når verifisert7 er sett til true (etter at utviklaren har stadfesta at lista er komplett), sjå trinnOpna().
-  verifisert: "delvis", verifisert10: true, verifisert7: "delvis", hentaDato7: "2026-12-13",
-  merknad7: "Sju mål etter 7. trinn er kontrollerte ordrett mot udir.no. Det er ikkje stadfesta at lista er komplett.",
+  kode: "MAT01-06", gjeldFra: "2026-08-01", fastsett: "2026-06-08", hentaDato: "2026-12-15",
+  // v9.0 (økt 4a, 15.12.2026): begge mållistene er kontrollerte mot MAT01-06.pdf (bokmålsomsetjinga frå Udir, 17 sider):
+  // 11 mål etter 7. trinn (s. 12) og 11 mål etter 10. trinn (s. 15–16). Lista er komplett for begge trinn.
+  // opphav «udir-nn» = offisiell nynorsk tekst, kontrollert ordrett mot udir.no. «oms» = omsett til nynorsk frå den offisielle bokmålsomsetjinga.
+  verifisert: true, verifisert10: true, verifisert7: true, hentaDato7: "2026-12-15",
+  kontroll7: { dato: "2026-12-15", kjelde: "MAT01-06.pdf s. 12", komplett: true, tal: 11 },
+  kontroll10: { dato: "2026-12-15", kjelde: "MAT01-06.pdf s. 15–16", komplett: true, tal: 11 },
+  kjeldetekst: "Kompetansemåla er henta frå læreplanen i matematikk (MAT01-06). Nokre mål er omsette til nynorsk frå den offisielle bokmålsomsetjinga.",
   kjelde: "https://www.udir.no/lk20/mat01-06",
   trinnstruktur: "Læreplanen har kompetansemål etter 2., 3., 4., 5., 6., 7., 8., 9. og 10. trinn. Appen bruker berre måla etter 7. og 10. trinn."
 };
+/** v9.0 (4a): opphav per mål. udir-nn = offisiell nynorsk tekst; oms = omsett frå den offisielle bokmålsomsetjinga (teksten skal ikkje endrast). */
+export const OPPHAV = { "udir-nn": "offisiell nynorsk tekst", oms: "omsett til nynorsk frå den offisielle bokmålsomsetjinga" };
 export const KOMPETANSEMAAL = [
-  ["M10-01", 10, "utforske og generalisere multiplikasjon av polynom algebraisk og geometrisk"],
-  ["M10-02", 10, "utforske og samanlikne eigenskapar ved ulike funksjonar ved å bruke digitale verktøy"],
-  ["M10-03", 10, "lage, løyse og forklare likningssett knytte til praktiske situasjonar"],
-  ["M10-04", 10, "rekne ut stigingstalet til ein lineær funksjon og bruke det til å forklare omgrepa endring per eining og gjennomsnittsfart"],
-  ["M10-05", 10, "utforske samanhengen mellom konstant prosentvis endring, vekstfaktor og eksponentialfunksjonar"],
-  ["M10-06", 10, "hente ut og tolke relevant informasjon frå tekstar om kjøp og sal og ulike typar lån og bruke det til å formulere og løyse problem"],
-  ["M10-07", 10, "planleggje, utføre og presentere eit utforskande arbeid knytt til personleg økonomi"],
-  ["M10-08", 10, "bruke funksjonar i modellering og argumentere for framgangsmåtar og resultat"],
-  ["M10-09", 10, "modellere situasjonar knytte til reelle datasett, presentere resultata og argumentere for at modellane er gyldige"],
-  ["M10-10", 10, "utforske matematiske eigenskapar og samanhengar ved å bruke programmering"],
-  ["M07-01", 7, "bruke tal, tekst, tabellar, teikning og konkret for å representere prosent og kunne omsetje mellom brøk, desimaltal og prosent"],
-  ["M07-02", 7, "bruke formålstjenlege strategiar i hovudrekning og skriftleg rekning med brøk, desimaltal og prosent og forklare strategiar"],
-  ["M07-03", 7, "bruke og utforske negative tal både praktisk og teoretisk"],
-  ["M07-04", 7, "bruke reglar for reknerekkefølgje i problemløysing og til å lage og løyse samansette rekneuttrykk"],
-  ["M07-05", 7, "bruke ulike strategiar for å løyse likningar og vurdere om løysingar er gyldige"],
-  ["M07-06", 7, "formulere og løyse problem som har med likningar å gjere"],
-  ["M07-07", 7, "bruke tal, tekst, teikning og konkret til å løyse ulikskapar og teste og forklare løysingar"]
-].map(([id, etterTrinn, tekst]) => ({ id, etterTrinn, tekst, kjelde: etterTrinn === 10 ? KJ10 : KJ7 }));
+  ["M07-01", 7, "udir-nn", "bruke tal, tekst, tabellar, teikning og konkret for å representere prosent og kunne omsetje mellom brøk, desimaltal og prosent"],
+  ["M07-02", 7, "udir-nn", "bruke formålstjenlege strategiar i hovudrekning og skriftleg rekning med brøk, desimaltal og prosent og forklare strategiar"],
+  ["M07-03", 7, "udir-nn", "bruke og utforske negative tal både praktisk og teoretisk"],
+  ["M07-04", 7, "udir-nn", "bruke reglar for reknerekkefølgje i problemløysing og til å lage og løyse samansette rekneuttrykk"],
+  ["M07-05", 7, "udir-nn", "bruke ulike strategiar for å løyse likningar og vurdere om løysingar er gyldige"],
+  ["M07-06", 7, "udir-nn", "formulere og løyse problem som har med likningar å gjere"],
+  ["M07-07", 7, "udir-nn", "bruke tal, tekst, teikning og konkret til å løyse ulikskapar og teste og forklare løysingar"],
+  ["M07-08", 7, "oms", "rekne sentralmål i eigne og andre sine datasett og velje formålstjenleg sentralmål"],
+  ["M07-09", 7, "oms", "logge, sortere, lese av og presentere data i tabellar og diagram og forklare valet av framstilling"],
+  ["M07-10", 7, "oms", "estimere, gjere overslag, forklare tenkjemåtar og vurdere kritisk eigne og andre sine modellar og løysingar knytte til praktiske situasjonar i arbeid med økonomi"],
+  ["M07-11", 7, "oms", "bruke programmering til å utforske data i tabellar og datasett"],
+  ["M10-01", 10, "oms", "bruke reknereglar og generalisere samanhengar algebraisk"],
+  ["M10-02", 10, "oms", "utforske kvadratsetningane geometrisk og algebraisk og bruke kvadratsetningane som reknestrategiar"],
+  ["M10-03", 10, "oms", "lage, løyse og forklare likningssett knytte til praktiske situasjonar"],
+  ["M10-04", 10, "oms", "utforske og samanlikne eigenskapar ved lineære funksjonar, eksponentialfunksjonar, brøkfunksjonar og andregradsfunksjonar ved å bruke digitale verktøy"],
+  ["M10-05", 10, "oms", "forklare omgrepet endring per eining og rekne ut stigingstalet til lineære funksjonar"],
+  ["M10-06", 10, "oms", "utforske og forklare samanhengen mellom konstant prosentvis endring, vekstfaktor og eksponentialfunksjonar"],
+  ["M10-07", 10, "oms", "hente ut og tolke relevant informasjon og reflektere over moglege konsekvensar ved kjøp og sal, renter på sparing, lån og kredittkjøp"],
+  ["M10-08", 10, "oms", "planleggje, utføre og presentere eit utforskande arbeid knytt til personleg økonomi"],
+  ["M10-09", 10, "oms", "modellere situasjonar, presentere resultata og vurdere kor gyldige modellane er"],
+  ["M10-10", 10, "oms", "utforske matematiske eigenskapar og samanhengar ved å bruke programmering"],
+  ["M10-11", 10, "oms", "lese og forklare tekstbasert programkode i Python"]
+].map(([id, etterTrinn, opphav, tekst]) => ({ id, etterTrinn, opphav, tekst, kjelde: etterTrinn === 10 ? KJ10 : KJ7 }));
+/** v9.0 (4a): mapping frå gamle mål-ID-ar etter 10. trinn (før 4a) til nye. Brukt av migreringa av milepælsregisteret (tilstand.js). */
+export const MAALMAPPING10 = { "M10-01": ["M10-01", "M10-02"], "M10-02": ["M10-04"], "M10-03": ["M10-03"], "M10-04": ["M10-05"], "M10-05": ["M10-06"],
+  "M10-06": ["M10-07"], "M10-07": ["M10-08"], "M10-08": ["M10-09"], "M10-09": ["M10-09"], "M10-10": ["M10-10", "M10-11"] };
+export const MAALVERSJON = 2;
 export function maalFor(trinn) { return KOMPETANSEMAAL.filter(m => m.etterTrinn === trinn); }
 
 // ===== MODUL: js/content/trinn.js =====
@@ -372,7 +385,7 @@ export function klassingTekst(trinn) { const t = gyldigTrinn(trinn); return t ? 
 export function oppgavetyparFor(trinn) { const t = gyldigTrinn(trinn); if (!t) return []; return Object.keys(TRINNKART).filter(id => TRINNKART[id].fraTrinn <= t); }
 export function synlegeKapittelFor(trinn) { const ids = oppgavetyparFor(trinn), c = {}; ids.forEach(id => { const k = __oppgavemeta.META[id][1]; c[k] = (c[k] || 0) + 1; }); return Object.keys(c).filter(k => c[k] >= TRINN.minTyparPerKapittel); }
 export function trinnOpna(trinn) { const t = gyldigTrinn(trinn); if (!t) return false; if (t === TRINN.standard) return true;
-  if (t === 7 && LAEREPLAN_META.verifisert7 !== true) return false; /* PROMPT 5: krev stadfesta, komplett målliste for 7. trinn */ // hardt minimum gjeld berre 7. trinn
+  if (t === 7 && LAEREPLAN_META.verifisert7 !== true) return false; /* PROMPT 5: krev stadfesta målliste for 7. trinn (v9.0 4a: komplett, 11 mål) */ // hardt minimum gjeld berre 7. trinn
   return oppgavetyparFor(t).length >= TRINN.minTypar[t] && synlegeKapittelFor(t).length >= TRINN.fullStotte.minKapittel; }
 // ===== MODUL: js/content/kopling.js =====
 // Appens eigen tolking av koplinga mellom oppgåvetypar og kompetansemål.
@@ -380,30 +393,39 @@ export function trinnOpna(trinn) { const t = gyldigTrinn(trinn); if (!t) return 
 const D = KOMPETANSE.maal.direkte, H = KOMPETANSE.maal.delvis; // vekter for direkte og delvis kopling (regelbok: måloppnåing)
 const M = (id, tema, vurderbar, grunngjeving, typar, kommentar) => ({ id, tema, vurderbar, grunngjeving, oppgavetypar: typar.map(([t, v]) => ({ id: t, vekt: v })), kommentar: kommentar || "" });
 export const KOPLING = [
-  M("M10-01", "Polynom og kvadratsetningar", "delvis", "Appen dokumenterer algebraisk multiplikasjon av polynom. Den geometriske utforskinga og generaliseringa kan ikkje dokumenterast med fleirval og fritekst.",
-    [["13.1", D], ["13.2", D], ["13.3", D], ["13.4", H], ["13.5", D], ["13.6", D], ["13.8", H], ["p.alg.polyprod", D], ["p.alg.kvadset", D], ["p.alg.fakt", D], ["n.alg.arealpoly", D], ["n.alg.polyfeil", D], ["n.alg.kvadtal", H], ["n.s.polyareal", D]]),
-  M("M10-02", "Eigenskapar ved funksjonar", "delvis", "Appen spør om eigenskapar (type, nullpunkt, toppunkt, vekst). Bruk av digitale verktøy kan ikkje dokumenterast i appen.",
-    [["p.funk.type", D], ["n.funk.parabel", D], ["p.funk.kvadr", D], ["p.funk.eksp", H], ["n.funk.samanlikn", D], ["n.funk.eigenskap", D], ["n.funk.tabelltype", D], ["n.s.funksamanlikn", D]]),
+  // v9.0 (4a): koplinga etter 10. trinn er bygd om etter dei nye måla (MAALMAPPING10). Typar med innhald som ikkje lenger står i læreplanen
+  // (polynommultiplikasjon, gjennomsnittsfart) er behaldne og kopla til næraste mål med vekt 0,5.
+  M("M10-01", "Reknereglar og algebraisk generalisering", "ja", "Appen dokumenterer bruk av reknereglar i algebra (parentesar, like ledd, forenkling) og å generalisere talmønster og situasjonar til algebraiske uttrykk.",
+    [["7.2", D], ["7.3", D], ["7.4", D], ["7.5", D], ["7.6", D], ["7.7", D], ["7.8", D], ["p.alg.forenkle", D], ["p.alg.parentes", D], ["p.alg.monster", D], ["7.1", H], ["p.alg.innset", H], ["p.alg.formel", H], ["p.pot.reglar", H], ["p.alg.polyprod", H], ["13.4", H], ["13.8", H]],
+    "p.alg.polyprod (polynommultiplikasjon) er ikkje eige innhald i MAT01-06 lenger og er kopla hit med vekt 0,5."),
+  M("M10-02", "Kvadratsetningane", "delvis", "Appen dokumenterer kvadratsetningane algebraisk, geometrisk (areal) og som reknestrategi i hovudrekning. Eiga utforsking kan berre delvis dokumenterast.",
+    [["13.1", D], ["13.2", D], ["13.3", D], ["13.5", D], ["13.6", D], ["p.alg.kvadset", D], ["p.alg.fakt", D], ["n.alg.arealpoly", D], ["n.alg.polyfeil", D], ["n.alg.kvadtal", D], ["n.s.polyareal", D], ["14.5", H]]),
   M("M10-03", "Likningssett", "delvis", "Appen dokumenterer å lage og løyse likningssett frå praktiske situasjonar. Munnleg forklaring kan ikkje dokumenterast.",
     [["15.2", D], ["15.3", D], ["p.likn.sett", D], ["p.likn.setttekst", D], ["p.funk.skjering", D], ["n.likn.settlag", D], ["n.s.likningssett", D]]),
-  M("M10-04", "Stigingstal, endring per eining og gjennomsnittsfart", "ja", "Utrekning og tolking av stigingstal og gjennomsnittsfart kan dokumenterast med oppgåver.",
-    [["9.3", D], ["9.7", D], ["p.funk.stig", D], ["p.funk.gjfart", D], ["n.funk.grafles", D], ["n.funk.grafuttrykk", D], ["p.funk.likning", D], ["9.2", H], ["6.2", H], ["6.5", H], ["n.funk.endringtabell", D], ["n.s.gjfart", D]]),
-  M("M10-05", "Prosentvis endring, vekstfaktor og eksponentialfunksjonar", "ja", "Vekstfaktor, gjentatt prosentvis endring og eksponentiell vekst kan dokumenterast med oppgåver.",
+  M("M10-04", "Eigenskapar ved funksjonar", "delvis", "Appen spør om eigenskapar ved lineære, eksponentielle og andregradsfunksjonar (type, nullpunkt, toppunkt, vekst). Bruk av digitale verktøy kan ikkje dokumenterast.",
+    [["p.funk.type", D], ["n.funk.parabel", D], ["p.funk.kvadr", D], ["p.funk.eksp", H], ["n.funk.samanlikn", D], ["n.funk.eigenskap", D], ["n.funk.tabelltype", D], ["n.s.funksamanlikn", D]],
+    "Brøkfunksjonar manglar. Kjem i ein seinare versjon."),
+  M("M10-05", "Endring per eining og stigingstal", "ja", "Utrekning og tolking av stigingstal og endring per eining kan dokumenterast med oppgåver.",
+    [["9.3", D], ["9.7", D], ["p.funk.stig", D], ["p.funk.gjfart", D], ["n.funk.grafles", D], ["n.funk.grafuttrykk", D], ["p.funk.likning", D], ["9.2", H], ["6.2", H], ["6.5", H], ["n.funk.endringtabell", H], ["n.s.gjfart", H]],
+    "Gjennomsnittsfart er ikkje eige innhald i MAT01-06 lenger. Typane er kopla hit med vekt 0,5 som døme på endring per eining."),
+  M("M10-06", "Prosentvis endring, vekstfaktor og eksponentialfunksjonar", "ja", "Vekstfaktor, gjentatt prosentvis endring og eksponentiell vekst kan dokumenterast med oppgåver.",
     [["12.1", D], ["12.2", D], ["12.3", D], ["12.4", D], ["12.5", D], ["12.6", D], ["12.8", D], ["p.funk.eksp", D], ["p.funk.vekstkalk", D], ["n.d2.prisvekst", D], ["5.7", H], ["p.pros.endring", H], ["n.funk.eksptabell", D], ["n.s.vekst", D]]),
-  M("M10-06", "Kjøp, sal og lån", "ja", "Oppgåvene gir tekstar om priser, tilbod, rente og lån som eleven skal tolke og løyse.",
-    [["16.1", D], ["16.5", D], ["p.oko.rente", D], ["p.oko.lan", D], ["p.oko.mva", D], ["p.oko.einingspris", D], ["p.oko.valuta", H], ["p.oko.lonn", H], ["n.d2.lan", D], ["5.4", H], ["n.oko.annuitet", D], ["n.s.laan", D], ["n.s.handel", D]]),
-  M("M10-07", "Utforskande arbeid med personleg økonomi", "nei", "Å planleggje, utføre og presentere eit utforskande arbeid kan ikkje dokumenterast med fleirval og fritekst. Appen gir berre øving på delferdigheiter (budsjett).", [["p.oko.budsjett", H]], "Delferdigheita budsjett blir øvd, men målet blir ikkje vurdert."),
-  M("M10-08", "Funksjonar i modellering", "delvis", "Appen dokumenterer å bruke og tolke funksjonsmodellar. Argumentasjon for framgangsmåtar kan berre dokumenterast delvis.",
-    [["9.5", D], ["9.6", D], ["p.funk.tolke", D], ["p.funk.prop", D], ["n.d2.abonnement", D], ["n.funk.modellval", D], ["n.funk.modellgyldig", D], ["n.s.modell", D], ["n.d2.tank", H]]),
-  M("M10-09", "Modellering med reelle datasett", "delvis", "Appen bruker datasett i tabellar og diagram. Data er genererte (ikkje reelle), og presentasjon kan ikkje dokumenterast.",
-    [["n.stat.trend", D], ["n.stat.modelldata", D], ["n.s.datasett", D], ["p.stat.frekvens", H], ["n.stat.soyle", H], ["n.stat.sektorfig", H], ["n.d2.snitt", H]]),
-  M("M10-10", "Programmering", "delvis", "Appen dokumenterer å lese og forklare tekstbasert kode. Eiga utforsking med programmering kan ikkje dokumenterast.",
-    [["p.prog.var", D], ["p.prog.lokke", D], ["p.prog.while", D], ["p.prog.if", D], ["p.prog.funk", D], ["p.prog.liste", D], ["n.prog.feil", D], ["n.prog.simuler", D], ["n.prog.algoritme", D], ["n.prog.vekst", D], ["n.prog.rekkje", D], ["n.prog.nestla", D], ["n.s.program", D]]),
+  M("M10-07", "Kjøp, sal, sparing, lån og kredittkjøp", "delvis", "Oppgåvene gir tekstar om prisar, tilbod, rente, sparing og lån som eleven skal tolke og løyse. Refleksjon over konsekvensar kan berre delvis dokumenterast.",
+    [["16.1", D], ["16.5", D], ["p.oko.rente", D], ["p.oko.lan", D], ["p.oko.mva", D], ["p.oko.einingspris", D], ["p.oko.valuta", H], ["p.oko.lonn", H], ["n.d2.lan", D], ["5.4", H], ["n.oko.annuitet", D], ["n.s.laan", D], ["n.s.handel", D]],
+    "Kredittkjøp manglar. Kjem i ein seinare versjon."),
+  M("M10-08", "Utforskande arbeid med personleg økonomi", "delvis", "Planleggingsdelen (budsjett, inntekt og utgifter) kan øvast med oppgåver. Gjennomføring og presentasjon av eit utforskande arbeid kan ikkje dokumenterast i appen.",
+    [["p.oko.budsjett", H]], "Typar for å planleggje og vurdere eit økonomiprosjekt manglar. Kjem i ein seinare versjon."),
+  M("M10-09", "Modellering og gyldigheit", "delvis", "Appen dokumenterer å bruke, velje og vurdere modellar (funksjonar og datasett). Presentasjon kan ikkje dokumenterast.",
+    [["9.5", D], ["9.6", D], ["p.funk.tolke", D], ["p.funk.prop", D], ["n.d2.abonnement", D], ["n.funk.modellval", D], ["n.funk.modellgyldig", D], ["n.s.modell", D], ["n.stat.trend", D], ["n.stat.modelldata", D], ["n.s.datasett", H], ["n.d2.tank", H], ["p.stat.frekvens", H], ["n.stat.soyle", H], ["n.stat.sektorfig", H], ["n.d2.snitt", H]]),
+  M("M10-10", "Utforske med programmering", "delvis", "Appen dokumenterer å føreseie og endre program som utforskar matematiske eigenskapar (vekst, rekkjer, algoritmar, datasett). Eiga programmering kan ikkje dokumenterast.",
+    [["n.prog.vekst", D], ["n.prog.algoritme", D], ["n.prog.rekkje", D], ["p.prog.liste", D], ["n.s.program", D], ["p.prog.while", H], ["p.prog.funk", H]]),
+  M("M10-11", "Lese og forklare Python-kode", "ja", "Appen dokumenterer å lese tekstbasert Python-kode, føreseie resultatet og finne feil.",
+    [["p.prog.var", D], ["p.prog.lokke", D], ["p.prog.while", D], ["p.prog.if", D], ["p.prog.funk", D], ["p.prog.liste", H], ["n.prog.feil", D], ["n.prog.simuler", D], ["n.prog.nestla", D], ["n.prog.rekkje", H], ["n.s.program", D]]),
   // PROMPT 5: mål etter 7. trinn
   M("M07-01", "Brøk, desimaltal og prosent", "delvis", "Appen dokumenterer å omsetje mellom brøk, desimaltal og prosent. Representasjon med teikning og konkret kan ikkje dokumenterast.",
-    [["3.4", D], ["3.5", D], ["p.brok.konv", D], ["5.1", D], ["5.2", D], ["5.5", D]]),
+    [["3.4", D], ["3.5", D], ["p.brok.konv", D], ["5.1", D], ["5.2", D], ["5.5", D], ["p.pros.del", H]]), /* v9.0 (C2): p.pros.del spør òg «kor mange prosent er a av b» (omsetjing) */
   M("M07-02", "Rekning med brøk, desimaltal og prosent", "delvis", "Appen dokumenterer rekning med brøk, desimaltal og prosent. Forklaring av strategiar kan ikkje dokumenterast.",
-    [["2.2", D], ["2.3", D], ["2.4", D], ["2.5", D], ["2.7", D], ["p.tal.hovud", D], ["4.1", D], ["4.2", D], ["4.3", D], ["p.brok.pm", D], ["3.6", D], ["p.brok.del", D], ["5.3", D], ["5.4", D], ["p.pros.del", D], ["n.s.brok", D], ["n.s.prosent", D], ["2.6", H], ["p.tal.avrund", H], ["3.1", H], ["3.2", H]]),
+    [["2.2", D], ["2.3", D], ["2.4", D], ["2.5", D], ["2.7", D], ["p.tal.hovud", H], ["4.1", D], ["4.2", D], ["4.3", D], ["p.brok.pm", D], ["3.6", D], ["p.brok.del", D], ["5.3", D], ["5.4", D], ["p.pros.del", D], ["n.s.brok", D], ["n.s.prosent", D], ["2.6", H], ["p.tal.avrund", H], ["3.1", H], ["3.2", H]]),
   M("M07-03", "Negative tal", "delvis", "Appen dokumenterer rekning og samanlikning med negative tal i praktiske og reine oppgåver. Eiga utforsking kan ikkje dokumenterast.",
     [["1.1", D], ["1.2", D], ["1.3", D], ["1.4", D], ["1.7", D], ["p.tal.neg", D]]),
   M("M07-04", "Reknerekkjefølgje", "delvis", "Appen dokumenterer å løyse samansette rekneuttrykk. Å lage eigne uttrykk blir berre delvis øvd.",
@@ -413,28 +435,36 @@ export const KOPLING = [
   M("M07-06", "Problem med likningar", "delvis", "Appen dokumenterer å løyse problem frå tekst med likningar. Å formulere eigne problem kan ikkje dokumenterast.",
     [["8.7", D], ["p.likn.tekst", D], ["n.s.likning", D]]),
   M("M07-07", "Ulikskapar", "delvis", "Appen dokumenterer å løyse enkle ulikskapar. Bruk av teikning og konkret og munnleg forklaring kan ikkje dokumenterast.",
-    [["8.6", D]])
+    [["8.6", D]]),
+  // v9.0 (4a): nye mål etter 7. trinn. Statistikktypane (11.1–11.3, p.stat.*, n.stat.soyle) finst, men er ikkje opna for 7. trinn (fraTrinn 10).
+  // Opning og nye typar blir gjorde i økt 4b etter dekningsplanen i OVERLEVERING.md. Til då er måla merkte «Ikkje dekt i appen enno».
+  M("M07-08", "Sentralmål", "nei", "Ingen oppgåvetype for sentralmål er opna for 7. trinn enno.", [], "Ikkje dekt i appen enno. Kjem i ein seinare versjon."),
+  M("M07-09", "Data i tabellar og diagram", "nei", "Ingen oppgåvetype for tabellar og diagram er opna for 7. trinn enno.", [], "Ikkje dekt i appen enno. Kjem i ein seinare versjon."),
+  M("M07-10", "Overslag og vurdering i økonomi", "delvis", "Appen dokumenterer overslag, avrunding og prisrekning i kvardagslege kjøpssituasjonar. Kritisk vurdering av modellar og løysingar kan berre delvis dokumenterast.",
+    [["p.tal.avrund", H], ["2.7", H]], "Typar for overslag og vurdering av løysingar i økonomi manglar. Kjem i ein seinare versjon."),
+  M("M07-11", "Programmering med data", "nei", "Ingen programmeringstype er opna for 7. trinn enno.", [], "Ikkje dekt i appen enno. Kjem i ein seinare versjon.")
 ];
+/* v9.0 (C2): p.tal.hovud er delvis (H) på M07-02. Generatoren gir hovudrekning med heile tal, medan målet gjeld brøk, desimaltal og prosent. */
 /** Koplingane for måla etter eit bestemt trinn. */
 export function koplingTrinn(trinn) { return KOPLING.filter(m => { const mm = KOMPETANSEMAAL.find(x => x.id === m.id); return mm && mm.etterTrinn === trinn; }); }
 /** Kapittel utan mål etter 10. trinn: dei øver støtteferdigheiter. Grunngjeving per kapittel. */
 export const STOTTE_KAPITTEL = {
   h1: "Talforståing og rekning er støtteferdigheiter for alle mål etter 10. trinn (rekning er ei grunnleggjande ferdigheit).",
   h2: "Brøkrekning er ei støtteferdigheit for algebra, likningar, sannsyn og funksjonar.",
-  h4: "Potensar og standardform er støtteferdigheiter for eksponentialfunksjonar (M10-05) og modellering.",
-  h5: "Algebraisk forenkling er ei støtteferdigheit for polynom (M10-01) og likningar.",
-  h6: "Likningar er støtteferdigheit for likningssett (M10-03) og modellering.",
-  h8: "Forhold, fart og einingar er støtteferdigheiter for gjennomsnittsfart (M10-04) og modellering.",
+  h4: "Potensar og standardform er støtteferdigheiter for eksponentialfunksjonar (M10-06) og modellering.",
+  h5: "Algebra er kopla til M10-01 (reknereglar og generalisering) og M10-02 (kvadratsetningane).",
+  h6: "Likningar er støtteferdigheit for likningssett (M10-03) og modellering (M10-09).",
+  h8: "Forhold, fart og einingar er støtteferdigheiter for endring per eining (M10-05) og modellering (M10-09).",
   v1: "Geometri og Pytagoras er ikkje eigne mål etter 10. trinn i MAT01-06. Kapittelet øver støtteferdigheiter for modellering og rekning.",
   v2: "Formlikskap og skalering er ikkje eigne mål etter 10. trinn i MAT01-06. Kapittelet øver støtteferdigheiter for modellering.",
-  v3: "Volum og einingar er ikkje eigne mål etter 10. trinn i MAT01-06. Kapittelet øver støtteferdigheiter for modellering (M10-08).",
+  v3: "Volum og einingar er ikkje eigne mål etter 10. trinn i MAT01-06. Kapittelet øver støtteferdigheiter for modellering (M10-09).",
   v4: "Statistikk støttar modellering med datasett (M10-09).",
   v5: "Sannsyn er ikkje eit eige mål etter 10. trinn i MAT01-06. Kapittelet øver støtteferdigheiter (brøk, prosent, simulering i programmering).",
-  v6: "Økonomikapittelet er direkte kopla til M10-06.",
-  h3: "Prosent er støtteferdigheit og delvis direkte kopla til M10-05.",
-  h7: "Lineære funksjonar er direkte kopla til M10-04.",
-  v7: "Funksjonar og modellering er kopla til M10-02, M10-05 og M10-08.",
-  v8: "Programmering er kopla til M10-10."
+  v6: "Økonomikapittelet er direkte kopla til M10-07 og delvis til M10-08.",
+  h3: "Prosent er støtteferdigheit og delvis direkte kopla til M10-06.",
+  h7: "Lineære funksjonar er direkte kopla til M10-05 og M10-09.",
+  v7: "Funksjonar og modellering er kopla til M10-04, M10-06 og M10-09.",
+  v8: "Programmering er kopla til M10-10 og M10-11."
 };
 /** Alle typar med direkte/delvis kopling til eitt eller fleire mål. */
 /** PROMPT 5: utan trinn gjeld måla etter 10. trinn (som før). */
@@ -463,7 +493,38 @@ export const KAPITTELNAMN7 = { h3: "Prosent", h6: "Likningar og ulikskapar" };
 /** Omgrep og metodar per kapittel for 7. trinn (brukt i «Om appen»). Skrivne for appen. */
 export const KAPITTELTIPS7 = {
   h1: ["Minus kan bety både eit negativt tal og «trekk frå». To minus etter kvarandre blir pluss: 6 − (−3) = 9.", "Rekkjefølgje: parentes først, så gonging og deling, og til slutt pluss og minus.", "Gjer alltid eit overslag. Då oppdagar du fort om kommaet står feil."],
+  h2: ["Pluss og minus med brøk: gjer nemnarane like først. Så legg du saman eller trekkjer frå teljarane.", "Forkort ved å dele teljar og nemnar på same tal. Utvid ved å gonge begge med same tal.", "3/4 av 40: del 40 på 4 og gong med 3. Ein brøk kan òg skrivast som desimaltal: 1/4 = 0,25."], /* v9.0 (B4) */
   h3: ["Prosent betyr hundredelar: 15 % = 0,15 = 15/100.", "10 % av eit tal finn du ved å dele på 10. 25 % er ein firedel, og 50 % er halvparten.", "Kor mange prosent er a av b? Rekn a : b og gong med 100."],
   h6: ["Gjer det same på begge sider av likskapsteiknet til x står åleine.", "Kontroller løysinga: set ho inn i likninga og sjå om sidene blir like.", "Ein ulikskap som x + 3 < 10 har mange løysingar: alle tal som er mindre enn 7."]
 };
 export function kapittelFor(trinn) { const vis = synlegeKapittelFor(trinn); return __kapittel.KAPITTEL.filter(c => vis.indexOf(c.id) >= 0).map(c => ({ id: c.id, n: (trinn === 7 && KAPITTELNAMN7[c.id]) || c.n, i: c.i, typar: c.g.filter(id => oppgavetyparFor(trinn).indexOf(id) >= 0) })); }
+/* v9.0 (C3–C4): kapittel og dekning for 7. trinn. Alt blir rekna frå KOPLING, TRINNKART og kapittelFor; ingenting blir lagra dobbelt. */
+/** Mål etter trinnet som kvart synleg kapittel dekkjer (direkte eller delvis), i målrekkjefølgje. */
+export function kapittelMaal(trinn) { const ut = {}; kapittelFor(trinn).forEach(c => { ut[c.id] = koplingTrinn(trinn).filter(m => m.oppgavetypar.some(t => c.typar.indexOf(t.id) >= 0)).map(m => m.id); }); return ut; }
+/** Eit mål er merkt «ikkje dekt i appen» når koplinga har vurderbar «nei», ingen typar og ein kommentar som byrjar med «Ikkje dekt i appen». Grunngjevinga står i grunngjeving. */
+export function ikkjeDekt(m) { return !!(m && m.vurderbar === "nei" && !m.oppgavetypar.length && /^Ikkje dekt i appen/.test(m.kommentar) && m.grunngjeving); }
+/** Dekningsmatrise (mål × typar) for eit trinn: celle «D» = direkte, «H» = delvis, «» = ingen kopling. */
+export function dekningsmatrise(trinn) {
+  const maal = maalFor(trinn).map(m => m.id), typar = oppgavetyparFor(trinn), celle = {};
+  typar.forEach(id => { celle[id] = {}; maal.forEach(mid => { const k = KOPLING.find(x => x.id === mid), t = k && k.oppgavetypar.find(x => x.id === id); celle[id][mid] = t ? (t.vekt === D ? "D" : "H") : ""; }); });
+  return { maal, typar, celle };
+}
+/** AK7 (C4): returnerer liste med avvik (tom = AK7 OK for målista i appen). Gjeld berre trinn med eigen målliste. */
+export function validerAK7(trinn) {
+  trinn = trinn || 7; const feil = [], maal = maalFor(trinn), pool = new Set(oppgavetyparFor(trinn)), sett = new Set();
+  if (!maal.length) feil.push("ingen mål etter " + trinn + ". trinn");
+  maal.forEach(m => {
+    if (sett.has(m.id)) feil.push("dobbel mål-ID " + m.id); sett.add(m.id);
+    if (!m.tekst || m.tekst !== m.tekst.trim() || /\s{2}/.test(m.tekst)) feil.push(m.id + ": tom eller utrydda måltekst");
+    if (!/^https:\/\/www\.udir\.no\/lk20\/mat01-06\//.test(m.kjelde || "")) feil.push(m.id + ": manglar kjelde på udir.no");
+    const k = KOPLING.find(x => x.id === m.id);
+    if (!k) { feil.push(m.id + ": manglar i koplinga"); return; }
+    const iPool = k.oppgavetypar.filter(t => pool.has(t.id));
+    if (!iPool.length && !ikkjeDekt(k)) feil.push(m.id + ": ingen oppgåvetype i poolen og ikkje merkt «ikkje dekt i appen»");
+    k.oppgavetypar.forEach(t => { if (!pool.has(t.id)) feil.push(m.id + ": kopla type " + t.id + " er ikkje i poolen for " + trinn + ". trinn"); });
+  });
+  pool.forEach(id => { if (!koplingFor(id, trinn).length) feil.push("type " + id + " er ikkje kopla til eit mål etter " + trinn + ". trinn"); });
+  const km = kapittelMaal(trinn); Object.keys(km).forEach(c => { if (!km[c].length) feil.push("kapittel " + c + " dekkjer ingen mål etter " + trinn + ". trinn"); });
+  const iKap = new Set(); kapittelFor(trinn).forEach(c => c.typar.forEach(id => iKap.add(id))); pool.forEach(id => { if (!iKap.has(id)) feil.push("type " + id + " er ikkje i noko kapittel på " + trinn + ". trinn"); });
+  return feil;
+}
