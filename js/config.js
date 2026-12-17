@@ -80,6 +80,6 @@ export const JURIDISK = {
   rettshavar: "", // t.d. namn eller prosjektnamn. Tomt = «Utviklaren av Mattesveip»
   aar: "2026", // år for første publisering
   kontaktUrl: "", // valfritt, t.d. lenke til GitHub Issues. Tomt = ingen kontaktlinje
-  versjon: "9.0",
-  tekstVersjon: "2" // auk når vilkårsteksten endrar seg
+  versjon: "9.1",
+  tekstVersjon: "3" // auk når vilkårsteksten endrar seg (3: v9.1, kjeldeformuleringa om kompetansemåla er retta)
 };

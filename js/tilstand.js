@@ -499,7 +499,7 @@ export function helsing(profil, vis, klassing) {
 // Skåren er ein intern indikator, ikkje ei vurdering. Alle tal kjem frå KOMPETANSE i config.js (ikkje kalibrerte).
 // Loggpost: { t, g (type), c (kapittel), r (0 feil, 1 rett på 2. forsøk, 2 rett første forsøk), fmt? ("mc" | "ft"), alt? (tal alternativ), k (trinn ved svar), f? (feilkategori), del?, prove? (gamle prøvesvar frå v7, tel som kompetansedata), hint? }.
 // PROMPT 3: talet på alternativ ligg i «alt». «k» er trinnet (sjå migrering) og blir aldri tolka som alternativ.
-export const STATUS = { IKKJE: "Ikkje prøvd", LITE: "Lite grunnlag", UTVIKLING: "Under utvikling", GOD_VEG: "På god veg", GODT: "Godt dokumentert", IKKJE_VURDERBART: "Ikkje vurderbart i appen", IKKJE_DEKT: "Ikkje dekt i appen enno" };
+export const STATUS = { IKKJE: "Ikkje prøvd", LITE: "Lite grunnlag", UTVIKLING: "Under utvikling", GOD_VEG: "På god veg", GODT: "Godt dokumentert", IKKJE_VURDERBART: "Ikkje vurderbart i appen", IKKJE_DEKT: "Ingen oppgåver i appen" };
 export function erFleirval(e) { return e.fmt === "mc"; }
 /** Dokumentasjonsvekt for eitt svar: fritekst dokumenterer meir enn fleirval, første forsøk meir enn andre. */
 export function dokVekt(e) { const v = KOMPETANSE.vekt; if (e.losning) return KOMPETANSE.meistring.losningVekt; if (erFleirval(e)) return e.r === 1 ? v.fleirval2 : v.fleirval1; return e.r === 1 ? v.fritekst2 : v.fritekst1; }
@@ -592,6 +592,7 @@ export function opneFasit(kort) { if (kort.status === "ny") { kort.status = "fas
 export function loggPost(kort, r, x) {
   x = x || {}; const o = kort.oppgave, k = gyldigK(kort.k) ? kort.k : (gyldigK(+x.trinn) ? +x.trinn : TRINN.standard), e = { t: x.t, g: o.typeId, c: __lp.kapittelAv(o.typeId), r, fmt: x.fmt, k };
   if (o.vanske) e.v = o.vanske; /* v9.0 (2c): vanskegrada kortet vart laga med */
+  else if (erKladdtype(k, o.typeId)) e.kl = 1; /* v9.1 (4c2, A7.6): kladdtype i Øv meir: kl: 1 og ingen v (vAv les han som B) */
   if (x.alt) e.alt = x.alt; if (x.f) e.f = x.f; if (x.del) e.del = x.del; if (kort.hint) e.hint = true; if (x.losning) e.losning = true; return e;
 }
 /** v8.0: registrerer dagen som aktiv når det er minst STREAK.svarPerDag ferdige svar (erstattar registrerAktivDag med dagsmål). */
@@ -629,11 +630,23 @@ export function indeks(logg) { const ix = {}; (logg || []).forEach(e => { if (e.
 /** Typar som er tilgjengelege på trinnet. opts: { kapittel, samansett, fleirval, typar }. */
 export function typePool(trinn, opts) {
   opts = opts || {}; const ok = new Set(__lp.oppgavetyparFor(trinn));
-  return __m.OPPGAVETYPAR.filter(t => ok.has(t.id) && (opts.samansett || !t.samansett) && (!opts.kapittel || t.kapittel === opts.kapittel)
+  /* v9.1 (4c2, A7): opts.kladd = kladdtypar er med (berre Øv meir); opts.berreKladd = berre kladdtypar. Utan desse er kladdtypar aldri med i utval som blir filtrerte på vanskegrad. */
+  const kl = id => (opts.kladd || opts.berreKladd) && erKladdtype(trinn, id);
+  return __m.OPPGAVETYPAR.filter(t => ok.has(t.id) && (opts.samansett || !t.samansett || kl(t.id)) && (!opts.kapittel || t.kapittel === opts.kapittel)
     && (!opts.fleirval || (!KREV_FRITEKST.has(t.id))) && (!opts.typar || opts.typar.indexOf(t.id) >= 0)
-    && (!opts.vanske || vanskeIOkt(trinn, t.id, opts.vanske, !!opts.typar) != null) /* v9.0 (2c, AK16): berre typar på vald vanskegrad */
-    && (!opts.tilgjengeleg || __m.harVanske(trinn, t.id)));
+    && (!opts.vanske || vanskeIOkt(trinn, t.id, opts.vanske, !!opts.typar) != null || kl(t.id)) /* v9.0 (2c, AK16): berre typar på vald vanskegrad */
+    && (!opts.tilgjengeleg || __m.harVanske(trinn, t.id) || kl(t.id))
+    && (!opts.berreKladd || erKladdtype(trinn, t.id)));
 }
+/** v9.1 (4c2, A7): ein kladdtype er ein type som er i poolen for trinnet, men ikkje har nokon vanskegrad i VANSKEKART for trinnet. Rekna ut frå VANSKEKART, ingen eigen liste. */
+const _kladd = {};
+function kladdSett(trinn) { const k = String(trinn); return _kladd[k] || (_kladd[k] = new Set(__lp.oppgavetyparFor(trinn).filter(id => __m.TYPE[id] && !__m.harVanske(trinn, id)))); }
+export function erKladdtype(trinn, id) { return kladdSett(trinn).has(id); }
+/** Alle kladdtypar for trinnet (ev. berre eitt kapittel), i poolrekkjefølgje. */
+export function kladdtyparFor(trinn, kapittel) { return __lp.oppgavetyparFor(trinn).filter(id => kladdSett(trinn).has(id) && (!kapittel || __m.TYPE[id].kapittel === kapittel)); }
+/** Kortet er laga frå ein kladdtype (utan vanskegrad) på trinnet til kortet. */
+export function kortKrevKladd(k) { const o = k && k.oppgave; return !!(o && !o.vanske && o.typeId && erKladdtype(gyldigK(k.k) ? k.k : (+o.trinn || TRINN.standard), o.typeId)); }
+export const KLADD_INFO = "Denne oppgåva kan krevje kladdeark. Bruk papir og blyant til mellomrekning.";
 /** v9.0 (2c, AK16): vanskegrada ein type blir laga på i ei økt med vald vanskegrad v. Utvalde typar (eksplisitt) bruker næraste vanskegrad typen har. */
 export function vanskeIOkt(trinn, id, v, eksplisitt) { return eksplisitt ? __m.vanskeEksplisitt(trinn, id, v) : __m.vanskeForType(trinn, id, v); }
 function gjentekneFeil(L) { return L.filter(e => !e.ubesvart).slice(-ADAPTIV.gjentekneFeil.av).filter(e => e.r === 0).length; }
@@ -667,7 +680,7 @@ function trekk(arr, rng) { const tot = arr.reduce((a, x) => a + x.w, 0); if (!(t
 /** Vel neste type. ctx: { trinn, rng, okt: [nylege typeId], oktNiva: [nylege nivå], oktKapittel: [], kapasitet, utan: Set, iDag, fleirval }. */
 export function velType(logg, ctx) {
   ctx = ctx || {}; const rng = ctx.rng || Math.random, V = ADAPTIV.vekt;
-  const pool = typePool(ctx.trinn || TRINN.standard, { fleirval: ctx.fleirval !== false, kapittel: ctx.kapittel, typar: ctx.typar, vanske: ctx.vanske }).filter(t => !(ctx.utan && ctx.utan.has(t.id)));
+  const pool = typePool(ctx.trinn || TRINN.standard, { fleirval: ctx.fleirval !== false, kapittel: ctx.kapittel, typar: ctx.typar, vanske: ctx.vanske, kladd: !!ctx.kladd }).filter(t => !(ctx.utan && ctx.utan.has(t.id))); /* v9.1 (4c2): ctx.kladd = økta tillèt kladdtypar (Øv meir). Utan vanskegrad og utan ctx.kladd er utvalet uendra (AK9-sekvenshash). Sveip og kapittelvising sender alltid vanskegrad, og då er kladdtypar utelukka av typePool. */
   if (!pool.length) return null;
   const kat = klassifiser(logg, pool, ctx), f = fordeling(logg), siste = (ctx.okt || []).slice(-V.ikkjeSisteTypar), sisteKap = (ctx.oktKapittel || []).slice(-2), sisteNiva = (ctx.oktNiva || []).slice(-V.lettSerie);
   const lettSerie = sisteNiva.length === V.lettSerie && sisteNiva.every(n => n === 1), tungSerie = sisteNiva.length === V.lettSerie && sisteNiva.every(n => n === 3);
@@ -779,9 +792,9 @@ const PRIO_TEKST = { gjentekneFeil: "Gjentekne feil", hjelp: "Brukte hint eller 
 /** v8.0 (C2): hint eller løysing på minst hjelpMin og minst delen hjelpDel av dei siste svara. */
 export function hjelpOfte(siste) { const K = KOMPETANSE.meistring, n = (siste || []).filter(e => e.hint || e.losning).length; return n >= K.hjelpMin && n >= K.hjelpDel * siste.length; }
 /** «Dette bør du øve på no». Reine data. Kvar anbefaling: { typeId, kategori, tittel, kvifor, observert, maal, laereplan, vekt }. «Ikkje prøvd» er aldri «kan ikkje». */
-export function anbefalingar(logg, trinn, iDag, maks) {
-  const P = ADAPTIV.prioritering, ix = indeks(logg), ut = [];
-  typePool(trinn, { tilgjengeleg: true }).forEach(t => { /* v9.0 (2c): berre typar som finst på minst éi vanskegrad */
+export function anbefalingar(logg, trinn, iDag, maks, opts) {
+  const P = ADAPTIV.prioritering, ix = indeks(logg), ut = [], medKladd = !!(opts && opts.kladd); /* v9.1 (4c2, A7.7): opts.kladd = kladdtypar kan inngå (berre Øv meir) */
+  typePool(trinn, { tilgjengeleg: true, kladd: medKladd }).forEach(t => { /* v9.0 (2c): berre typar som finst på minst éi vanskegrad */
     const L = ix[t.id] || [], st = statusFor(L), gf = gjentekneFeil(L), siste = L.slice(-ADAPTIV.gjentekneFeil.av);
     let kat = null, kvifor = "", obs = "";
     if (gf >= 3 || (gf >= ADAPTIV.gjentekneFeil.min && siste.length >= 4 && gf * 2 >= siste.length)) { kat = "gjentekneFeil"; obs = "Du har svart feil på " + gf + " av dei siste " + siste.length + " oppgåvene."; const f = {}; siste.filter(e => e.r === 0 && e.f).forEach(e => { f[e.f] = (f[e.f] || 0) + 1; }); const fk = Object.keys(f).sort((a, b) => f[b] - f[a])[0], kt = fk && katTekst(fk, trinn); kvifor = fk && f[fk] >= 2 && kt ? "Det kan tyde på at dette er vanskeleg: " + kt.charAt(0).toLowerCase() + kt.slice(1) : "Det kan vere nyttig å sjå på framgangsmåten på nytt."; }
@@ -789,7 +802,7 @@ export function anbefalingar(logg, trinn, iDag, maks) {
     else if (paaVegOpp(L) && st.status !== STATUS.GODT) { kat = "positiv"; obs = "Svara dine i det siste er betre enn før."; kvifor = "Litt meir øving kan gjere det sikkert."; }
     else if (L.length >= 3 && (st.status === STATUS.LITE || st.status === STATUS.UTVIKLING)) { kat = "usikker"; obs = L.slice(-6).filter(e => e.r >= 1).length + " av dei siste " + Math.min(6, L.length) + " svara er rette."; kvifor = "Grunnlaget er usikkert, så litt meir øving gir eit tydelegare bilete."; }
     else if (L.length && repeterSnart(L, iDag, ADAPTIV.repetisjonsintervallDagar) && (st.status === STATUS.GOD_VEG || st.status === STATUS.GODT)) { kat = "repetisjon"; obs = "Det er ei stund sidan du øvde på dette."; kvifor = "Repetisjon med mellomrom hjelper deg å hugse."; }
-    else if (!L.length) { kat = "uprovd"; obs = "Du har ikkje prøvd dette enno."; kvifor = "Prøv nokre oppgåver for å sjå kor du står."; }
+    else if (!L.length && !erKladdtype(trinn, t.id)) { kat = "uprovd"; obs = "Du har ikkje prøvd dette enno."; kvifor = "Prøv nokre oppgåver for å sjå kor du står."; } /* v9.1 (4c2): ein kladdtype blir ikkje anbefalt som «uprøvd»; han kan inngå når det finst svar på han */
     if (!kat) return;
     const kop = __lp.koplingFor(t.id, trinn), maal = kop.length ? __lp.KOMPETANSEMAAL.find(m => m.id === kop[0].maal) : null;
     ut.push({ typeId: t.id, kapittel: t.kapittel, kategori: kat, merke: PRIO_TEKST[kat], tittel: __lp.namnAv(t.id), kvifor, observert: obs,
@@ -891,7 +904,7 @@ export function maaloppnaaing(logg, trinn) {
 export function kunnskap(S, trinn, iDag) {
   S = trinnVising(S, trinn); /* v9.0 (A1): berre data for trinnet */
   const L = (S.log || []).filter(e => !e.del), ov0 = L.filter(e => !e.prove), ov = ov0.filter(e => !e.losning), ix = indeks(L);
-  const typar = typePool(trinn, { samansett: true }).filter(t => __m.harVanske(trinn, t.id) || (ix[t.id] || []).length); /* v9.0 (2c): typar som blir tilbodne, og typar med svar */
+  const typar = typePool(trinn, { samansett: true }).filter(t => __m.harVanske(trinn, t.id) || erKladdtype(trinn, t.id) || (ix[t.id] || []).length); /* v9.0 (2c): typar som blir tilbodne, og typar med svar */
   const prova = typar.filter(t => (ix[t.id] || []).length), svarPerType = id => ix[id] || [];
   const r2 = ov.filter(e => e.r === 2).length, r1 = ov.filter(e => e.r === 1).length, mc = ov.filter(erFleirval), ft = ov.filter(e => !erFleirval(e));
   const s = skaar(ov0);
