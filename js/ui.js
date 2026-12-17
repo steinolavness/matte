@@ -518,7 +518,7 @@ function oppgaveInnhald(o, idTq) {
   if (o.figur) f.append(h("div", { class: "figwrap" }, trygHtml(o.figur)));
   return f;
 }
-const STATUS_KLASSE = { "Ikkje prøvd": "s0", "Lite grunnlag": "s1", "Under utvikling": "s2", "På god veg": "s3", "Godt dokumentert": "s4", "Ikkje vurderbart i appen": "s0", "Ikkje dekt i appen enno": "s0" };
+const STATUS_KLASSE = { "Ikkje prøvd": "s0", "Lite grunnlag": "s1", "Under utvikling": "s2", "På god veg": "s3", "Godt dokumentert": "s4", "Ikkje vurderbart i appen": "s0", "Ingen oppgåver i appen": "s0" };
 function merke(status) { return h("span", { class: "merke " + (STATUS_KLASSE[status] || "s0"), tekst: status }); }
 
 // ===== MODUL: js/ui/tastatur.js =====
@@ -553,15 +553,17 @@ function lagNesteKort1(O) {
     let typeId, fmt = "mc";
     if (O.modus === "igjen") { if (O.kort.length) return null; const o = M.lag(O.feilPost.g, O.feilPost.fro, O.trinn, O.feilPost.v); if (!o) return null; /* v9.0 (2c): vanskegrada oppgåva opphavleg hadde */ o.typeId = O.feilPost.g; const kanMc = !T.KREV_FRITEKST.has(o.typeId); const fv = kanMc ? M.fleirval(o, O.rng) : null; return T.nyttKort(o, fv ? "mc" : "ft", fv, O.trinn); }
     const siste = O.kort.slice(-6).map(k => k.oppgave.typeId);
-    const vv = T.vanskeFor(A.S, O.trinn), eksplisitt = O.modus === "oppgavetype" || O.modus === "maalretta"; /* v9.0 (2c, AK16): vald vanskegrad gjeld straks for nye kort */
-    const ctx = { trinn: O.trinn, rng: O.rng, okt: siste, oktNiva: O.kort.slice(-6).map(k => M.TYPE[k.oppgave.typeId].niva), oktKapittel: O.kort.slice(-2).map(k => M.TYPE[k.oppgave.typeId].kapittel), utan: O.utan, iDag: iDag(), vanske: eksplisitt ? null : vv };
+    const kladdOk = KLADD_MODUS.indexOf(O.modus) >= 0; /* v9.1 (4c2, A7): berre Øv meir-økter med utvalde typar kan gi kladdtypar; Sveip og kapittelvising aldri */
+    const vv = T.vanskeFor(A.S, O.trinn), eksplisitt = O.modus === "oppgavetype" || O.modus === "maalretta" || O.modus === "kladd"; /* v9.0 (2c, AK16): vald vanskegrad gjeld straks for nye kort */
+    const ctx = { trinn: O.trinn, rng: O.rng, okt: siste, oktNiva: O.kort.slice(-6).map(k => M.TYPE[k.oppgave.typeId].niva), oktKapittel: O.kort.slice(-2).map(k => M.TYPE[k.oppgave.typeId].kapittel), utan: O.utan, iDag: iDag(), vanske: eksplisitt ? null : vv, kladd: kladdOk };
     if (O.modus === "mattesveip") { const v = T.velType(logg, ctx); if (!v) return null; typeId = v.id; }
     else {
-      const typar = O.typar && O.typar.length ? O.typar.filter(id => !O.utan.has(id) && T.vanskeIOkt(O.trinn, id, vv, eksplisitt) != null) : null; if (typar && !typar.length) return null;
+      const typar = O.typar && O.typar.length ? O.typar.filter(id => !O.utan.has(id) && (T.vanskeIOkt(O.trinn, id, vv, eksplisitt) != null || (kladdOk && T.erKladdtype(O.trinn, id)))) : null; if (typar && !typar.length) return null;
       const v = T.velType(logg, Object.assign(ctx, { fleirval: false, kapittel: O.kapittel, typar, okt: typar && typar.length <= 3 ? [] : siste })); if (!v) return null; typeId = v.id;
     }
     const lru = O.kort.length - O.sisteLRU >= 500;
-    const r = M.nyOppgave(O.H, typeId, O.trinn, { rng: O.rng, begrensa: lru, vanske: T.vanskeIOkt(O.trinn, typeId, vv, eksplisitt) });
+    if (!kladdOk && T.erKladdtype(O.trinn, typeId)) { O.utan.add(typeId); continue; } /* v9.1 (4c2, AK20): kladdtypar blir aldri valde i Sveip, «Øv heile kapittelet», «Uprøvde typar» eller «Anbefalte typar» i eit kapittel */
+    const r = M.nyOppgave(O.H, typeId, O.trinn, { rng: O.rng, begrensa: lru, vanske: T.erKladdtype(O.trinn, typeId) ? null : T.vanskeIOkt(O.trinn, typeId, vv, eksplisitt) }); /* kladdtypar: utan vanskeparameter, same output som v8.0 (A7.5) */
     if (!r) { O.utan.add(typeId); continue; }
     const o = r.oppgave, t = M.TYPE[typeId];
     if (O.modus === "mattesveip") fmt = "mc";
@@ -573,6 +575,8 @@ function lagNesteKort1(O) {
   }
   return null;
 }
+/** v9.1 (4c2, A7): økt-modusar som kan gi kladdtypar. «kladd» = «Øv med kladd»; «oppgavetype» og «maalretta» = utvalde typar, anbefalingar og Mine feil. */
+const KLADD_MODUS = ["kladd", "oppgavetype", "maalretta"];
 function startOkt(modus, opts, skjerm) { A.okt = nyOkt(modus, opts); gaaTil(skjerm || "okt"); }
 function oktSkjerm(rot) {
   sikreOktTrinn(); const O = A.okt; if (!O) { gaaTil("ovmeir", null, true); return; }
@@ -653,6 +657,7 @@ function visKort() {
   if (einskjerm() && document.getElementById("kortplass")) { visKortEin(k, nr); return; }
   const art = h("article", { class: "card oppgkort", "aria-label": "Oppgåve " + nr });
   art.append(h("p", { class: "small mut", tekst: "Oppgåve " + nr + " · " + L.namnAv(o.typeId || o.id) }));
+  if (T.kortKrevKladd(k)) art.append(h("p", { class: "small callout kladdinfo", role: "note", "data-kladd": "1", tekst: T.KLADD_INFO })); /* v9.1 (4c2, B3): synleg før svar, blokkerer ikkje, ingen stadfesting */
   art.append(oppgaveInnhald(o, "tq-" + nr));
   const fb = h("div", { class: "fbwrap", "aria-live": "polite" });
   if (k.fb) fb.append(h("p", { class: "fb " + k.fb.cls, tekst: k.fb.tekst }));
@@ -1037,10 +1042,11 @@ function ovmeir(rot) {
       h("p", { class: "small", tekst: (O.tittel || "Øving") + " · oppgåve " + (O.i + 1) }),
       h("button", { type: "button", class: "btn sm", onclick: () => gaaTil("okt") }, "Hald fram")));
   // Dette bør du øve på no
-  const anb = T.anbefalingar(logg(tr), tr, iDag(), 3);
+  const anb = T.anbefalingar(logg(tr), tr, iDag(), 3, { kladd: true }); /* v9.1 (4c2, A7.7): kladdtypar kan inngå i anbefalingane i Øv meir */
   rot.append(h("section", { class: "card", "aria-labelledby": "anb-h" }, h("h2", { id: "anb-h", tekst: "Dette bør du øve på no" }),
     anb.length ? anb.map(a => h("div", { class: "anb" },
       h("p", null, h("b", { tekst: a.tittel }), " ", h("span", { class: "merke s1", tekst: a.merke })),
+      T.erKladdtype(tr, a.typeId) ? h("p", { class: "small" }, h("span", { class: "merke s0 kladdmerke", tekst: "Krev kladd" })) : null,
       h("p", { class: "small", tekst: a.observert + " " + a.kvifor }),
       h("p", { class: "small", tekst: a.maal }), a.laereplan ? h("p", { class: "small mut", tekst: a.laereplan }) : null,
       h("button", { type: "button", class: "btn sm", "data-type": a.typeId, onclick: () => { A.kapittelValt[tr] = { id: a.kapittel, markert: a.typeId }; startOkt("maalretta", { typar: [a.typeId], kapittel: a.kapittel, tittel: a.tittel }); } }, "Øv på dette"))) : h("p", { class: "small", tekst: "Øv litt først, så kjem det forslag her." })));
@@ -1074,10 +1080,17 @@ function kapittelSkjerm(rot) {
       h("button", { type: "button", class: "btn full", disabled: iOkt.length ? null : true, onclick: () => startOkt("kapittel", { kapittel: c.id, typar: iOkt.map(t => t.id), tittel: c.n }) }, "Øv heile kapittelet"),
       uprovd.length ? h("button", { type: "button", class: "btn sec full", onclick: () => startOkt("kapittel", { kapittel: c.id, typar: uprovd, tittel: c.n + ": uprøvde" }) }, "Uprøvde typar (" + uprovd.length + ")") : null,
       anb.length ? h("button", { type: "button", class: "btn sec full", onclick: () => startOkt("maalretta", { kapittel: c.id, typar: anb, tittel: c.n + ": anbefalte" }) }, "Anbefalte typar (" + anb.length + ")") : null)));
+  const vanlege = typar.filter(t => !T.erKladdtype(tr, t.id)), kladdT = typar.filter(t => T.erKladdtype(tr, t.id)); /* v9.1 (4c2, A7): kladdtypar har eiga gruppe */
   rot.append(h("section", { class: "card", "aria-labelledby": "ty-h" }, h("h2", { id: "ty-h", tekst: "Oppgåvetypar" }),
-    typar.length ? typar.map(t => h("div", { class: "srow" + (markert === t.id ? " markert" : "") },
+    vanlege.length ? vanlege.map(t => h("div", { class: "srow" + (markert === t.id ? " markert" : "") },
       h("span", { class: "grow" }, h("span", { tekst: t.namn }), h("br"), merke(T.hentStatus("type", t.id, logg(tr)).status)),
-      M.harVanske(tr, t.id) ? h("button", { type: "button", class: "btn sm sec", "aria-label": "Øv på " + t.namn, onclick: () => startOkt("oppgavetype", { kapittel: c.id, typar: [t.id], tittel: t.namn }) }, "Øv") : h("small", { class: "mut", tekst: "Ikkje med i øvinga no" }))) : h("p", { class: "small", tekst: "Ingen oppgåvetypar i kapittelet." })));
+      M.harVanske(tr, t.id) ? h("button", { type: "button", class: "btn sm sec", "aria-label": "Øv på " + t.namn, onclick: () => startOkt("oppgavetype", { kapittel: c.id, typar: [t.id], tittel: t.namn }) }, "Øv") : h("small", { class: "mut", tekst: "Ikkje med i øvinga no" }))) : h("p", { class: "small", tekst: kladdT.length ? "Ingen kladdefrie oppgåvetypar i kapittelet." : "Ingen oppgåvetypar i kapittelet." })));
+  if (kladdT.length) rot.append(h("section", { class: "card", id: "kladd-gruppe", "aria-labelledby": "kl-h" }, h("h2", { id: "kl-h", tekst: "Oppgåver som krev kladd" }),
+    h("p", { class: "small", tekst: "Desse oppgåvene er lettare med kladdeark. Bruk papir og blyant til mellomrekning, og skriv svaret i appen. Dei er ikkje med i Sveip." }),
+    h("div", { class: "actions col" }, h("button", { type: "button", class: "btn sec full", id: "ov-kladd", onclick: () => startOkt("kladd", { kapittel: c.id, typar: kladdT.map(t => t.id), tittel: c.n + ": kladd" }) }, "Øv med kladd (" + kladdT.length + ")")),
+    kladdT.map(t => h("div", { class: "srow kladdrad" + (markert === t.id ? " markert" : ""), "data-type": t.id },
+      h("span", { class: "grow" }, h("span", { tekst: t.namn }), " ", h("span", { class: "merke s0 kladdmerke", tekst: "Krev kladd" }), h("br"), merke(T.hentStatus("type", t.id, logg(tr)).status)),
+      h("button", { type: "button", class: "btn sm sec", "aria-label": "Øv på " + t.namn + " (krev kladd)", onclick: () => startOkt("oppgavetype", { kapittel: c.id, typar: [t.id], tittel: t.namn }) }, "Øv")))));
 }
 
 // ===== MODUL: js/ui/minefeil.js =====
@@ -1175,13 +1188,13 @@ function kunnskapSkjerm(rot) {
   // Kvalitativt
   const KAT = [["sit", "Dette sit", "Typar med god og stabil dokumentasjon."], ["oppover", "På veg opp", "Svara i det siste er betre enn før."], ["ovMeir", "Øv meir på", "Grunnlaget er usikkert eller svakt."], ["repeter", "Repeter snart", "Det er ei stund sidan du øvde."], ["uprovd", "Dette har du ikkje prøvd enno", "Uprøvd er ikkje det same som at du ikkje kan det."]];
   rot.append(h("section", { class: "card", "aria-labelledby": "mk-k" }, h("h2", { id: "mk-k", tekst: "Oppgåvetypar" }), KAT.map(([id, t, f]) => h("details", { class: "rv" }, h("summary", null, h("span", { tekst: t }), h("small", { tekst: String(k.kategori[id].length) })), h("p", { class: "small mut", tekst: f }),
-    k.kategori[id].slice(0, 30).map(x => h("div", { class: "srow" }, h("span", { class: "grow" }, h("span", { tekst: x.namn }), x.anbefaling ? h("small", { class: "mut", tekst: " · " + x.anbefaling }) : null), M.harVanske(tr, x.id) ? h("button", { type: "button", class: "btn sm sec", "aria-label": "Øv på " + x.namn, onclick: () => startOkt("oppgavetype", { typar: [x.id], kapittel: x.kapittel, tittel: x.namn }) }, "Øv") : null))))));
+    k.kategori[id].slice(0, 30).map(x => h("div", { class: "srow" }, h("span", { class: "grow" }, h("span", { tekst: x.namn }), x.anbefaling ? h("small", { class: "mut", tekst: " · " + x.anbefaling }) : null), (M.harVanske(tr, x.id) || T.erKladdtype(tr, x.id)) ? h("button", { type: "button", class: "btn sm sec", "aria-label": "Øv på " + x.namn, onclick: () => startOkt("oppgavetype", { typar: [x.id], kapittel: x.kapittel, tittel: x.namn }) }, "Øv") : null))))));
   rot.append(h("p", { class: "c" }, h("button", { type: "button", class: "lnk", onclick: () => gaaTil("omappen") }, "Om appen"), h("button", { type: "button", class: "lnk", onclick: () => gaaTil("regelbok") }, "Regelboka")));
 }
 function statBoks(v, t) { return h("div", { class: "st" }, h("b", { tekst: String(v) }), h("small", { tekst: t })); }
 function maalKort(m) {
-  const vurd = m.vurderbar === "ja" ? "direkte" : m.vurderbar === "delvis" ? "delvis" : m.vurderbar === "nei" ? "ikkje vurderbart i appen" : "ikkje dekt";
-  const ovTypar = (m.typar || []).filter(t => M.harVanske(trinn(), t.id)); /* v9.0 (2c): berre typar som finst på ei vanskegrad */
+  const vurd = m.vurderbar === "ja" ? "direkte" : m.vurderbar === "delvis" ? "delvis" : m.vurderbar === "nei" ? "ikkje vurderbart i appen" : "utan oppgåver";
+  const ovTypar = (m.typar || []).filter(t => M.harVanske(trinn(), t.id) || T.erKladdtype(trinn(), t.id)); /* v9.1 (4c2): kladdtypar kan òg øvast frå Min kunnskap (Øv meir) */ /* v9.0 (2c): berre typar som finst på ei vanskegrad */
   return h("details", { class: "rv maal" }, h("summary", null, h("span", { class: "grow" }, h("span", { tekst: (m.tema || m.id) }), m.mestOvd ? h("small", { class: "mut mestovd", tekst: " · Mest øvd på: " + m.mestOvd }) : null), merke(m.status)),
     h("p", { class: "small", tekst: "«" + m.tekst + "» (etter " + m.etterTrinn + ". trinn)" }), h("p", { class: "small mut", tekst: "Appen kan vurdere målet: " + vurd + "." + (m.grunngjeving ? " " + m.grunngjeving : "") }),
     m.skaar != null ? h("p", { class: "small", tekst: "Intern skår " + Math.round(100 * m.skaar) + " (spenn " + Math.round(100 * m.spenn[0]) + "–" + Math.round(100 * m.spenn[1]) + "). Grunnlag: " + m.n + " svar på " + m.dagar + " dagar, " + m.fleirval + " fleirval og " + m.fritekst + " fritekst" + (m.hjelp ? ", " + m.hjelp + " med hint eller løysing" : "") + (m.trend != null ? ", trend " + (m.trend > 0.05 ? "opp" : m.trend < -0.05 ? "ned" : "stabil") : "") + "." }) : m.n ? h("p", { class: "small", tekst: "For lite grunnlag for skår (" + m.n + " svar)." }) : null,

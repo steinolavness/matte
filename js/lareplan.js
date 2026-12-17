@@ -265,7 +265,30 @@ const META = {
   "n.s.likning": ["Samansett: likning frå ein situasjon","h6",2,0,"s"],
   "n.s.pyt": ["Samansett: stige mot ein vegg","v1",3,1,"s"],
   "n.s.formlik": ["Samansett: kart og tid","v2",2,1,"s"],
-  "n.s.potens": ["Samansett: rekning med standardform","h4",3,0,"s"]
+  "n.s.potens": ["Samansett: rekning med standardform","h4",3,0,"s"],
+  // v9.1 (4b1): nye typar for M07-07, M07-08 og M07-09
+  "n.ulik.test": ["Er talet ei løysing?","h6",1,0],
+  "n.ulik.tekst": ["Ulikskap frå kvardagen","h6",2,0],
+  "n.stat.velsentral": ["Velje sentralmål","v4",2,0],
+  "n.stat.sorter": ["Sortere og telje data","v4",1,0],
+  "n.stat.framstilling": ["Velje framstilling","v4",2,0],
+  // v9.1 (4b2): nye typar for M07-10 (overslag og vurdering i økonomi) og M07-11 (programmering med data)
+  "n.oko.overslag": ["Overslag i butikken","h1",1,0],
+  "n.oko.vurder": ["Er løysinga rimeleg?","h1",2,0],
+  "n.oko.tilbod7": ["Kva tilbod lønner seg?","h1",2,0],
+  "n.prog7.sum": ["Summere ei liste","v8",2,0],
+  "n.prog7.tel": ["Telje i ei liste","v8",2,0],
+  "n.prog7.storst": ["Største verdi i ein tabell","v8",2,0],
+  // v9.1 (4c1): nye typar for 10. trinn (M10-04 brøkfunksjonar, M10-07 kredittkjøp, M10-08 utforskande arbeid med personleg økonomi)
+  "n.funk.brokfunk": ["Brøkfunksjonar: verdiar og eigenskapar","v7",2,0],
+  "n.funk.omvendt": ["Omvendt proporsjonalitet i praksis","v7",2,0],
+  "n.funk.brokgraf": ["Kjenne att ein brøkfunksjon","v7",2,0],
+  "n.oko.avbetaling": ["Avbetaling og totalpris","v6",2,0],
+  "n.oko.kreditt": ["Kredittkort og rente","v6",2,0],
+  "n.oko.konsekvens": ["Konsekvensar av kredittkjøp","v6",2,0],
+  "n.oko.prosjektplan": ["Planleggje ei økonomiundersøking","v6",2,0],
+  "n.oko.samanlikn": ["Samanlikne alternativ i personleg økonomi","v6",2,0],
+  "n.oko.konklusjon": ["Vurdere ein konklusjon","v6",2,0]
 };
 
 return {META};
@@ -312,7 +335,7 @@ export const namnAv = __kapittel.namnAv;
 export const nivaAv = __kapittel.nivaAv;
 export const kalkAv = __kapittel.kalkAv;
 // ===== MODUL: js/content/laereplan.js =====
-// Kompetansemåla er siterte ordrett frå Udir (unntaket i F7 b). Ingen forklaringstekstar er kopierte.
+// Kompetansemåla er henta frå MAT01-06 (unntaket i F7 b); nokre er omsette til nynorsk (sjå opphav under). Ingen forklaringstekstar er kopierte.
 const KJ10 = "https://www.udir.no/lk20/mat01-06/kompetansemaal-og-vurdering/kv14";
 const KJ7 = "https://www.udir.no/lk20/mat01-06/kompetansemaal-og-vurdering/kv1026";
 export const LAEREPLAN_META = {
@@ -372,7 +395,14 @@ export const TRINN7 = {
   "3.1": "M07-02", "3.2": "M07-02", "3.6": "M07-02", "4.1": "M07-02", "4.2": "M07-02", "4.3": "M07-02", "p.brok.pm": "M07-02", "p.brok.del": "M07-02", "n.s.brok": "M07-02",
   "3.4": "M07-01", "3.5": "M07-01", "p.brok.konv": "M07-01", "5.1": "M07-01", "5.2": "M07-01", "5.5": "M07-01",
   "5.3": "M07-02", "5.4": "M07-02", "p.pros.del": "M07-02", "n.s.prosent": "M07-02",
-  "8.1": "M07-05", "8.2": "M07-05", "8.3": "M07-05", "8.8": "M07-05", "8.6": "M07-07", "8.7": "M07-06", "p.likn.tekst": "M07-06", "n.s.likning": "M07-06"
+  "8.1": "M07-05", "8.2": "M07-05", "8.3": "M07-05", "8.8": "M07-05", "8.6": "M07-07", "8.7": "M07-06", "p.likn.tekst": "M07-06", "n.s.likning": "M07-06",
+  // v9.1 (4b1): ulikskapar (M07-07), sentralmål (M07-08) og data i tabellar og diagram (M07-09)
+  "n.ulik.test": "M07-07", "n.ulik.tekst": "M07-07",
+  "11.1": "M07-08", "11.2": "M07-08", "11.3": "M07-08", "p.stat.sentral": "M07-08", "n.stat.velsentral": "M07-08",
+  "n.stat.soyle": "M07-09", "n.stat.sorter": "M07-09", "n.stat.framstilling": "M07-09", "p.stat.sektor": "M07-09",
+  // v9.1 (4b2): overslag og vurdering i økonomi (M07-10) og programmering med data (M07-11)
+  "n.oko.overslag": "M07-10", "n.oko.vurder": "M07-10", "n.oko.tilbod7": "M07-10",
+  "n.prog7.sum": "M07-11", "n.prog7.tel": "M07-11", "n.prog7.storst": "M07-11"
 };
 export const TRINNKART = Object.keys(__oppgavemeta.META).reduce((o, id) => {
   o[id] = TRINN7[id] ? { fraTrinn: 7, kjerneTrinn: 7, trinnGrunngjeving: "Kjernestoff etter 7. trinn (" + TRINN7[id] + ").", trinnUsikker: false }
@@ -402,19 +432,19 @@ export const KOPLING = [
     [["13.1", D], ["13.2", D], ["13.3", D], ["13.5", D], ["13.6", D], ["p.alg.kvadset", D], ["p.alg.fakt", D], ["n.alg.arealpoly", D], ["n.alg.polyfeil", D], ["n.alg.kvadtal", D], ["n.s.polyareal", D], ["14.5", H]]),
   M("M10-03", "Likningssett", "delvis", "Appen dokumenterer å lage og løyse likningssett frå praktiske situasjonar. Munnleg forklaring kan ikkje dokumenterast.",
     [["15.2", D], ["15.3", D], ["p.likn.sett", D], ["p.likn.setttekst", D], ["p.funk.skjering", D], ["n.likn.settlag", D], ["n.s.likningssett", D]]),
-  M("M10-04", "Eigenskapar ved funksjonar", "delvis", "Appen spør om eigenskapar ved lineære, eksponentielle og andregradsfunksjonar (type, nullpunkt, toppunkt, vekst). Bruk av digitale verktøy kan ikkje dokumenterast.",
-    [["p.funk.type", D], ["n.funk.parabel", D], ["p.funk.kvadr", D], ["p.funk.eksp", H], ["n.funk.samanlikn", D], ["n.funk.eigenskap", D], ["n.funk.tabelltype", D], ["n.s.funksamanlikn", D]],
-    "Brøkfunksjonar manglar. Kjem i ein seinare versjon."),
+  M("M10-04", "Eigenskapar ved funksjonar", "delvis", "Appen spør om eigenskapar ved lineære, eksponentielle, brøk- og andregradsfunksjonar (type, verdiar, nullpunkt, toppunkt, vekst, omvendt proporsjonalitet) og om å kjenne att funksjonstypar. Bruk av digitale verktøy kan ikkje dokumenterast.",
+    [["p.funk.type", D], ["n.funk.parabel", D], ["p.funk.kvadr", D], ["p.funk.eksp", H], ["n.funk.samanlikn", D], ["n.funk.eigenskap", D], ["n.funk.tabelltype", D], ["n.s.funksamanlikn", D], ["n.funk.brokfunk", D], ["n.funk.omvendt", D], ["n.funk.brokgraf", D]],
+    "Brøkfunksjonar (omvendt proporsjonalitet) er dekte av dei tre typane n.funk.brokfunk, n.funk.omvendt og n.funk.brokgraf (v9.1, 4c1)."),
   M("M10-05", "Endring per eining og stigingstal", "ja", "Utrekning og tolking av stigingstal og endring per eining kan dokumenterast med oppgåver.",
     [["9.3", D], ["9.7", D], ["p.funk.stig", D], ["p.funk.gjfart", D], ["n.funk.grafles", D], ["n.funk.grafuttrykk", D], ["p.funk.likning", D], ["9.2", H], ["6.2", H], ["6.5", H], ["n.funk.endringtabell", H], ["n.s.gjfart", H]],
     "Gjennomsnittsfart er ikkje eige innhald i MAT01-06 lenger. Typane er kopla hit med vekt 0,5 som døme på endring per eining."),
   M("M10-06", "Prosentvis endring, vekstfaktor og eksponentialfunksjonar", "ja", "Vekstfaktor, gjentatt prosentvis endring og eksponentiell vekst kan dokumenterast med oppgåver.",
     [["12.1", D], ["12.2", D], ["12.3", D], ["12.4", D], ["12.5", D], ["12.6", D], ["12.8", D], ["p.funk.eksp", D], ["p.funk.vekstkalk", D], ["n.d2.prisvekst", D], ["5.7", H], ["p.pros.endring", H], ["n.funk.eksptabell", D], ["n.s.vekst", D]]),
-  M("M10-07", "Kjøp, sal, sparing, lån og kredittkjøp", "delvis", "Oppgåvene gir tekstar om prisar, tilbod, rente, sparing og lån som eleven skal tolke og løyse. Refleksjon over konsekvensar kan berre delvis dokumenterast.",
-    [["16.1", D], ["16.5", D], ["p.oko.rente", D], ["p.oko.lan", D], ["p.oko.mva", D], ["p.oko.einingspris", D], ["p.oko.valuta", H], ["p.oko.lonn", H], ["n.d2.lan", D], ["5.4", H], ["n.oko.annuitet", D], ["n.s.laan", D], ["n.s.handel", D]],
-    "Kredittkjøp manglar. Kjem i ein seinare versjon."),
-  M("M10-08", "Utforskande arbeid med personleg økonomi", "delvis", "Planleggingsdelen (budsjett, inntekt og utgifter) kan øvast med oppgåver. Gjennomføring og presentasjon av eit utforskande arbeid kan ikkje dokumenterast i appen.",
-    [["p.oko.budsjett", H]], "Typar for å planleggje og vurdere eit økonomiprosjekt manglar. Kjem i ein seinare versjon."),
+  M("M10-07", "Kjøp, sal, sparing, lån og kredittkjøp", "delvis", "Oppgåvene gir tekstar om prisar, tilbod, rente, sparing, lån, avbetaling og kredittkjøp som eleven skal tolke og løyse. Refleksjon over konsekvensar blir øvd med fleirval, men eiga drøfting og refleksjon kan ikkje dokumenterast fullt ut i appen.",
+    [["16.1", D], ["16.5", D], ["p.oko.rente", D], ["p.oko.lan", D], ["p.oko.mva", D], ["p.oko.einingspris", D], ["p.oko.valuta", H], ["p.oko.lonn", H], ["n.d2.lan", D], ["5.4", H], ["n.oko.annuitet", D], ["n.s.laan", D], ["n.s.handel", D], ["n.oko.avbetaling", D], ["n.oko.kreditt", D], ["n.oko.konsekvens", D]],
+    "Kredittkjøp er dekt av n.oko.avbetaling, n.oko.kreditt og n.oko.konsekvens (v9.1, 4c1). Konsekvensane blir øvde med fleirval."),
+  M("M10-08", "Utforskande arbeid med personleg økonomi", "delvis", "Appen dokumenterer å planleggje (problemstilling og data som trengst), å utføre (rekne og samanlikne alternativ) og å vurdere konklusjonar, i hovudsak med fleirval. Gjennomføring av eit eige prosjekt og presentasjon kan ikkje dokumenterast i appen.",
+    [["n.oko.prosjektplan", D], ["n.oko.samanlikn", D], ["n.oko.konklusjon", D], ["p.oko.budsjett", H]], "Planlegging, utrekning og vurdering av konklusjonar er dekte av n.oko.prosjektplan, n.oko.samanlikn og n.oko.konklusjon (v9.1, 4c1). p.oko.budsjett er kopla med vekt 0,5."),
   M("M10-09", "Modellering og gyldigheit", "delvis", "Appen dokumenterer å bruke, velje og vurdere modellar (funksjonar og datasett). Presentasjon kan ikkje dokumenterast.",
     [["9.5", D], ["9.6", D], ["p.funk.tolke", D], ["p.funk.prop", D], ["n.d2.abonnement", D], ["n.funk.modellval", D], ["n.funk.modellgyldig", D], ["n.s.modell", D], ["n.stat.trend", D], ["n.stat.modelldata", D], ["n.s.datasett", H], ["n.d2.tank", H], ["p.stat.frekvens", H], ["n.stat.soyle", H], ["n.stat.sektorfig", H], ["n.d2.snitt", H]]),
   M("M10-10", "Utforske med programmering", "delvis", "Appen dokumenterer å føreseie og endre program som utforskar matematiske eigenskapar (vekst, rekkjer, algoritmar, datasett). Eiga programmering kan ikkje dokumenterast.",
@@ -434,15 +464,18 @@ export const KOPLING = [
     [["8.1", D], ["8.2", D], ["8.3", D], ["8.8", D]]),
   M("M07-06", "Problem med likningar", "delvis", "Appen dokumenterer å løyse problem frå tekst med likningar. Å formulere eigne problem kan ikkje dokumenterast.",
     [["8.7", D], ["p.likn.tekst", D], ["n.s.likning", D]]),
-  M("M07-07", "Ulikskapar", "delvis", "Appen dokumenterer å løyse enkle ulikskapar. Bruk av teikning og konkret og munnleg forklaring kan ikkje dokumenterast.",
-    [["8.6", D]]),
-  // v9.0 (4a): nye mål etter 7. trinn. Statistikktypane (11.1–11.3, p.stat.*, n.stat.soyle) finst, men er ikkje opna for 7. trinn (fraTrinn 10).
-  // Opning og nye typar blir gjorde i økt 4b etter dekningsplanen i OVERLEVERING.md. Til då er måla merkte «Ikkje dekt i appen enno».
-  M("M07-08", "Sentralmål", "nei", "Ingen oppgåvetype for sentralmål er opna for 7. trinn enno.", [], "Ikkje dekt i appen enno. Kjem i ein seinare versjon."),
-  M("M07-09", "Data i tabellar og diagram", "nei", "Ingen oppgåvetype for tabellar og diagram er opna for 7. trinn enno.", [], "Ikkje dekt i appen enno. Kjem i ein seinare versjon."),
-  M("M07-10", "Overslag og vurdering i økonomi", "delvis", "Appen dokumenterer overslag, avrunding og prisrekning i kvardagslege kjøpssituasjonar. Kritisk vurdering av modellar og løysingar kan berre delvis dokumenterast.",
-    [["p.tal.avrund", H], ["2.7", H]], "Typar for overslag og vurdering av løysingar i økonomi manglar. Kjem i ein seinare versjon."),
-  M("M07-11", "Programmering med data", "nei", "Ingen programmeringstype er opna for 7. trinn enno.", [], "Ikkje dekt i appen enno. Kjem i ein seinare versjon.")
+  M("M07-07", "Ulikskapar", "delvis", "Appen dokumenterer å løyse enkle ulikskapar, å teste om eit tal er ei løysing og å løyse ulikskapar frå tekst. Val av løysing blir øvd med fleirval. Bruk av teikning og konkret og munnleg forklaring kan ikkje dokumenterast.",
+    [["8.6", D], ["n.ulik.test", D], ["n.ulik.tekst", D]]),
+  // v9.1 (4b2): alle 11 mål etter 7. trinn har typar. v9.1 (4c1): alle 22 mål har typar.
+  M("M07-08", "Sentralmål", "ja", "Appen dokumenterer å rekne gjennomsnitt, median og typetal i datasett og å velje sentralmål som passar til situasjonen (fleirval).",
+    [["11.1", D], ["11.2", D], ["11.3", D], ["p.stat.sentral", D], ["n.stat.velsentral", D]]),
+  M("M07-09", "Data i tabellar og diagram", "delvis", "Appen dokumenterer å sortere og telje data, lese av tabellar og søylediagram og velje framstilling med grunngjeving (fleirval). Å teikne eigne diagram og å presentere data kan ikkje dokumenterast.",
+    [["n.stat.soyle", D], ["n.stat.sorter", D], ["n.stat.framstilling", D], ["p.stat.sektor", H]],
+    "p.stat.sektor går lenger enn målet (relativ frekvens og gradar) og er kopla med vekt 0,5."),
+  M("M07-10", "Overslag og vurdering i økonomi", "delvis", "Appen dokumenterer overslag, avrunding og prisrekning i kvardagslege kjøpssituasjonar, og å vurdere om eit svar er rimeleg og kva tilbod som lønner seg (fleirval). Munnleg forklaring av tenkjemåtar og eiga vurdering av modellar kan ikkje dokumenterast.",
+    [["n.oko.overslag", D], ["n.oko.vurder", D], ["n.oko.tilbod7", D], ["p.tal.avrund", H], ["2.7", H]]),
+  M("M07-11", "Programmering med data", "delvis", "Appen dokumenterer å lese korte program som går gjennom ei liste eller ein tabell, å føreseie resultatet (sum, teljing, største verdi) og å sjå kva ei endring i programmet gjer. Å skrive eigne program og å bruke digitale verktøy kan ikkje dokumenterast.",
+    [["n.prog7.sum", D], ["n.prog7.tel", D], ["n.prog7.storst", D]])
 ];
 /* v9.0 (C2): p.tal.hovud er delvis (H) på M07-02. Generatoren gir hovudrekning med heile tal, medan målet gjeld brøk, desimaltal og prosent. */
 /** Koplingane for måla etter eit bestemt trinn. */
@@ -495,7 +528,9 @@ export const KAPITTELTIPS7 = {
   h1: ["Minus kan bety både eit negativt tal og «trekk frå». To minus etter kvarandre blir pluss: 6 − (−3) = 9.", "Rekkjefølgje: parentes først, så gonging og deling, og til slutt pluss og minus.", "Gjer alltid eit overslag. Då oppdagar du fort om kommaet står feil."],
   h2: ["Pluss og minus med brøk: gjer nemnarane like først. Så legg du saman eller trekkjer frå teljarane.", "Forkort ved å dele teljar og nemnar på same tal. Utvid ved å gonge begge med same tal.", "3/4 av 40: del 40 på 4 og gong med 3. Ein brøk kan òg skrivast som desimaltal: 1/4 = 0,25."], /* v9.0 (B4) */
   h3: ["Prosent betyr hundredelar: 15 % = 0,15 = 15/100.", "10 % av eit tal finn du ved å dele på 10. 25 % er ein firedel, og 50 % er halvparten.", "Kor mange prosent er a av b? Rekn a : b og gong med 100."],
-  h6: ["Gjer det same på begge sider av likskapsteiknet til x står åleine.", "Kontroller løysinga: set ho inn i likninga og sjå om sidene blir like.", "Ein ulikskap som x + 3 < 10 har mange løysingar: alle tal som er mindre enn 7."]
+  h6: ["Gjer det same på begge sider av likskapsteiknet til x står åleine.", "Kontroller løysinga: set ho inn i likninga og sjå om sidene blir like.", "Ein ulikskap som x + 3 < 10 har mange løysingar: alle tal som er mindre enn 7."],
+  v4: ["Gjennomsnitt: summen delt på talet på verdiar. Median: midtarste verdi når tala er sorterte. Typetal: verdien som kjem oftast.", "Eitt veldig stort eller lite tal dreg gjennomsnittet med seg. Då passar medianen betre som sentralmål.", "Linjediagram viser utvikling over tid, søylediagram samanliknar kategoriar, og sektordiagram viser delar av ein heilskap."],
+  v8: ["Les programmet linje for linje og følg kvar variabel. Skriv ned kva han er etter kvar runde i løkka.", "Ei løkke går gjennom ei liste eitt element om gongen. Kva som skjer i kvar runde, står under for-linja.", "Ein if-setning køyrer linjene under seg berre når vilkåret er sant. Sjekk kva samanlikningsteikn som står der."] /* v9.1 (4b2) */
 };
 export function kapittelFor(trinn) { const vis = synlegeKapittelFor(trinn); return __kapittel.KAPITTEL.filter(c => vis.indexOf(c.id) >= 0).map(c => ({ id: c.id, n: (trinn === 7 && KAPITTELNAMN7[c.id]) || c.n, i: c.i, typar: c.g.filter(id => oppgavetyparFor(trinn).indexOf(id) >= 0) })); }
 /* v9.0 (C3–C4): kapittel og dekning for 7. trinn. Alt blir rekna frå KOPLING, TRINNKART og kapittelFor; ingenting blir lagra dobbelt. */

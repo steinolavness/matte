@@ -13,7 +13,9 @@ export function rettshavar(cfg) { const r = String((cfg || JURIDISK).rettshavar 
 
 /** Vilkårsteksten «Vilkår, ansvar og opphav» (J4) som strukturert data. Overskriftene er faste.
  *  Tekstversjon 2 (v8.0): bygd opp att frå malteksten J4 med desse endringane: namnet er Mattesveip, setninga om tentamen og eksamen
- *  som øvingsformat er fjerna, «karakterestimat» og setninga om karakterestimat er fjerna, og «øvingsplanar og førebuingsstatus» er fjerna. */
+ *  som øvingsformat er fjerna, «karakterestimat» og setninga om karakterestimat er fjerna, og «øvingsplanar og førebuingsstatus» er fjerna.
+ *  Tekstversjon 3 (v9.1): formuleringa «siterte ordrett» om kompetansemåla er erstatta med «henta frå læreplanen» og «nokre mål er omsette til nynorsk»
+ *  (VILKAAR «Opphav og innhald», VILKAAR_KORT og NOTICE). Ingen andre endringar i vilkåra. */
 export const VILKAAR = [
   { h: "Lisens", p: ["Mattesveip er fri programvare. Kjeldekoden og alt innhald i appen er lisensiert under MIT-lisensen. Kven som helst kan bruke, kopiere, endre, dele og publisere appen og koden, også i skular, utan å spørje om løyve og utan vederlag, så lenge opphavsmerknaden og lisensteksten følgjer med. Den offisielle lisensteksten står på engelsk (sjå LICENSE). Opphavsmerknad: © {aar} {rettshavar}."] },
   { h: "Ansvar", p: ["Appen og alt innhald i han blir gitt «som det er», utan nokon form for garanti, uttrykt eller underforstått. Utviklaren har inga plikt til å rette feil, halde appen oppdatert eller halde han tilgjengeleg. Utviklaren er ikkje ansvarleg for feil, manglar, avbrot, tap av data eller for følgjer av at nokon bruker eller stolar på appen, oppgåver, fasitar, rapportar, vurderingar, anbefalingar eller andre resultat. Dette gjeld så langt gjeldande lov tillèt det. Ingenting i denne teksten avgrensar rettar som følgjer av ufråvikeleg lov."] },
@@ -22,7 +24,7 @@ export const VILKAAR = [
     liste: ["Oppgåvene blir laga av program i appen ut frå malar og reglar som er skrivne for denne appen. Dei er ikkje henta frå lærebøker, eksamenssett, prøver, oppgåvesamlingar, nettstader, andre appar eller andre verk.",
       "Utviklaren har ikkje medvite kopiert eller bearbeidd tekst, oppgåver, figurar, data eller kode frå verk som er verna av opphavsrett eller som har bruksavgrensingar.",
       "Appen bruker ikkje kode, skrifter, bilete eller ikon frå tredjepart.",
-      "Eitt unntak: kompetansemåla frå læreplanen i matematikk er siterte ordrett og med kjelde. Læreplanar for fag er forskrifter til opplæringslova."],
+      "Eitt unntak: kompetansemåla er henta frå læreplanen i matematikk (MAT01-06), med kjelde. Nokre mål er omsette til nynorsk frå den offisielle bokmålsomsetjinga. Læreplanar for fag er forskrifter til opplæringslova."],
     etter: ["Merknad om kunstig intelligens: Språkmodellar er trena på store mengder tekst. Utviklaren kan derfor ikkje garantere at ei formulering eller ei oppgåveide ikkje tilfeldigvis liknar noko som finst andre stader. Vanlege matematikkoppgåver, til dømes å leggje saman to brøkar, er allmenne i form. Utviklaren hevdar ikkje at alt innhald har opphavsrettsleg vern. Kor vidt innhald som er laga med hjelp frå kunstig intelligens er verna, er juridisk uavklart. Lisensen gjeld så langt det finst rettar."] },
   { h: "Læreplanen", p: ["Kompetansemåla er henta frå læreplanen i matematikk 1.–10. trinn ({kode}, gjeld frå {gjeldFra}), og er kontrollerte mot kjelda {verifisertTekst}. Koplinga mellom oppgåvetypar og kompetansemål er appens eigen tolking og ikkje ei offisiell fortolking. Appen er ikkje utvikla, godkjend eller støtta av Utdanningsdirektoratet, skular, kommunar eller andre offentlege organ."] },
   { h: "Personvern", p: ["Alt du skriv inn og all framgang blir berre lagra på denne eininga. Appen sender ikkje namn, klassetrinn, datoar, svar eller anna til utviklaren eller til andre. Appen blir lasta frå GitHub Pages, og vertstenesta kan handtere tekniske tilgangsdata (til dømes IP-adresse) etter eigne vilkår, utanfor utviklarens kontroll. Ei eksportert fil, ein PDF eller ei utskrift er di eiga å dele. Du kan slette data under Innstillingar. Skular og andre som tek appen i bruk, må sjølv vurdere om bruken oppfyller krava som gjeld for dei."] },
@@ -31,7 +33,7 @@ export const VILKAAR = [
 ];
 
 /** Kort utgåve (J5) for rapportvedlegg og README. */
-export const VILKAAR_KORT = "Mattesveip er fri programvare (MIT-lisens) og blir gitt «som han er», utan garanti. Innhaldet er utvikla frå grunnen med hjelp frå kunstig intelligens og er ikkje henta frå lærebøker eller andre verk. Kompetansemåla er siterte frå læreplanen. Appen er eit øvingsverktøy og ikkje ei offisiell vurdering, og er ikkje godkjend av Utdanningsdirektoratet. Alt er lagra berre på eininga. Sjå «Vilkår, ansvar og opphav» i appen.";
+export const VILKAAR_KORT = "Mattesveip er fri programvare (MIT-lisens) og blir gitt «som han er», utan garanti. Innhaldet er utvikla frå grunnen med hjelp frå kunstig intelligens og er ikkje henta frå lærebøker eller andre verk. Kompetansemåla er henta frå læreplanen, og nokre er omsette til nynorsk. Appen er eit øvingsverktøy og ikkje ei offisiell vurdering, og er ikkje godkjend av Utdanningsdirektoratet. Alt er lagra berre på eininga. Sjå «Vilkår, ansvar og opphav» i appen.";
 
 export const VILKAAR_TITTEL = "Vilkår, ansvar og opphav";
 
@@ -85,16 +87,19 @@ Opphav: Prosjektet er utvikla frå grunnen med hjelp frå kunstig intelligens
 malar og reglar skrivne for denne appen. Ingenting er medvite kopiert frå
 lærebøker, eksamenssett, nettstader, andre verk eller kjelder med
 bruksavgrensingar.
-Eitt unntak: kompetansemål frå læreplanen i matematikk (MAT01-06) er siterte
-ordrett og med kjelde. Læreplanar for fag er forskrifter til opplæringslova.
+Eitt unntak: kompetansemåla er henta frå læreplanen i matematikk (MAT01-06), med
+kjelde. Nokre mål er omsette til nynorsk frå den offisielle bokmålsomsetjinga.
+Læreplanar for fag er forskrifter til opplæringslova.
 Appen er ikkje utvikla, godkjend eller støtta av Utdanningsdirektoratet,
 skular, kommunar eller andre offentlege organ.
 Ansvar: Programvaren og innhaldet blir gitt «som det er», utan garanti.
 Sjå LICENSE og «Vilkår, ansvar og opphav» i appen.
 English summary: MIT-licensed. Created from scratch with AI assistance; no
 content intentionally copied from textbooks, exam sets or restricted sources.
-Curriculum competence aims are quoted verbatim with attribution. Not affiliated
-with or endorsed by the Norwegian Directorate for Education and Training.
+Curriculum competence aims are taken from the curriculum (MAT01-06) with
+attribution; some aims are translated into Nynorsk from the official Bokmål
+translation. Not affiliated with or endorsed by the Norwegian Directorate for
+Education and Training.
 Provided "as is", without warranty.
 `;
 // ===== SLUTT MODUL: js/content/juridisk-tekst.js =====
@@ -216,7 +221,32 @@ export const TIPSBANK = [
   // PROMPT 5: fleire tips for 7. trinn
   T_("t091", "h3", ["5.5", "p.pros.del"], 7, "prosent", 1, "Kor mange prosent er 3 av 4? Del 3 på 4 og gong med 100. Delen står alltid først."),
   T_("t092", "h6", ["8.1", "8.2", "8.3"], 7, null, 1, "Set inn svaret ditt i likninga. Er venstre og høgre side like, har du funne løysinga."),
-  T_("t093", "h6", ["8.6"], 7, null, 1, "Ein ulikskap har mange løysingar. Test eitt tal som passar og eitt som ikkje passar.")
+  T_("t093", "h6", ["8.6"], 7, null, 1, "Ein ulikskap har mange løysingar. Test eitt tal som passar og eitt som ikkje passar."),
+  // v9.1 (4b1): tips for ulikskapar, sentralmål og data i tabellar og diagram
+  T_("t094", "h6", ["n.ulik.test"], 7, null, 1, "Set talet inn i staden for x, rekn ut venstre side og samanlikn med høgre side. Då ser du om ulikskapen stemmer."),
+  T_("t095", "h6", ["n.ulik.test", "8.6"], 7, null, 1, "Ved < og > passar ikkje talet på grensa. Ved ≤ og ≥ passar talet på grensa òg. Test alltid grensetalet."),
+  T_("t096", "h6", ["n.ulik.tekst"], 7, null, 1, "Set opp ein ulikskap: pris · x ≤ pengar. Trekk frå faste utgifter først, og del så. Sjekk at svaret passar i situasjonen."),
+  T_("t097", "v4", ["n.stat.velsentral", "11.1", "11.2", "p.stat.sentral"], 7, null, 1, "Eitt veldig stort eller lite tal dreg gjennomsnittet med seg. Då gir medianen eit betre bilete av ein vanleg verdi."),
+  T_("t098", "v4", ["n.stat.velsentral", "11.3"], 7, null, 1, "Typetalet er verdien som kjem oftast. Det passar når du vil vite kva som er mest vanleg, til dømes kva skostorleik som blir mest selt."),
+  T_("t099", "v4", ["n.stat.sorter", "11.2"], 7, null, 1, "Sorter tala frå minst til størst før du les av midten, medianen eller plassen til eit tal. Då unngår du feil."),
+  T_("t100", "v4", ["n.stat.framstilling", "n.stat.soyle", "p.stat.sektor"], 7, null, 1, "Linjediagram viser utvikling over tid, søylediagram samanliknar kategoriar, og sektordiagram viser delar av ein heilskap."),
+  // v9.1 (4b2): tips for overslag, vurdering og programmering med data
+  T_("t101", "h1", ["n.oko.overslag", "n.oko.vurder", "p.tal.avrund"], 7, null, 1, "Eit overslag brukar runde tal. Rund prisane til næraste tiar eller hundrar, og rekn så med dei runde tala."),
+  T_("t102", "h1", ["n.oko.vurder"], 7, null, 1, "Test om svaret er rimeleg: gjer eit raskt overslag og samanlikn. Er svaret ti gonger for stort eller for lite, har nokon rekna feil."),
+  T_("t103", "h1", ["n.oko.tilbod7"], 7, null, 1, "Samanlikn pris per eining: del prisen på talet på stykke eller liter. Den lågaste prisen per eining lønner seg."),
+  T_("t104", "v8", ["n.prog7.sum"], 7, null, 1, "Ein variabel som held ein sum, startar ofte på 0. I kvar runde i løkka blir eitt tal lagt til. Følg verdien runde for runde."),
+  T_("t105", "v8", ["n.prog7.tel"], 7, null, 1, "Programmet tel berre når vilkåret i if-setninga er sant. Sjekk samanlikningsteiknet: > tel ikkje talet som er lik grensa, men >= gjer det."),
+  T_("t106", "v8", ["n.prog7.storst"], 7, null, 1, "For å finne største verdi held programmet fast på den største verdien så langt. Han blir bytt ut berre når eit nytt tal er større."),
+  // v9.1 (4c1): tips for brøkfunksjonar, kredittkjøp og utforskande arbeid med personleg økonomi
+  T_("t107", "v7", ["n.funk.brokfunk", "n.funk.brokgraf"], 10, null, 1, "I ein brøkfunksjon f(x) = k/x står x i nemnaren. Set inn x og del k på x. Verdien x = 0 er ikkje lov, for ein kan ikkje dele på null."),
+  T_("t108", "v7", ["n.funk.omvendt", "n.funk.brokfunk"], 10, null, 1, "Omvendt proporsjonale storleikar har eit konstant produkt: x · y = k. Dobbelt så mange personar gir halvparten så lang tid."),
+  T_("t109", "v7", ["n.funk.brokgraf"], 10, null, 1, "Lineær: y aukar med like mykje kvar gong. Eksponentiell: y blir gonga med same faktor. Brøkfunksjon: x · y er konstant. Andregrad: auken i y aukar jamt."),
+  T_("t110", "v6", ["n.oko.avbetaling"], 10, null, 1, "Avbetaling er ofte dyrare enn kontantkjøp. Rekn ut kva du betaler til saman (månadsbeløp · månadar + gebyr), og trekk frå kontantprisen."),
+  T_("t111", "v6", ["n.oko.kreditt", "n.oko.konsekvens"], 10, null, 1, "Rente per månad er gjeld · prosent : 100. Betaler du berre minstebeløpet, går mykje til renter, og gjelda blir ståande lenge."),
+  T_("t112", "v6", ["n.oko.konsekvens"], 10, null, 1, "«Kjøp no, betal seinare» er ein kreditt. Sjekk kva som skjer med rente og gebyr om du ikkje betaler heile summen i tide."),
+  T_("t113", "v6", ["n.oko.prosjektplan"], 10, null, 1, "Ei økonomiundersøking går i denne rekkjefølgja: problemstilling, plan, datainnsamling, utrekning, konklusjon og presentasjon."),
+  T_("t114", "v6", ["n.oko.samanlikn"], 10, null, 1, "Samanlikn alternativ med same eining, til dømes kr per månad eller kr per år. Finn ut kva som er fast, og kva som avheng av bruken."),
+  T_("t115", "v6", ["n.oko.konklusjon"], 10, null, 1, "Ein konklusjon er sterkare når utvalet er stort og representativt. Éin høg verdi dreg opp gjennomsnittet, så då passar medianen betre.")
 ];
 /** Tips som høyrer til eit trinn. Tips med trinnFra 7 passar for begge trinna. */
 export function tipsFor(trinn) { return TIPSBANK.filter(t => trinn >= t.trinnFra && trinn <= t.trinnTil); }
@@ -278,10 +308,14 @@ export const REGELBOK = [
   { id: "trinn", tittel: "Trinnreglar", kva: "Appen har oppgåver for to klassetrinn. Ein oppgåvetype blir vist når han høyrer til trinnet ditt.", formel: "7. trinn blir opna ved hardt minimum av typar og kapittel og ei stadfesta målliste", parametrar: ["TRINN"],
     kvifor: "Oppgåvene skal passe trinnet.", avgrensing: "Nokre typar har ein eigen variant med enklare tal for 7. trinn.", kjelde: "js/lareplan.js (trinn), js/oppgaver-3.js (trinnvariantar)",
     dome: () => ({ inn: "er 7. trinn opna?", ut: __L.trinnOpna(7) ? "ja" : "nei" }) },
-  { id: "vanske", tittel: "Vanskegrad A, B og C", kva: "Du vel vanskegrad for kvart trinn i Innstillingar: A er grunnleggjande, B middels og C krevjande. Standard er B. Alle oppgåver kan løysast i hovudet. Eit byte tek effekt straks og slettar eller endrar ingenting.",
+  { id: "vanske", tittel: "Vanskegrad A, B og C", kva: "Du vel vanskegrad for kvart trinn i Innstillingar: A er grunnleggjande, B middels og C krevjande. Standard er B. Alle oppgåver på vanskegrad A, B og C kan løysast i hovudet. Eit byte tek effekt straks og slettar eller endrar ingenting.",
     formel: "vanskepoeng = (grunnvanske for typen − 1) + (steg − 1) + storleik + negative tal + desimaltal + brøk; A ≤ " + String(CFG.VANSKE.band.A).replace(".", ",") + " < B ≤ " + String(CFG.VANSKE.band.B).replace(".", ",") + " < C. Rekning i hovudet: maks 3 reknesteg, maks 3 gjeldande siffer i mellomresultat og svar, gonging berre med ein eittsifra eller rund faktor, deling som går opp med eittsifra eller rund divisor, fellesnemnar høgst 24 og maks éi omgjering", parametrar: ["VANSKE"],
-    kvifor: "Oppgåvene skal passe eleven og kunne reknast i hovudet.", avgrensing: "Har eit kapittel færre enn " + CFG.VANSKE.minTyparPerKapittel + " oppgåvetypar på vald vanskegrad, blir næraste vanskegrad brukt (lågare først), og appen seier frå. Oppgåvetypar som ikkje kan løysast i hovudet, er ikkje med i øvinga. Pågåande og parkerte kort blir ikkje bytte ut, og «Prøv same oppgåve att» bruker vanskegrada oppgåva hadde.", kjelde: "js/config.js (VANSKE), js/motor.js (vanskegrad), js/tilstand.js (vanskeFor, settVanske)",
+    kvifor: "Oppgåvene skal passe eleven og kunne reknast i hovudet.", avgrensing: "Har eit kapittel færre enn " + CFG.VANSKE.minTyparPerKapittel + " oppgåvetypar på vald vanskegrad, blir næraste vanskegrad brukt (lågare først), og appen seier frå. Oppgåvetypar som ikkje kan løysast i hovudet, er ikkje med i Sveip eller på vanskegrad; dei står i gruppa «Oppgåver som krev kladd» i Øv meir. Pågåande og parkerte kort blir ikkje bytte ut, og «Prøv same oppgåve att» bruker vanskegrada oppgåva hadde.", kjelde: "js/config.js (VANSKE), js/motor.js (vanskegrad), js/tilstand.js (vanskeFor, settVanske)",
     dome: () => { const o = __M.lag("1.5", 7, 10, "B"); return { inn: "Gonging før minus på vanskegrad B", ut: o ? o.uttrykk.replace(/<[^>]+>/g, "") + " (" + o.kladd.steg + " steg: " + o.kladd.ops.map(x => x.a + " " + x.o + " " + x.b + " = " + x.r).join(", ") + ")" : "ingen oppgåve" }; } },
+  { id: "kladd", tittel: "Oppgåver som krev kladd", kva: "Nokre oppgåvetypar kan ikkje løysast i hovudet. Dei er ikkje med i Sveip, men du finn dei i Øv meir i gruppa «Oppgåver som krev kladd» med merket «Krev kladd». Du reknar på papir med blyant og skriv svaret i appen på vanleg måte. Appen har ingen digital kladd, teikneflate eller felt for mellomrekning.",
+    formel: "kladdtype = oppgåvetype i poolen for trinnet utan vanskegrad i VANSKEKART for trinnet (rekna ut, ikkje ei handskriven liste); loggpost med kl: 1 og utan v; vAv() les han som standardvanskegrada", parametrar: ["VANSKE.standard"],
+    kvifor: "Alle oppgåvene skal kunne øvast, også dei som krev mellomrekning, utan at Sveip og vanskegradene mister kravet om at oppgåvene kan løysast i hovudet.", avgrensing: "Kladdtypar blir aldri valde i Sveip, i «Øv heile kapittelet», «Uprøvde typar» eller «Anbefalte typar» i eit kapittel. Dei blir anbefalte først når du har svart på dei. Dei blir laga utan vanskegrad, så oppgåvene er dei same som før vanskegradene kom. Byte av vanskegrad påverkar dei ikkje. Svara tel i status, måloppnåing, Mine feil, dagar på rad og rapport for trinnet svaret vart gitt på.", kjelde: "js/tilstand.js (erKladdtype, kladdtyparFor, loggPost), js/motor.js (VANSKEKART), js/ui.js (Øv meir)",
+    dome: () => ({ inn: "talet på kladdtypar (trinn 10, trinn 7)", ut: __T.kladdtyparFor(10).length + ", " + __T.kladdtyparFor(7).length }) },
   { id: "data", tittel: "Felles og trinnavhengige data", kva: "Alt blir lagra éin gong, og kvart svar er merkt med trinnet oppgåva vart laga på. Felles for begge trinn: namn, valt trinn, tema, tekststorleik og visningsval (dagar på rad, meldingar om framgang og namn). Redusert rørsle og høgkontrast følgjer innstillingane på eininga og er òg felles. Per trinn: svar, dagar på rad, milepælar, repetisjonsminne, parkert økt med kapittelval, Mine feil, sist viste tips og vald vanskegrad. Kvart nytt svar er òg merkt med vanskegrada oppgåva vart laga på.",
     formel: "status, måloppnåing, anbefalingar, innsikt, Mine feil og dagar på rad = rekna frå svara på aktivt trinn", parametrar: ["TRINN.gyldige", "TRINN.standard"],
     kvifor: "Eit trinnbyte skal aldri slette, overskrive eller blande data. Svar på det eine trinnet påverkar ikkje status på det andre.", avgrensing: "Svara på begge trinn deler eitt tak på " + __T.GRENSER.logg + " svar. Når taket er nådd, går dei eldste svara ut først, uansett trinn.", kjelde: "js/tilstand.js (aktivtTrinn, loggFor, trinnVising, FELLESFELT, TRINNFELT)",
@@ -338,11 +372,11 @@ export function omAppen(trinn) {
   const O = CFG.OPPGAVEMENGD, K = CFG.KOMPETANSE, verif = lp.verifisert === true ? "kontrollert" : lp.verifisert === "delvis" ? "delvis kontrollert" : "ikkje kontrollert";
   const s = [];
   s.push({ id: "om", tittel: "Kva appen er og kan", blokker: [P("Mattesveip er ein app for å øve på matematikk på " + trinn + ". trinn. Han har " + kap.length + " kapittel og " + typar.length + " oppgåvetypar."),
-    LI(["Heim: helsing og vegen vidare til øvinga.", "Sveip: éi fleirvalsoppgåve om gongen, valt etter det du treng. Dagar på rad blir viste som «🔥 N» når du har svart på minst " + CFG.STREAK.svarPerDag + " oppgåver kvar dag.", "Øv meir: «Dette bør du øve på no», kapittel og Mine feil.", "Min kunnskap: status mot kompetansemåla og ein rapport du kan lagre som PDF."])] });
+    LI(["Heim: helsing og vegen vidare til øvinga.", "Sveip: éi fleirvalsoppgåve om gongen, valt etter det du treng. Dagar på rad blir viste som «🔥 N» når du har svart på minst " + CFG.STREAK.svarPerDag + " oppgåver kvar dag.", "Øv meir: «Dette bør du øve på no», kapittel (også oppgåver som krev kladdeark) og Mine feil.", "Min kunnskap: status mot kompetansemåla og ein rapport du kan lagre som PDF."])] });
   s.push({ id: "profil", tittel: "Profil og klassetrinn", blokker: [P("Namnet blir berre brukt i helsingar og når du sjølv vel det i rapporten. Klassetrinnet styrer kva oppgåver, kapittel og mål du ser."), P("Du kan byte klassetrinn under Innstillingar når du vil. Kvart trinn har sine eigne svar, dagar på rad, milepælar og Mine feil. Alt du har gjort, blir teke vare på når du byter."), P("Alt blir lagra berre på denne eininga.")] });
   s.push({ id: "laering", tittel: "Slik lærer du best", blokker: [P("Appen bruker aktiv gjenhenting, repetisjon med mellomrom og variasjon. Han har med vilje ikkje poeng. Vanskegrada (A, B eller C) vel du sjølv. Framgangen blir vist som status mot kompetansemåla."), P("Hint og «Vis løysinga» er lov å bruke. Appen registrerer dei, slik at statusen viser kor mykje du løyser på eiga hand.")] });
   s.push({ id: "oppgaver", tittel: "Oppgåvene i appen", blokker: [P("Oppgåvene blir laga av program i appen. Same oppgåve skal aldri kome to gonger. For nokre typar med lite oppgåverom («begrensa» typar) kan ei gammal oppgåve kome att etter minst " + CFG.OPPGAVEBANK.lruMinKort + " kort."),
-    P("Oppgåverommet blir målt i tal unike oppgåver per type (variasjonsklasse): V1 er minst " + CFG.OPPGAVEBANK.nivaA + ", V2 minst " + CFG.OPPGAVEBANK.nivaB + ", resten er V3. Variasjonsklassen er ikkje det same som vanskegrad A, B og C."), P("Mine feil viser typane du har bomma på eller har sett løysinga på. «Prøv same oppgåve att» er det einaste unntaket frå regelen om at same oppgåve ikkje kjem att.")] });
+    P("Oppgåverommet blir målt i tal unike oppgåver per type (variasjonsklasse): V1 er minst " + CFG.OPPGAVEBANK.nivaA + ", V2 minst " + CFG.OPPGAVEBANK.nivaB + ", resten er V3. Variasjonsklassen er ikkje det same som vanskegrad A, B og C."), P("Nokre oppgåvetypar krev kladdeark og er ikkje med i Sveip. Du finn dei i Øv meir, i gruppa «Oppgåver som krev kladd». Bruk papir og blyant til mellomrekning og skriv svaret i appen. Appen har ingen digital kladd."), P("Mine feil viser typane du har bomma på eller har sett løysinga på. «Prøv same oppgåve att» er det einaste unntaket frå regelen om at same oppgåve ikkje kjem att.")] });
   s.push({ id: "mattesveip", tittel: "Sveip og oppgåveval", blokker: [P("Sveip viser berre fleirval med " + O.alternativ.standard + " alternativ som standard. Oppgåvene blir valde etter ei fast fordeling: " + Math.round(100 * CFG.ADAPTIV.fordeling.meistring) + " % meistring og repetisjon, " + Math.round(100 * CFG.ADAPTIV.fordeling.utfordring) + " % passande utfordring, " + Math.round(100 * CFG.ADAPTIV.fordeling.kunnskapshol) + " % kunnskapshol og " + Math.round(100 * CFG.ADAPTIV.fordeling.nye) + " % nye typar."), P("Sveip opp for neste oppgåve og ned for førre. Kortet følgjer fingeren. Eit langt eller raskt sveip byter kort, eit kort drag glir tilbake. Trykk på eit svaralternativ byter aldri kort. På PC kan du dra med musa eller bruke hjulet eller styreplata (eitt kort per rørsle). Du kan òg bruke pilknappane under kortet, piltastane eller PageUp og PageDown. Hint og løysing opnar seg nedst i kortet og blir lukka med «Lukk» eller Escape.")] });
   s.push({ id: "laereplan", tittel: "Læreplanen", blokker: [P(lp.kjeldetekst + " Læreplanen gjeld frå " + lp.gjeldFra + ". Mållista for " + trinn + ". trinn er " + verif + " mot kjelda " + (er10 ? lp.hentaDato : lp.hentaDato7) + ". " /* v9.0 (4a): kjeldetekst frå A4 */ + (er10 ? lp.trinnstruktur : "Appen bruker måla etter 7. trinn.")),
     LI(maal.map(m => m.tekst)), P("Koplinga mellom oppgåvetypar og kompetansemål er appens eigen tolking og ikkje offisiell. Kjelde: Utdanningsdirektoratet, " + lp.kjelde + ".")] });

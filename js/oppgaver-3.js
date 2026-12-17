@@ -179,7 +179,7 @@ export const NYE = __nye.NYE;
 // Nye oppgåvetypar i v7.0 (PROMPT 2). Alle er laga frå matematisk struktur (parametrar, malar, reglar) og eigne kontekstar.
 // Kvar generator gir løysingssteg (siste steg er «Svar: <fasit>»). Samansette typar (n.s.*) har delspørsmål a, b, c.
 const __nye7 = (() => {
-const { R, pick, tilf, gcd, lcm, n, ty, nk, nr, r1, r2, V, X, fr, sup, sq, mk, num, approx, choice, frv, fty, frac, lin, poly, tyPoly, sg, nz, tbl, xs, KONTEKST } = __hjelp;
+const { R, pick, tilf, gcd, lcm, n, ty, nk, nr, r1, r2, V, X, fr, sup, sq, mk, num, approx, choice, frv, fty, frac, lin, poly, tyPoly, sg, nz, shuffle, tbl, xs, KONTEKST } = __hjelp;
 const NY7 = [];
 function S(id, kapittel, namn, niva, kalk, gen) { NY7.push({ id: "n." + id, kapittel, namn, niva, kalk, gen }); }
 const sv = f => "Svar: " + f;
@@ -625,6 +625,659 @@ S("s.potens", "h4", "Samansett: rekning med standardform", 3, false, () => {
     D("Rekn ut A · " + b + " · " + sup(10, k) + ". Svar på standardform.", n(mm) + " · " + sup(10, ee), { t: "std", v: m * b * Math.pow(10, e + k) }, ty(mm) + "·10^" + ee, n(m) + " · " + b + " = " + n(rn(m * b)) + ", eksponent " + e + " + " + k + ". Svar: " + n(mm) + " · 10^" + ee + "."),
     D("Kor mange gonger større er svaret i b) enn A?", nk(b * Math.pow(10, k)), num(b * Math.pow(10, k)), String(b * Math.pow(10, k)), b + " · 10^" + k + " = " + nk(b * Math.pow(10, k)) + ".")]);
 });
+
+/* ---------------------------------------------------------------- v9.1 (4b1): ulikskapar, sentralmål og data (M07-07, M07-08, M07-09) */
+const UL_SYM = { "<": "&lt;", ">": "&gt;", "≤": "≤", "≥": "≥" };
+const UL_ORD = { "<": "mindre enn", ">": "større enn", "≤": "mindre enn eller lik", "≥": "større enn eller lik" };
+const ulikOK = (l, op, r) => op === "<" ? l < r : op === ">" ? l > r : op === "≤" ? l <= r : l >= r;
+/** Ulikskapen «a·x ± b ⋈ d». html gir kursiv x og &lt; (for visning i oppgåva), elles vanleg tekst (for svaralternativ). */
+function ulikTekst(a, b, op, d, html) { return (a === 1 ? "" : a) + (html ? X : "x") + (b ? (b > 0 ? " + " : " − ") + Math.abs(b) : "") + " " + (html ? UL_SYM[op] : op) + " " + n(d); }
+const lista = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " og " + a[a.length - 1];
+const sortert = a => a.slice().sort((p, q) => p - q);
+
+S("ulik.test", "h6", "Er talet ei løysing?", 1, false, () => {
+  const t = R(1, 4), OPS = ["<", ">", "≤", "≥"];
+  if (t === 1) { // Er x = c ei løysing av a·x + b ⋈ d?
+    let a, b, c, op, d, v;
+    do { a = R(1, 5); b = nz(-9, 9); c = R(1, 9); op = pick(OPS); v = a * c + b; d = v + R(-5, 5); } while (v < 1 || d < 1 || (d === v && (op === "<" || op === ">")));
+    const ok = ulikOK(v, op, d), ch = choice(["Ja", "Nei, venstre side blir for stor", "Nei, venstre side blir for liten"], ok ? 0 : (op === "<" || op === "≤") ? 1 : 2);
+    return mk("Er " + X + " = " + c + " ei løysing av ulikskapen?", ulikTekst(a, b, op, d, true), ch.a, ch.c, ch.ty,
+      "Set inn x = " + c + ": " + (a === 1 ? c : a + " · " + c) + (b ? (b > 0 ? " + " : " − ") + Math.abs(b) : "") + " = " + v + ". " + v + " er " + (ok ? "" : "ikkje ") + UL_ORD[op] + " " + d + ", så svaret er " + (ok ? "ja" : "nei") + ".",
+      { h: "Set talet inn i staden for x og rekn ut venstre side. Samanlikn med høgre side." });
+  }
+  if (t === 2 || t === 4) { // Kva av tala er (ikkje) ei løysing?
+    const neg = t === 4, form = R(1, 3), op = pick(OPS), a = form === 3 ? R(2, 5) : R(2, 9), T = form === 2 ? R(a + 4, a + 12) : R(5, 12);
+    const d = form === 1 ? T + a : form === 2 ? T - a : a * T, b = form === 1 ? a : form === 2 ? -a : 0, k = form === 3 ? a : 1;
+    const lhs = x => k * x + b, strikt = op === "<" || op === ">", opp = op === ">" || op === "≥";
+    let ok, bad; // ok: tal som er løysingar, bad: tal som ikkje er det
+    if (opp) { ok = strikt ? [T + 1, T + 2, T + 3, T + 4] : [T, T + 1, T + 2, T + 3]; bad = strikt ? [T, T - 1, T - 2] : [T - 1, T - 2, T - 3]; }
+    else { ok = strikt ? [T - 1, T - 2, T - 3, T - 4] : [T, T - 1, T - 2, T - 3]; bad = strikt ? [T, T + 1, T + 2] : [T + 1, T + 2, T + 3]; }
+    const en = pick(neg ? bad.slice(0, 2) : ok.slice(0, 3)), andre = neg ? shuffle(ok.slice()).slice(0, 3) : shuffle(bad.slice()).slice(0, 3), cand = sortert([en].concat(andre));
+    const ch = choice(cand.map(String), cand.indexOf(en)), kv = lhs(en), sant = ulikOK(kv, op, d);
+    const rekn = (k === 1 ? en : k + " · " + en) + (b ? (b > 0 ? " + " : " − ") + Math.abs(b) : "") + " = " + kv;
+    return mk("Kva av tala " + lista(cand) + " er " + (neg ? "<b>ikkje</b> " : "") + "ei løysing av ulikskapen?", ulikTekst(k, b, op, d, true), ch.a, ch.c, ch.ty,
+      "Set inn " + en + ": " + rekn + ". " + kv + " er " + (sant ? "" : "ikkje ") + UL_ORD[op] + " " + d + (neg ? ", så " + en + " er ikkje ei løysing." : ", så " + en + " er ei løysing."),
+      { h: "Set inn eitt tal om gongen og sjekk om ulikskapen stemmer. Pass på tala som ligg like ved grensa." });
+  }
+  // t === 3: Kva ulikskap har x = c som løysing?
+  for (let forsok = 0; forsok < 400; forsok++) {
+    const c = R(2, 9), spes = [];
+    for (let i = 0; i < 4; i++) { const form = R(1, 3), k = form === 3 ? R(2, 5) : 1, b = form === 1 ? R(2, 9) : form === 2 ? -R(1, Math.min(9, c * k - 1)) : 0, v = k * c + b, op = pick(OPS), d = v + R(-3, 3); spes.push({ k, b, op, d, ok: v >= 1 && d >= 1 && ulikOK(v, op, d) }); }
+    const tekstar = spes.map(s => ulikTekst(s.k, s.b, s.op, s.d, false));
+    if (spes.some(s => s.d < 1) || spes.filter(s => s.ok).length !== 1 || new Set(tekstar).size !== 4) continue;
+    const i = spes.findIndex(s => s.ok), s = spes[i], ch = choice(tekstar, i), v = s.k * c + s.b;
+    return mk("Kva ulikskap har " + X + " = " + c + " som løysing?", spes.map(z => ulikTekst(z.k, z.b, z.op, z.d, true)).join(",  "), ch.a, ch.c, ch.ty,
+      "Set inn x = " + c + " i kvar ulikskap. I den rette blir venstre side " + v + ", og " + v + " er " + UL_ORD[s.op] + " " + s.d + ".",
+      { h: "Set inn x = " + c + " i kvar ulikskap, ein om gongen. Berre ein av dei stemmer." });
+  }
+  throw new Error("ulik.test: fann ikkje eit gyldig sett");
+});
+
+S("ulik.tekst", "h6", "Ulikskap frå kvardagen", 2, false, () => {
+  const t = R(1, 4), nm = namn();
+  if (t === 1) { // p · x ≤ M
+    const C = pick([["Ein kinobillett", "billettar", [50, 60, 70, 80, 90, 100]], ["Ei bok", "bøker", [20, 30, 40, 50, 60, 70, 80, 90]], ["Ei pizzaskive", "pizzaskiver", [20, 25, 30, 40]], ["Ein is", "isar", [20, 25, 30, 40, 50]]]);
+    const p = pick(C[2]), k = R(3, 12), M = p * k;
+    return mk(nm + " har " + nk(M) + " kr. " + C[0] + " kostar " + p + " kr. Kor mange " + C[1] + " rekk pengane til?", "", String(k), num(k), String(k),
+      "Ulikskapen er " + p + " · x ≤ " + nk(M) + ", der x er talet på " + C[1] + ". " + nk(M) + " : " + p + " = " + k + ", så x kan vere høgst " + k + ".",
+      { h: "Kva er det største talet x slik at prisen for x ikkje blir større enn pengane?", w: [[k + 1, "Då blir prisen større enn pengane."], [k - 1, "Du kan kjøpe éin til."]] });
+  }
+  if (t === 2) { // w + k · x ≤ M
+    let M, w, k, c; do { M = pick([300, 350, 400, 450, 500, 550, 600, 700, 800, 900, 1000]); w = 5 * R(10, 30); k = pick([5, 6, 8, 10, 20, 25, 30, 40, 50]); c = (M - w) / k; } while (!Number.isInteger(c) || c < 3 || c > 15);
+    return mk("Ein heis tek maks " + M + " kg. " + nm + " veg " + w + " kg, og kvar kasse veg " + k + " kg. Kor mange kasser kan " + nm + " ta med i heisen?", "", String(c), num(c), String(c),
+      "Ulikskapen er " + w + " + " + k + " · x ≤ " + M + ". Trekk frå " + w + ": " + (M - w) + ". Del på " + k + ": " + c + ", så x kan vere høgst " + c + ".",
+      { h: "Vekta til " + nm + " tel òg med. Trekk ho frå før du deler.", w: [[Math.floor(M / k), "Vekta til " + nm + " er ikkje med i denne utrekninga."], [c + 1, "Då blir heisen for tung."]] });
+  }
+  if (t === 3) { // b + m + p · x ≤ M
+    const b = 50 * R(2, 16), m = 50 * R(1, 8), p = pick([20, 25, 30, 40, 50, 60]), c = R(5, 15), M = b + m + p * c;
+    return mk("Klassen har " + nk(M) + " kr i kassa. Bussen kostar " + b + " kr og maten " + m + " kr. Kvar inngangsbillett kostar " + p + " kr. Kor mange billettar rekk pengane til?", "", String(c), num(c), String(c),
+      "Ulikskapen er " + b + " + " + m + " + " + p + " · x ≤ " + nk(M) + ". Etter buss og mat er det " + nk(M - b - m) + " kr att. " + nk(M - b - m) + " : " + p + " = " + c + ".",
+      { h: "Trekk frå dei faste utgiftene først. Del det som er att, på prisen for éin billett.", w: [[(M - b) / p, "Maten er ikkje trekt frå."], [c + 1, "Då er det ikkje nok pengar."]] });
+  }
+  const a = 10 * R(3, 15), b = 5 * R(2, 10), c = R(3, 25), M = a + b * c;
+  return mk("Ein taxi tek " + a + " kr i startpris og " + b + " kr per km. " + nm + " har " + M + " kr. Kor mange km kan " + nm + " køyre?", "", String(c), num(c), String(c),
+    "Ulikskapen er " + a + " + " + b + " · x ≤ " + M + ". Trekk frå startprisen: " + (M - a) + ". Del på " + b + ": " + c + ", så x kan vere høgst " + c + ".",
+    { h: "Startprisen må betalast uansett. Trekk han frå før du deler.", w: [[Math.floor(M / b), "Startprisen er ikkje med i denne utrekninga."], [c + 1, "Då kostar turen meir enn " + nm + " har."]] });
+});
+
+S("stat.velsentral", "v4", "Velje sentralmål", 2, false, () => {
+  const ALT = ["Gjennomsnitt", "Median", "Typetal", "Variasjonsbreidd"], t = R(1, 3);
+  if (t === 1) { // ein ekstremverdi dreg gjennomsnittet opp: median
+    const C = pick([["Fem tilsette har desse månadslønningane (tusen kr). Kva sentralmål gir det beste biletet av ei vanleg løn?", 5, 30, 45, 100, 300], ["Fem elevar sendte desse tala på meldingar i går. Kva sentralmål gir det beste biletet av kor mange meldingar ein vanleg elev sender?", 5, 8, 25, 120, 250], ["Sju elevar bruker desse minutta på skulevegen. Kva sentralmål gir det beste biletet av ein vanleg skuleveg?", 7, 5, 15, 60, 120]]);
+    const base = []; for (let i = 0; i < C[1] - 1; i++) base.push(R(C[2], C[3])); const ut = R(Math.max(C[4], 3 * Math.max(...base) + 1), Math.max(C[5], 3 * Math.max(...base) + 20)), d = shuffle(base.concat([ut]));
+    const sum = d.reduce((x, y) => x + y, 0), md = sortert(d)[(C[1] - 1) / 2], ch = choice(ALT, 1);
+    return mk(C[0], d.join(",  "), ch.a, ch.c, ch.ty, "Eitt tal (" + ut + ") er mykje større enn dei andre. Det dreg gjennomsnittet opp til " + nr(sum / C[1], 1) + ". Medianen er " + md + " og viser ein vanleg verdi.",
+      { h: "Eitt veldig stort tal kan dra gjennomsnittet langt bort frå dei fleste verdiane." });
+  }
+  if (t === 2) { // mest vanleg verdi: typetal
+    const C = pick([["Ein skobutikk vil kjøpe inn mest av den storleiken som oftast blir selt. Tala er storleikane til dei siste kundane. Kva sentralmål passar best?", [37, 38, 39, 40, 41, 42, 43]], ["Ein butikk for barneklede vil kjøpe inn mest av den storleiken som oftast blir selt. Tala er storleikane til dei siste kundane. Kva sentralmål passar best?", [110, 116, 122, 128, 134, 140, 146, 152]], ["Ein lærar vil vite kva tal på søsken som er vanlegast i klassen. Tala viser kor mange søsken elevane har. Kva sentralmål passar best?", [0, 1, 2, 3, 4, 5]]]);
+    const m = pick(C[1]), anna = shuffle(C[1].filter(x => x !== m)), d = []; for (let i = 0; i < 4; i++) d.push(m); for (let i = 0; i < 5; i++) d.push(anna[i % anna.length]);
+    const ch = choice(ALT, 2), full = shuffle(d);
+    return mk(C[0], full.join(",  "), ch.a, ch.c, ch.ty, "Ein vil vite kva verdi som kjem oftast. " + m + " kjem fire gonger, og det er flest. Det er typetalet.",
+      { h: "Spørsmålet gjeld kva verdi som oftast går att, ikkje kva som er i midten." });
+  }
+  const C = pick([["Fem elevar fekk desse poenga på ei prøve. Du vil ha eit tal som bruker alle verdiane. Kva sentralmål passar best?", 5, 24, 30], ["Tala viser kor mange brød ein bakar laga dei siste seks dagane. Du vil ha eit tal som bruker alle verdiane. Kva sentralmål passar best?", 6, 42, 50], ["Eit lag fekk desse poenga i fem kampar. Du vil ha eit tal som bruker alle verdiane. Kva sentralmål passar best?", 5, 64, 76]]);
+  const d = []; for (let i = 0; i < C[1]; i++) d.push(R(C[2], C[3])); const sum = d.reduce((x, y) => x + y, 0), ch = choice(ALT, 0);
+  return mk(C[0], d.join(",  "), ch.a, ch.c, ch.ty, "Gjennomsnittet legg saman alle verdiane (" + sum + ") og deler på talet på verdiar (" + C[1] + "). Medianen og typetalet brukar ikkje alle verdiane.",
+    { h: "Kva for eit sentralmål tek omsyn til alle verdiane?" });
+});
+
+S("stat.sorter", "v4", "Sortere og telje data", 1, false, () => {
+  const t = R(1, 4);
+  if (t === 1 || t === 2) { // sortere ei liste av tal
+    const k = pick([5, 7]), C = pick([["Ola skreiv ned kor mange minutt han trena kvar dag.", 10, 90], ["Ein bakar skreiv ned kor mange brød ho bakte kvar dag.", 20, 80], ["Ei klasse tel kor mange poeng kvar elev fekk på ei prøve.", 5, 40]]), pool = shuffle(Array.from({ length: C[2] - C[1] + 1 }, (_, i) => C[1] + i)).slice(0, k), s = sortert(pool), ctx = C[0];
+    if (t === 1) { const md = s[(k - 1) / 2];
+      return mk(ctx + " Sorter tala frå minst til størst. Kva tal står i midten?", pool.join(",  "), String(md), num(md), String(md), "Sortert frå minst til størst: " + s.join(", ") + ". Talet i midten er " + md + ".",
+        { h: "Set tala i rekkjefølgje først. Då ser du kva tal som står midt i rekka.", w: [[pool[(k - 1) / 2], "Du må sortere tala før du finn talet i midten."]] }); }
+    const pl = R(2, 3), svar = s[k - pl];
+    return mk(ctx + " Sorter tala frå størst til minst. Kva tal står på plass nummer " + pl + "?", pool.join(",  "), String(svar), num(svar), String(svar), "Sortert frå størst til minst: " + s.slice().reverse().join(", ") + ". Plass nummer " + pl + " er " + svar + ".",
+      { h: "Start med det største talet på plass nummer 1 og tel deg nedover lista.", w: [[pool[pl - 1], "Du må sortere tala før du finn plassen."], [s[pl - 1], "Det er plass nummer " + pl + " frå den minste enden."]] });
+  }
+  const C = pick([["Frukt", ["Eple", "Banan", "Pære", "Appelsin"]], ["Idrett", ["Fotball", "Handball", "Ski", "Symjing"]], ["Kjæledyr", ["Hund", "Katt", "Kanin", "Fisk"]], ["Fag", ["Matte", "Norsk", "Gym", "Musikk"]]]);
+  const r = pick([3, 4]), kat = shuffle(C[1].slice()).slice(0, r); let tal; do { tal = []; for (let i = 0; i < r; i++) tal.push(R(2, 7)); } while (new Set(tal).size < 2);
+  const tab = tbl([C[0], "Tal elevar"], kat.map((k, i) => [k, tal[i]])), sum = tal.reduce((x, y) => x + y, 0);
+  if (t === 3) return mk("Tabellen viser kva elevane i ei klasse svarte. Kor mange elevar svarte til saman?", tab, String(sum), num(sum), String(sum), tal.join(" + ") + " = " + sum + ".",
+    { h: "Legg saman tala i alle radene.", w: [[sum - tal[r - 1], "Du har ikkje teke med alle radene."]] });
+  let i = R(0, r - 1), j; do { j = R(0, r - 1); } while (j === i || tal[j] === tal[i]); if (tal[i] < tal[j]) { const z = i; i = j; j = z; } const df = tal[i] - tal[j];
+  return mk("Tabellen viser kva elevane i ei klasse svarte. Kor mange fleire valde " + kat[i] + " enn " + kat[j] + "?", tab, String(df), num(df), String(df), tal[i] + " − " + tal[j] + " = " + df + ".",
+    { h: "Les av begge tala i tabellen og finn differansen.", w: [[tal[i] + tal[j], "Du har lagt saman. Du skal finne kor mange fleire."]] });
+});
+
+S("stat.framstilling", "v4", "Velje framstilling", 2, false, () => {
+  const t = R(1, 4), FR = ["Søylediagram", "Linjediagram", "Sektordiagram"];
+  const tidTab = () => { const C = pick([["Tabellen viser temperaturen ute kvar time.", "Klokka", "Temperatur (°C)", () => R(6, 10), 2, 14], ["Tabellen viser vekta til ein kattunge kvar veke.", "Veke", "Vekt (g)", () => 1, 120, 250], ["Tabellen viser kor mange som bur i ei bygd.", "År", "Innbyggjarar", () => R(2000, 2010), 300, 900]]);
+    const r = 4, s0 = C[3](), steg = C[0].indexOf("bygd") >= 0 ? 5 : 1; let v = R(C[4], C[5]); const rad = []; for (let i = 0; i < r; i++) { rad.push([s0 + i * steg, v]); v += C[0].indexOf("temperaturen") >= 0 ? R(1, 3) : C[0].indexOf("kattunge") >= 0 ? R(40, 90) : R(20, 60); }
+    return { ctx: C[0], tab: tbl([C[1], C[2]], rad) }; };
+  const delTab = () => { const C = pick([["Tabellen viser korleis elevane kjem seg til skulen.", "Måte", ["Buss", "Sykkel", "Gå", "Bil"]], ["Tabellen viser kva elevane et til lunsj.", "Lunsj", ["Matpakke", "Skulemat", "Kantine", "Ingenting"]], ["Tabellen viser kva elevane gjer etter skulen.", "Aktivitet", ["Trening", "Lekser", "Spel", "Venner"]]]);
+    const r = pick([3, 4]), kat = shuffle(C[2].slice()).slice(0, r), del = new Array(r).fill(1); for (let i = r; i < 20; i++) del[R(0, r - 1)]++; return { ctx: C[0], tab: tbl([C[1], "Prosent"], kat.map((k, i) => [k, del[i] * 5])) }; };
+  const samTab = () => { const C = pick([["Tabellen viser kor mange bøker fire grupper har lese.", "Gruppe", ["Gruppe A", "Gruppe B", "Gruppe C", "Gruppe D"], "Bøker"], ["Tabellen viser kor mange poeng fire lag fekk.", "Lag", ["Rakettane", "Ørnane", "Bjørnane", "Ulvane"], "Poeng"], ["Tabellen viser kor mange elevar som deltok på kvar aktivitet.", "Aktivitet", ["Fotball", "Dans", "Ski", "Symjing"], "Tal elevar"]]);
+    return { ctx: C[0], tab: tbl([C[1], C[3]], C[2].map(k => [k, R(8, 60)])) }; };
+  if (t === 1) { const x = tidTab(), ch = choice(FR, 1); return mk(x.ctx + " Du vil vise utviklinga over tid. Kva framstilling passar best?", x.tab, ch.a, ch.c, ch.ty, "Tala er målte etter kvarandre i tid. Eit linjediagram viser utviklinga over tid best.", { h: "Tenk på kva du vil at lesaren skal sjå: utvikling, delar av ein heilskap eller samanlikning." }); }
+  if (t === 2) { const x = delTab(), ch = choice(FR, 2); return mk(x.ctx + " Du vil vise kor stor del kvar gruppe utgjer av klassen. Kva framstilling passar best?", x.tab, ch.a, ch.c, ch.ty, "Prosentane utgjer til saman 100 %, så kvar gruppe er ein del av ein heilskap. Eit sektordiagram viser delane best.", { h: "Legg saman prosentane. Utgjer dei ein heilskap?" }); }
+  if (t === 3) { const x = samTab(), ch = choice(FR, 0); return mk(x.ctx + " Du vil samanlikne storleiken på kategoriane. Kva framstilling passar best?", x.tab, ch.a, ch.c, ch.ty, "Kategoriane skal samanliknast med kvarandre. Eit søylediagram viser kven som har mest og minst.", { h: "Tenk på kva du vil at lesaren skal sjå: utvikling, delar av ein heilskap eller samanlikning." }); }
+  const k = R(0, 2), x = k === 0 ? samTab() : k === 1 ? tidTab() : delTab(), nm = ["søylediagram", "linjediagram", "sektordiagram"][k];
+  const GR = ["Ein vil samanlikne kategoriar", "Ein vil vise utvikling over tid", "Ein vil vise delar av ein heilskap", "Diagram er alltid best"], ch = choice(GR, k === 0 ? 0 : k === 1 ? 1 : 2);
+  return mk(x.ctx + " Ein elev har vist tala i eit " + nm + ". Kva er grunnen til at det passar?", x.tab, ch.a, ch.c, ch.ty, "Eit " + nm + " passar når " + (k === 0 ? "kategoriar skal samanliknast." : k === 1 ? "ein vil vise utvikling over tid." : "kategoriane er delar av ein heilskap."), { h: "Sjå på kva tala i tabellen står for, og kva ein vil vise med diagrammet." });
+});
+
+/* ---------------------------------------------------------------- v9.1 (4b2): overslag, vurdering og programmering med data (M07-10, M07-11) */
+const kroner = x => nk(x) + " kr";
+const rundTi = x => Math.round(x / 10 + 1e-9) * 10;
+const parn = x => x < 0 ? "(" + n(x) + ")" : n(x);
+const storBokstav = s => s.charAt(0).toUpperCase() + s.slice(1);
+/** Fleirval med eitt rett og tre ulike feil. kand er moglege feil; ugyldige og like blir hoppa over. */
+function talVal(rett, kand, fmt) {
+  const brukt = new Set([rett]), feil = [];
+  shuffle(kand.slice()).forEach(v => { if (feil.length < 3 && Number.isInteger(v) && v > 0 && !brukt.has(v)) { brukt.add(v); feil.push(v); } });
+  return choice([rett].concat(feil).map(fmt), 0);
+}
+const VARER = [["ei bok", "ein penn"], ["ei flaske saft", "ei pakke kjeks"], ["ein is", "ei brus"], ["ei vaffel", "ein kakao"], ["ein ball", "ei vassflaske"], ["ei kake", "ein baguett"]];
+const DYRE = ["ei jakke", "eit par sko", "ein sekk", "ein sykkelhjelm", "ei regnbukse", "eit par hanskar"];
+const STYKK = [["ei pakke", "pakkar"], ["ei flaske", "flasker"], ["ei bok", "bøker"], ["ei kake", "kaker"], ["ein is", "isar"], ["ein boks", "boksar"], ["ein penn", "pennar"], ["ein baguett", "baguettar"]];
+/** Venneleg pris: eit rundt tal pluss eller minus eit lite tal, slik at overslaget er eintydig. */
+const venneleg = (rund, d) => rund + (tilf() < 0.5 ? -1 : 1) * R(1, d);
+
+S("oko.overslag", "h1", "Overslag i butikken", 1, false, () => {
+  const t = pick([0, 0, 1, 1, 2, 2, 3, 3, 4]), nm = namn();
+  if (t === 0) { // avrunde éin pris
+    const tre = tilf() < 0.5, m = R(2, 9), x = venneleg((tre ? 100 : 10) * m, 4), e = tre ? 100 : 10, est = e * m, v = tre ? pick(DYRE) : pick(VARER)[0];
+    const ch = talVal(est, [est + e, est - e, est * 10, est / 10, est + 2 * e], kroner);
+    return mk(nm + " ser " + v + " til " + nk(x) + " kr. Kva er det beste overslaget for prisen?", "", ch.a, ch.c, ch.ty,
+      nk(x) + " kr er nær " + nk(est) + " kr. Eit overslag bruker eit enkelt tal i nærleiken, så det beste overslaget er " + nk(est) + " kr.",
+      { h: "Finn det runde talet som ligg nærast prisen." });
+  }
+  if (t === 1) { // to varer: legg saman overslag
+    const ma = R(2, 9), mb = R(2, 9), a = venneleg(10 * ma, 4), b = venneleg(10 * mb, 4), est = 10 * (ma + mb), ex = a + b, V = pick(VARER), fl = Math.floor(a / 10) * 10 + Math.floor(b / 10) * 10;
+    const ch = talVal(est, [est - 20, est + 20, est * 10, est / 10, fl, est + 30].filter(c => Math.abs(c - ex) > Math.abs(est - ex)), kroner);
+    return mk(nm + " kjøper " + V[0] + " til " + nk(a) + " kr og " + V[1] + " til " + nk(b) + " kr. Kva er det beste overslaget for prisen til saman?", "", ch.a, ch.c, ch.ty,
+      "Rund kvar pris til næraste tiar: " + nk(a) + " ≈ " + 10 * ma + " og " + nk(b) + " ≈ " + 10 * mb + ". Overslag: " + 10 * ma + " + " + 10 * mb + " = " + nk(est) + " kr. Nøyaktig svar er " + nk(ex) + " kr.",
+      { h: "Rund begge prisane til næraste tiar før du legg saman." });
+  }
+  if (t === 2) { // pris per stykk gonger tal
+    const m = R(2, 9), k = R(3, 9), desim = tilf() < 0.4, p = desim ? 10 * m - 0.1 : venneleg(10 * m, 3), est = 10 * m * k, ex = p * k, S0 = pick(STYKK), pv = desim ? nr(p, 2) : nk(p);
+    const ch = talVal(est, [est - 10 * k, est + 10 * k, est * 10, est / 10, est + 20 * k].filter(c => Math.abs(c - ex) > Math.abs(est - ex)), kroner);
+    return mk(storBokstav(S0[0]) + " kostar " + pv + " kr. Kva er det beste overslaget for prisen på " + k + " " + S0[1] + "?", "", ch.a, ch.c, ch.ty,
+      pv + " kr er nær " + 10 * m + " kr. Overslag: " + k + " · " + 10 * m + " = " + nk(est) + " kr. Nøyaktig svar er " + (Number.isInteger(ex) ? nk(ex) : nr(ex, 2)) + " kr.",
+      { h: "Rund prisen for éin til eit rundt tal. Gong så med talet på varer." });
+  }
+  if (t === 3) { // har eg nok pengar?
+    const m = R(2, 10), k = R(3, 9), d = R(1, 3), p = 10 * m - d, est = 10 * m * k, ex = p * k, ja = tilf() < 0.5, P = ja ? est + 10 * R(0, 4) : Math.floor((ex - 1) / 10) * 10, S0 = pick(STYKK);
+    const tot = [est - 10 * k, est + 10 * k, est * 10, est / 10].filter(c => c > 0 && Math.abs(c - ex) > Math.abs(est - ex));
+    const verd = T => (T <= P ? "Ja, det kostar om lag " + kroner(T) + ", og du har nok" : "Nei, det kostar om lag " + kroner(T) + ", og du har ikkje nok");
+    const ch = choice([est].concat(shuffle(tot.slice()).slice(0, 3)).map(verd), 0);
+    return mk("Du har " + nk(P) + " kr og vil kjøpe " + k + " " + S0[1] + " til " + p + " kr stykket. Gjer eit overslag. Har du nok pengar?", "", ch.a, ch.c, ch.ty,
+      "Rund prisen til " + 10 * m + " kr. Overslag: " + k + " · " + 10 * m + " = " + nk(est) + " kr. " + nk(est) + " kr er " + (ja ? "ikkje meir enn " : "meir enn ") + nk(P) + " kr, så du har " + (ja ? "" : "ikkje ") + "nok.",
+      { h: "Gjer eit overslag med rundt tal. Samanlikn med pengane du har." });
+  }
+  // t === 4: kor mykje meir
+  const tre = tilf() < 0.5, e = tre ? 100 : 10, mb = R(2, 6), ma = mb + R(1, Math.min(4, 9 - mb)), a = venneleg(e * ma, tre ? 3 : 2), b = venneleg(e * mb, tre ? 3 : 2), est = e * (ma - mb), ex = a - b, pr = tre ? pick([["jakka", "regnbuksa"], ["sekken", "hjelmen"], ["skiene", "stavane"], ["sykkelen", "lykta"]]) : pick([["boka", "pennen"], ["ballen", "hårbandet"], ["kaka", "kjeksen"], ["isen", "brusen"]]);
+  const ch = talVal(est, [est + e, est - e, e * (ma + mb), est * 10].filter(c => Math.abs(c - ex) > Math.abs(est - ex)), kroner);
+  return mk(storBokstav(pr[0]) + " kostar " + nk(a) + " kr og " + pr[1] + " kostar " + nk(b) + " kr. Kva er det beste overslaget for kor mykje meir " + pr[0] + " kostar?", "", ch.a, ch.c, ch.ty,
+    nk(a) + " ≈ " + nk(e * ma) + " og " + nk(b) + " ≈ " + nk(e * mb) + ". Overslag: " + nk(e * ma) + " − " + nk(e * mb) + " = " + nk(est) + " kr. Nøyaktig skilnad er " + nk(ex) + " kr.",
+    { h: "Rund begge prisane til eit rundt tal. Trekk så frå." });
+});
+
+S("oko.vurder", "h1", "Er løysinga rimeleg?", 2, false, () => {
+  const t = pick([1, 1, 2, 3, 3, 4]), nm = namn(), S0 = pick(STYKK);
+  if (t === 1) { // er svaret rimeleg?
+    const kind = pick(["ok", "lite", "stort"]), m = R(3, 9), k = kind === "lite" ? R(5, 9) : R(4, 9), p = venneleg(10 * m, 3), E = 10 * m * k, X = p * k;
+    const T = kind === "ok" ? X : kind === "lite" ? pick([X - 3 * p, Math.round(X / 10)]) : pick([X * 10, X + 5 * p]);
+    const alt = x => (x[0] === "ok" ? "Ja, svaret er rimeleg" : "Nei, svaret er for " + x[0] + ". Overslaget er om lag " + kroner(x[1]));
+    const E2 = 10 * (m - 1) * k, rett = kind === "ok" ? ["ok"] : [kind, E];
+    const andre = [["ok"], ["lite", E], ["stort", E], [kind === "ok" ? "lite" : kind, E2]].filter(x => alt(x) !== alt(rett)), feil = [], sett = new Set();
+    andre.forEach(x => { if (!sett.has(alt(x)) && feil.length < 3) { sett.add(alt(x)); feil.push(x); } });
+    const ch = choice([rett].concat(feil).map(alt), 0);
+    return mk(nm + " seier at " + k + " " + S0[1] + " til " + p + " kr stykket kostar " + nk(T) + " kr. Er det rimeleg?", "", ch.a, ch.c, ch.ty,
+      "Overslag: " + k + " · " + 10 * m + " = " + nk(E) + " kr. " + nk(T) + " kr er " + (kind === "ok" ? "nær overslaget, så svaret er rimeleg." : kind === "lite" ? "mykje mindre enn overslaget, så svaret er for lite." : "mykje større enn overslaget, så svaret er for stort."),
+      { h: "Gjer først eit overslag med rundt tal. Samanlikn det med svaret til " + nm + "." });
+  }
+  if (t === 2) { // stemmer påstanden? Nøyaktig utrekning i hovudet
+    const dobbel = tilf() < 0.35, k1 = R(2, 8), p1 = pick([12, 15, 20, 25, 30, 40, 50]), k2 = R(2, 5), p2 = pick([10, 20, 25, 30, 40]), X = dobbel ? k1 * p1 + k2 * p2 : k1 * p1, ja = tilf() < 0.5, P = ja ? X + 10 * R(0, 4) : X - 10 * R(1, Math.min(3, Math.floor((X - 1) / 10)));
+    const rest = dobbel ? [k1 * p1, X + p2, X - p2, X + 10, k1 * p1 + p2] : [X - p1, X + p1, X + 2 * p1, X + 10, X - 10], S1 = pick(STYKK), S2 = pick(STYKK.filter(s => s[1] !== S1[1]));
+    const verd = T => (T <= P ? "Ja, det kostar " + kroner(T) + ", og pengane rekk" : "Nei, det kostar " + kroner(T) + ", og pengane rekk ikkje");
+    const feil = []; rest.forEach(x => { if (x > 0 && x !== X && feil.length < 3 && feil.indexOf(x) < 0) feil.push(x); });
+    const ch = choice([X].concat(feil).map(verd), 0);
+    const tekst = dobbel ? nm + " har " + nk(P) + " kr og kjøper " + k1 + " " + S1[1] + " til " + p1 + " kr stykket og " + k2 + " " + S2[1] + " til " + p2 + " kr stykket. " + nm + " seier at pengane rekk. Stemmer det?"
+      : nm + " har " + nk(P) + " kr og kjøper " + k1 + " " + S1[1] + " til " + p1 + " kr stykket. " + nm + " seier at pengane rekk. Stemmer det?";
+    return mk(tekst, "", ch.a, ch.c, ch.ty,
+      (dobbel ? k1 + " · " + p1 + " + " + k2 + " · " + p2 + " = " + k1 * p1 + " + " + k2 * p2 + " = " + nk(X) : k1 + " · " + p1 + " = " + nk(X)) + " kr. " + nk(X) + " kr er " + (ja ? "ikkje meir enn " : "meir enn ") + nk(P) + " kr, så pengane " + (ja ? "rekk." : "rekk ikkje."),
+      { h: "Rekn ut kor mykje det kostar til saman. Samanlikn med pengane." });
+  }
+  if (t === 3) { // kva var feilen?
+    let k, p, X, kind, C; const reg = (k, p, X) => ({ sum: k + p, gloymd: X - p, ti: X / 10, ekstra: X + p });
+    do { k = R(3, 9); p = pick([20, 25, 30, 40, 50, 60, 75, 80, 90]); X = k * p; kind = pick(["sum", "gloymd", "ti", "ekstra"]); C = reg(k, p, X)[kind]; }
+    while (!Number.isInteger(C) || C <= 0 || Object.keys(reg(k, p, X)).filter(x => reg(k, p, X)[x] === C).length !== 1);
+    const BESK = { sum: "Ein la saman i staden for å gonge", gloymd: "Ein gløymde å rekne med éin vare", ti: "Ein rekna ti gonger for lite", ekstra: "Ein rekna med éin vare for mykje" };
+    const alle = shuffle(Object.keys(BESK)), ch = choice(alle.map(x => BESK[x]), alle.indexOf(kind));
+    return mk(nm + " kjøper " + k + " " + S0[1] + " til " + p + " kr stykket. " + nm + " seier at det kostar " + nk(C) + " kr. Kva er mest sannsynleg feilen?", "", ch.a, ch.c, ch.ty,
+      "Rett svar er " + k + " · " + p + " = " + nk(X) + " kr. " + nk(C) + " kr får ein " + ({ sum: "ved å leggje saman: " + k + " + " + p, gloymd: "ved å gonge med éin for lite: " + (k - 1) + " · " + p, ti: "ved å dele " + nk(X) + " på 10", ekstra: "ved å leggje til éin vare: " + nk(X) + " + " + p })[kind] + " = " + nk(C) + ".",
+      { h: "Rekn ut rett pris først. Sjå korleis svaret til " + nm + " kan ha oppstått." });
+  }
+  // t === 4: kva er ein rimeleg totalpris?
+  const m = R(2, 9), k = R(3, 9), p = venneleg(10 * m, 3), E = 10 * m * k, ex = p * k, ch = talVal(E, [E / 10, E * 10, E * 100, E / 100], kroner);
+  return mk(nm + " kjøper " + k + " " + S0[1] + " til " + p + " kr stykket. Kva er den mest rimelege totalprisen?", "", ch.a, ch.c, ch.ty,
+    "Overslag: " + k + " · " + 10 * m + " = " + nk(E) + " kr. Det er det einaste svaret som ligg nær " + nk(ex) + " kr.",
+    { h: "Gjer eit raskt overslag, og sjå kva svar som har rett storleik." });
+});
+
+S("oko.tilbod7", "h1", "Kva tilbod lønner seg?", 2, false, () => {
+  const t = pick([1, 1, 2, 3]), L = ["A", "B", "C"];
+  const val = (prefiks, k, siste) => choice(L.map(l => prefiks + " " + l).concat([siste]), k);
+  if (t === 1) { // pris per stykk
+    let u; do { u = [R(12, 48), R(12, 48), R(12, 48)]; } while (new Set(u).size < 3);
+    const pakke = L.map(() => tilf() < 0.6); if (!pakke.some(x => x)) pakke[R(0, 2)] = true;
+    const nn = pakke.map(x => x ? R(2, 6) : 1), best = u.indexOf(Math.min(...u));
+    const rader = L.map((l, i) => [l, pakke[i] ? nn[i] + " for " + nk(nn[i] * u[i]) + " kr" : nk(u[i]) + " kr stykket"]), ch = val("Tilbod", best, "Alle tre kostar det same per stykke");
+    return mk("Kva tilbod er billegast per stykke?", tbl(["Tilbod", "Pris"], rader), ch.a, ch.c, ch.ty,
+      L.map((l, i) => l + ": " + (pakke[i] ? nk(nn[i] * u[i]) + " : " + nn[i] + " = " + u[i] + " kr per stykke" : u[i] + " kr per stykke")).join(". ") + ". Billegast er tilbod " + L[best] + ".",
+      { h: "Rekn ut kva eitt stykke kostar i kvart tilbod." });
+  }
+  if (t === 2) { // pris per liter eller kilo
+    const V = pick([["juice", "liter"], ["mjølk", "liter"], ["ris", "kilo"], ["epler", "kilo"], ["brus", "liter"]]); let u, a;
+    do { u = [R(10, 30), R(10, 30), R(10, 30)]; a = shuffle([1, 2, 3, 4, 5]).slice(0, 3); } while (new Set(u).size < 3);
+    const best = u.indexOf(Math.min(...u)), rader = L.map((l, i) => [l, a[i] + " " + V[1] + " til " + nk(a[i] * u[i]) + " kr"]), ch = val("Pakke", best, "Alle tre kostar det same per " + V[1]);
+    return mk("Du skal kjøpe " + V[0] + ". Kva pakke er billegast per " + V[1] + "?", tbl(["Pakke", "Pris"], rader), ch.a, ch.c, ch.ty,
+      L.map((l, i) => l + ": " + (a[i] > 1 ? nk(a[i] * u[i]) + " : " + a[i] + " = " : "") + u[i] + " kr per " + V[1]).join(". ") + ". Billegast er pakke " + L[best] + ".",
+      { h: "Finn prisen for éin " + V[1] + " i kvar pakke." });
+  }
+  // t === 3: rabatt eller avslag
+  const pr = pick([10, 20, 25, 50]), d = 100 / pr, P = 20 * R(8, 40), A = P / d; let x, y;
+  do { x = A + R(-8, 8); y = A + R(-8, 8); } while (x < 5 || y < 5 || x === A || y === A || x === y);
+  const bel = [A, x, y], best = bel.indexOf(Math.max(...bel)), ch = val("Tilbod", best, "Alle tre gir like mykje avslag");
+  return mk("Ei jakke kostar " + nk(P) + " kr. Kva tilbod gir mest avslag?", tbl(["Tilbod", "Avslag"], [["A", pr + " % rabatt"], ["B", nk(x) + " kr avslag"], ["C", nk(y) + " kr avslag"]]), ch.a, ch.c, ch.ty,
+    pr + " % av " + nk(P) + " kr er " + nk(P) + " : " + d + " = " + nk(A) + " kr. A gir " + nk(A) + " kr, B gir " + nk(x) + " kr og C gir " + nk(y) + " kr. Mest avslag gir tilbod " + L[best] + ".",
+    { h: "Rekn ut kor mange kroner prosentrabatten er. Samanlikn kronebeløpa." });
+});
+
+/* ---- programmering med data: korte program med lister, for, if og print ---- */
+const pyListe = (v, a) => v + " = [" + a.map(x => typeof x === "string" ? '"' + x + '"' : String(x)).join(", ") + "]";
+const sumA = a => a.reduce((x, y) => x + y, 0);
+
+S("prog7.sum", "v8", "Summere ei liste", 2, false, () => {
+  const t = pick([1, 1, 2, 3, 3]), K = pick([["temp", "t", -8, 12], ["pris", "p", 5, 60], ["poeng", "p", 1, 9], ["minutt", "m", 10, 90], ["sal", "x", 3, 40]]);
+  const L = t === 2 ? R(2, 3) : R(2, 4), a = []; for (let i = 0; i < L; i++) { let v; do { v = R(K[2], K[3]); } while (v === 0); a.push(v); }
+  const s0 = t === 2 ? pick([5, 10, 20, 25, 50]) : 0, sum = s0 + sumA(a), last = a[L - 1];
+  const kode = [pyListe(K[0], a), "s = " + s0, "for " + K[1] + " in " + K[0] + ":", "    s = s + " + K[1]].concat(t === 3 ? ["    print(s)"] : ["print(s)"]).join("\n");
+  let run = s0; const steg = ["s = " + s0]; a.forEach(x => { steg.push("s = " + n(run) + " + " + parn(x) + " = " + n(run + x)); run += x; }); steg.push(sv(String(sum)));
+  const w = []; if (a.some(x => x < 0)) w.push([sumA(a.map(Math.abs)) + s0, "Du har rekna minus som pluss. Pass på forteikna."]);
+  w.push([sum - last, "Løkka går gjennom alle tala, òg det siste."], [last, "Programmet skriv ut summen s, ikkje det siste talet i lista."]);
+  if (t === 2) w.unshift([sum - s0, "Startverdien s = " + s0 + " er med i summen."]); if (t === 3) w.push([a[0], "Det er den første verdien programmet skriv ut. Du skal ha den siste."]);
+  const q = t === 3 ? "Programmet skriv ut ein verdi for kvar runde i løkka. Kva er det siste programmet skriv ut?" : "Kva skriv programmet ut?";
+  const hint = t === 1 ? "Følg s gjennom løkka: kva er s etter kvar runde?" : t === 2 ? "Sjå kva s er før løkka byrjar. Det talet er med i summen." : "print står inni løkka, så programmet skriv ut ein verdi kvar runde. Sjå på den siste.";
+  const delsum = steg.slice(1, -1).map(x => x.split("= ").pop()).join(", ");
+  const how = t === 3 ? "print(s) står inni løkka. Verdiane som blir skrivne ut, er " + delsum + ". Den siste er " + n(sum) + "." : "s startar på " + s0 + ". Kvar runde legg til eitt tal frå lista. Verdiane av s blir " + delsum + ".";
+  return mk(q, "", n(sum), num(sum), String(sum), how, { code: kode, h: hint, w, steg });
+});
+
+S("prog7.tel", "v8", "Telje i ei liste", 2, false, () => {
+  const t = pick([1, 2, 3, 4]);
+  if (t === 1) { // tel eit ord
+    const P = pick([["ja", "nei", "val"], ["på", "av", "lys"], ["A", "B", "val"]]), k = R(1, 3), mal = pick([P[0], P[1]]), anna = mal === P[0] ? P[1] : P[0];
+    let L = R(4, 5), a, pos; const bygg = () => { pos = shuffle(Array.from({ length: L }, (_, i) => i)).slice(0, k); a = Array.from({ length: L }, (_, i) => pos.indexOf(i) >= 0 ? mal : anna); }; bygg(); if (pyListe(P[2], a).length > 33) { L = 4; bygg(); }
+    const kode = [pyListe(P[2], a), "n = 0", "for s in " + P[2] + ":", '    if s == "' + mal + '":', "        n = n + 1", "print(n)"].join("\n");
+    return mk("Kva skriv programmet ut?", "", String(k), num(k), String(k), "Programmet tel kor mange gonger lista har «" + mal + "». Det er " + k + " gonger, så n blir " + k + ".",
+      { code: kode, h: "Gå gjennom lista og tel berre dei elementa som er lik ordet i if-setninga.", w: [[L, "Programmet tel berre «" + mal + "», ikkje alle svara."], [L - k, "Du har telt «" + anna + "». Programmet tel «" + mal + "»."], [k + 1, "Tel éin gong for kvart «" + mal + "»."]], steg: ["n = 0"].concat(Array.from({ length: k }, (_, i) => "n = " + (i + 1)), [sv(String(k))]) });
+  }
+  const K = pick([["poeng", "p"], ["minutt", "m"], ["alder", "a"], ["pris", "p"], ["tid", "t"]]), grense = pick([10, 15, 20, 25, 30, 40, 50]), L = R(5, 6), k = R(1, 3), t4 = t === 4;
+  const lik = t === 2 && tilf() < 0.4, lo = Math.max(2, Math.floor(grense / 3)), hi = grense * 2 - 1;
+  const over = m => Array.from({ length: m }, () => R(grense + 1, hi)), under = m => Array.from({ length: m }, () => R(lo, grense - 1));
+  const tilfelle = t4 ? under(k) : over(k), andre = t4 ? over(L - k) : under(L - k); if (lik) tilfelle[0] = grense;
+  const a = shuffle(tilfelle.concat(andre)), kT = tilfelle.length, op = t4 ? "<" : lik ? ">=" : ">";
+  const kode0 = [pyListe(K[0], a), (t === 3 ? "s" : "n") + " = 0", "for " + K[1] + " in " + K[0] + ":", "    if " + K[1] + " " + op + " " + grense + ":", "        " + (t === 3 ? "s = s + " + K[1] : "n = n + 1"), "print(" + (t === 3 ? "s" : "n") + ")"].join("\n");
+  if (t === 3) { const sum = sumA(tilfelle), steg = ["s = 0"]; let run = 0; tilfelle.forEach(x => { steg.push("s = " + run + " + " + x + " = " + (run + x)); run += x; }); steg.push(sv(String(sum)));
+    return mk("Kva skriv programmet ut?", "", String(sum), num(sum), String(sum), (tilfelle.length === 1 ? "Berre " + tilfelle[0] + " er " + (lik ? "minst " : "over ") + grense + ", så s blir " + sum + "." : "Berre tal over " + grense + " blir lagde til: " + tilfelle.join(" + ") + " = " + sum + "."),
+      { code: kode0, h: "Sjå på if-setninga. Berre tal som oppfyller vilkåret blir lagde til s.", w: [[sumA(a), "Programmet legg berre saman tala over " + grense + "."], [kT, "Det er talet på tal over " + grense + ". Programmet legg saman tala."], [sumA(andre), "Du har lagt saman tala under " + grense + "."]], steg }); }
+  const q = t4 ? "Ola endra > til < i programmet. Kva skriv programmet ut no?" : "Kva skriv programmet ut?";
+  const how = t4 ? "Programmet tel no tala som er mindre enn " + grense + ". Det er " + kT + " tal, så n blir " + kT + "." : "Programmet tel tala som er " + (lik ? "minst " : "større enn ") + grense + ". Det er " + kT + " tal, så n blir " + kT + ".";
+  const w = t4 ? [[andre.length, "Du har telt tala som er større enn " + grense + ". Programmet tel no dei som er mindre."], [L, "Programmet tel berre tala som oppfyller vilkåret."]] : [[andre.length, "Du har telt tala under " + grense + ". Programmet tel dei over."], [L, "Programmet tel berre tala som oppfyller vilkåret."]];
+  if (lik) w.unshift([kT - 1, "Talet " + grense + " er lik grensa. Med >= blir det òg talt."]); else if (!t4) w.push([kT + 1, "Tal som er lik grensa blir ikkje talde med >."]);
+  return mk(q, "", String(kT), num(kT), String(kT), how, { code: kode0, h: t4 ? "Sjå på samanlikningstegnet. Kva tyder < i if-setninga?" : "Gå gjennom lista. Tel berre dei tala som oppfyller vilkåret.", w, steg: ["n = 0"].concat(Array.from({ length: kT }, (_, i) => "n = " + (i + 1)), [sv(String(kT))]) });
+});
+
+S("prog7.storst", "v8", "Største verdi i ein tabell", 2, false, () => {
+  const t = pick([1, 1, 2, 3, 4, 5, 5]), K = pick([["sal", "x", "salet per dag"], ["poeng", "x", "poenga per dag"], ["hopp", "x", "hopplengd per dag (cm)"], ["tid", "x", "tida per dag (min)"], ["pris", "x", "prisen per dag (kr)"]]);
+  const lista = (len, lo, hi) => { const a = new Set(); while (a.size < len) a.add(R(lo, hi)); return shuffle(Array.from(a)); };
+  const forste = a => a[0], sorterte = a => a.slice().sort((x, y) => x - y);
+  if (t === 1 || t === 3) { // størst; t = 3: < i staden for >
+    const a = lista(R(4, 5), t === 3 ? 8 : 5, 95), s = sorterte(a), mx = s[s.length - 1], mn = s[0], svar = t === 3 ? mn : mx;
+    const kode = [pyListe(K[0], a), "storst = " + K[0] + "[0]", "for x in " + K[0] + ":", "    if x " + (t === 3 ? "<" : ">") + " storst:", "        storst = x", "print(storst)"].join("\n");
+    let run = a[0]; const stg = [a[0]]; a.forEach(x => { if (t === 3 ? x < run : x > run) run = x; stg.push(run); });
+    return mk(t === 3 ? "Programmet skulle finne største verdi, men nokon har skrive < i staden for >. Kva skriv det ut?" : "Kva skriv programmet ut?", "", String(svar), num(svar), String(svar),
+      "storst startar på " + a[0] + " og blir endra berre når x " + (t === 3 ? "er mindre" : "er større") + ". Verdiane blir " + stg.slice(1).join(" → ") + ". Svaret er " + svar + ".",
+      { code: kode, h: t === 3 ? "Sjå på samanlikninga. Kva tyder < her?" : "Sjå kva storst er etter kvar runde. Han blir endra berre når x er større.", w: t === 3 ? [[mx, "Det er den største verdien. Med < finn programmet den minste."], [a[0], "Programmet endrar storst når det finst ein mindre verdi."], [a[a.length - 1], "Siste verdi er ikkje alltid den minste."]] : [[a[0], "Programmet startar med første verdi, men endrar han når det finst ein større."], [a[a.length - 1], "Siste verdi er ikkje alltid den største."], [s[s.length - 2], "Det er den nest største verdien."]], steg: ["storst = " + a[0]].concat(stg.slice(1).map(v => "storst = " + v), [sv(String(svar))]) });
+  }
+  if (t === 2) { // minst
+    const a = lista(R(4, 5), 5, 95), s = sorterte(a), mn = s[0], mx = s[s.length - 1];
+    const kode = [pyListe(K[0], a), "minst = " + K[0] + "[0]", "for x in " + K[0] + ":", "    if x < minst:", "        minst = x", "print(minst)"].join("\n");
+    return mk("Kva skriv programmet ut?", "", String(mn), num(mn), String(mn), "minst startar på " + a[0] + " og blir endra når x er mindre. Den minste verdien i lista er " + mn + ".",
+      { code: kode, h: "Programmet held fast på den minste verdien så langt.", w: [[mx, "Det er den største verdien. Programmet finn den minste."], [a[0], "Programmet startar med første verdi, men endrar han når det finst ein mindre."], [a[a.length - 1], "Siste verdi er ikkje alltid den minste."]], steg: ["minst = " + a[0], "Den minste verdien er " + mn, sv(String(mn))] });
+  }
+  if (t === 4) { // tabell og program
+    const dagar = pick([["Mån", "Tys", "Ons", "Tor"], ["Tys", "Ons", "Tor", "Fre"]]), a = lista(4, 8, 60), mx = Math.max(...a), kode = [pyListe(K[0], a), "storst = 0", "for x in " + K[0] + ":", "    if x > storst:", "        storst = x", "print(storst)"].join("\n");
+    return mk("Tabellen viser " + K[2] + ". Kva skriv programmet ut?", '<table class="t pt-t"><tr>' + dagar.map((d, i) => "<td>" + d + " " + a[i] + "</td>").join("") + "</tr></table>", String(mx), num(mx), String(mx), "storst startar på 0 og blir endra kvar gong x er større. Den største verdien er " + mx + ".",
+      { code: kode, h: "Lista i programmet har same tal som tabellen. Programmet finn det største.", w: [[a[0], "Første tal er ikkje alltid det største."], [sumA(a), "Programmet legg ikkje saman tala."], [a[3], "Siste tal er ikkje alltid det største."]], steg: ["storst = 0", "Den største verdien er " + mx, sv(String(mx))] });
+  }
+  // t === 5: gonge først, så finn største
+  const m = pick([2, 3, 4, 5, 6, 8]), a = lista(R(2, 3), 8, 95), pr = a.map(x => x * m), mx = Math.max(...pr);
+  const kode = [pyListe("antal", a), "storst = 0", "for x in antal:", "    v = x * " + m, "    if v > storst:", "        storst = v", "print(storst)"].join("\n");
+  return mk("Programmet gongar kvart tal med " + m + " og finn den største verdien. Kva skriv det ut?", "", String(mx), num(mx), String(mx), "v blir " + pr.join(", ") + ". Den største er " + mx + ".",
+    { code: kode, h: "Rekn ut v for kvart tal. Sjå kva som er størst.", w: [[Math.max(...a), "Det er det største talet i lista. Programmet gongar med " + m + " først."], [sumA(pr), "Programmet legg ikkje saman verdiane. Det finn den største."], [pr[pr.length - 1], "Siste verdi er ikkje alltid den største."]], steg: a.map((x, i) => "v = " + x + " · " + m + " = " + pr[i]).concat(["Største verdi: " + mx, sv(String(mx))]) });
+});
+
+
+/* ---------------------------------------------------------------- v9.1 (4c1): brøkfunksjonar (M10-04), kredittkjøp (M10-07) og utforskande økonomi (M10-08)
+ * Nye typar utan trinnvariant (fraTrinn kjem frå META). Forklarings- og vurderingsoppgåver er fleirval med plausible feilsvar. Alle talsvar kan reknast i hovudet (kladdefrie). */
+const frX = k => fr(k, "x");
+const eitt = x => /^\d0*$/.test(String(Math.abs(x))); // eitt gjeldande siffer (7, 20, 500)
+const LETT_DEL = [2, 3, 4, 5, 6, 8, 9, 10, 20]; // divisorar som kan brukast i hovudet
+const delarAv = (k, liste) => liste.filter(d => k % d === 0);
+const heil = x => Number.isInteger(x) && x > 0;
+const vare4 = [["ein TV", 4000, 12000], ["ein sykkel", 3000, 9000], ["ei sofa", 5000, 14000], ["ein PC", 6000, 16000], ["ein mobil", 3000, 9000], ["ei vaskemaskin", 4000, 9000], ["ein elsykkel", 10000, 30000], ["ei jakke", 1000, 3000]];
+
+/* ---- M10-04: brøkfunksjonar ---- */
+const BF_ENDRING = [
+  ["x blir dobla", "f(x) blir halvert", ["f(x) blir dobla", "f(x) blir uendra", "f(x) blir ein firedel"]],
+  ["x blir tredobla", "f(x) blir delt på tre", ["f(x) blir gonga med tre", "f(x) blir halvert", "f(x) blir uendra"]],
+  ["x blir halvert", "f(x) blir dobla", ["f(x) blir halvert", "f(x) blir uendra", "f(x) blir fire gonger så stor"]],
+  ["x blir ti gonger så stor", "f(x) blir ti gonger mindre", ["f(x) blir ti gonger større", "f(x) blir ti mindre", "f(x) blir uendra"]]
+];
+const BF_PAR = [[2, 4], [2, 5], [3, 6], [4, 5], [2, 3], [3, 4], [4, 8], [5, 10], [2, 6], [3, 9], [4, 10], [5, 20], [2, 8], [4, 6], [3, 5], [6, 8]];
+S("funk.brokfunk", "v7", "Brøkfunksjonar: verdiar og eigenskapar", 2, false, () => {
+  const t = pick([1, 1, 2, 3, 3, 4, 5, 6, 6]); let k, delar; do { k = R(6, 240); delar = delarAv(k, LETT_DEL); } while (delar.length < 2 || k / Math.max(...delar) > 99); const fk = "f(x) = " + frX(k), INTRO = "Funksjonen er gitt ved uttrykket under. ";
+  if (t === 1) { // f(a) = k / a
+    const a = pick(delar), r = k / a;
+    return mk(INTRO + "Kva er f(" + a + ")?", fk, nk(r), num(r), String(r),
+      "Set inn x = " + a + ": f(" + a + ") = " + k + " : " + a + " = " + nk(r) + ".",
+      { h: "Set inn talet i staden for x. Brøkstreken tyder at du skal dele teljaren på nemnaren.", w: [[k * a, "Du har gonga " + k + " med " + a + ". Brøkstreken tyder at du skal dele."], [k - a, "Du har trekt frå. Brøkstreken tyder at du skal dele."], [k + a, "Du har lagt saman. Brøkstreken tyder at du skal dele."]] });
+  }
+  if (t === 2) { // kva skjer når x blir endra?
+    const E = pick(BF_ENDRING), ch = choice([E[1]].concat(E[2]), 0);
+    return mk(INTRO + "Kva skjer med verdien f(x) når " + E[0] + "?", fk, ch.a, ch.c, ch.ty,
+      "I ein brøkfunksjon er x · f(x) konstant. Når " + E[0] + ", " + E[1].replace("f(x)", "verdien f(x)") + ".",
+      { h: "Prøv med eit døme: rekn ut f(x) for to tal der det eine er dobbelt så stort som det andre." });
+  }
+  if (t === 3) { // eigenskapar
+    if (tilf() < 0.5) { const ch = choice(["Talet null", "Talet ein", "Alle negative tal", "Talet " + k], 0);
+      return mk(INTRO + "Kva verdi av x kan ein ikkje setje inn i funksjonen?", fk, ch.a, ch.c, ch.ty, "Nemnaren kan ikkje vere null, for ein kan ikkje dele på null. Difor kan x ikkje vere null.", { h: "Tenk på kva som skjer når nemnaren i ein brøk er null." }); }
+    const ch = choice(["f(x) blir mindre og nærmar seg null", "f(x) blir større og større", "f(x) blir akkurat null til slutt", "f(x) blir negativ"], 0);
+    return mk(INTRO + "Kva skjer med f(x) når x blir svært stor?", fk, ch.a, ch.c, ch.ty, "Når nemnaren blir større, blir brøken mindre. Brøken nærmar seg null, men blir aldri null.", { h: "Rekn ut f(x) for x = " + k + " og x = " + 10 * k + ", og sjå kva som skjer med svaret." });
+  }
+  if (t === 4) { // for kva x er f(x) = b?
+    const b = pick(delar), x = k / b;
+    return mk(INTRO + "For kva verdi av x er f(x) = " + b + "?", fk, nk(x), num(x), String(x), "Set brøken lik " + b + ": " + k + " : x = " + b + ". Då er x = " + k + " : " + b + " = " + nk(x) + ".",
+      { h: "Spør deg: kva tal må du dele " + k + " på for å få " + b + "?", w: [[k * b, "Du har gonga. Del " + k + " på " + b + "."], [k - b, "Du har trekt frå. Del " + k + " på " + b + "."], [b, "Det er verdien av f(x), ikkje x."]] });
+  }
+  if (t === 5) { // f(x) = k/x + c
+    const c = pick([1, 2, 3, 4, 5, 6, 8, 10]), a = pick(delar), r1 = k / a, r = r1 + c;
+    return mk(INTRO + "Kva er f(" + a + ")?", "f(x) = " + frX(k) + " + " + c, nk(r), num(r), String(r), "f(" + a + ") = " + k + " : " + a + " + " + c + " = " + nk(r1) + " + " + c + " = " + nk(r) + ".",
+      { h: "Rekn ut brøken først. Legg til det siste leddet til slutt.", w: [[r1, "Du har gløymt å leggje til " + c + "."], [r1 - c, "Du har trekt frå " + c + " i staden for å leggje til."], [r + c, "Du har lagt til " + c + " to gonger."]] });
+  }
+  // t === 6: f(a) + f(b) eller f(a) − f(b)
+  let a, b, kk, L; do { [a, b] = pick(BF_PAR); L = lcm(a, b); kk = L * R(1, Math.max(1, Math.floor(120 / L))); } while (kk / a > 99);
+  const r1 = kk / a, r2 = kk / b, pl = tilf() < 0.5, svar = pl ? r1 + r2 : r1 - r2, w = [[r1, "Du har berre rekna ut f(" + a + ")."], [r2, "Du har berre rekna ut f(" + b + ")."]];
+  w.push(pl ? [kk / (a + b), "Du kan ikkje leggje saman nemnarane. Rekn ut kvar verdi for seg."] : [r1 + r2, "Du har lagt saman. Spørsmålet gjeld differansen."]);
+  return mk(INTRO + "Kva er f(" + a + ") " + (pl ? "+" : "−") + " f(" + b + ")?", "f(x) = " + frX(kk), nk(svar), num(svar), String(svar),
+    "f(" + a + ") = " + kk + " : " + a + " = " + nk(r1) + " og f(" + b + ") = " + kk + " : " + b + " = " + nk(r2) + ". " + nk(r1) + (pl ? " + " : " − ") + nk(r2) + " = " + nk(svar) + ".",
+    { h: "Rekn ut f(" + a + ") og f(" + b + ") kvar for seg. " + (pl ? "Legg saman" : "Trekk frå") + " til slutt.", w });
+});
+
+const OV_JOBB = [["målar eit gjerde", "timar"], ["pakkar flyttekasser", "timar"], ["set opp ei scene", "timar"], ["ryddar skogen etter ein storm", "dagar"], ["legg nytt tak på ei hytte", "dagar"], ["plukkar jordbær på ein gard", "timar"]];
+S("funk.omvendt", "v7", "Omvendt proporsjonalitet i praksis", 2, false, () => {
+  const t = pick([1, 1, 2, 2, 3, 4, 4, 5]), J = pick(OV_JOBB), eh = J[1] === "timar" ? "arbeidstimar" : "dagsverk";
+  if (t === 1 || t === 4) { // same jobb, nytt tal personar eller ny tid
+    let p1, t1, k, p2, t2, ok = false;
+    for (let f = 0; f < 200 && !ok; f++) { p1 = R(2, 9); t1 = R(2, 30); k = p1 * t1; if (t === 1) { p2 = pick(delarAv(k, [2, 3, 4, 5, 6, 8, 9, 10])); ok = p2 && p2 !== p1; t2 = ok ? k / p2 : 0; } else { t2 = pick(delarAv(k, [2, 3, 4, 5, 6, 8, 9])); p2 = t2 ? k / t2 : 0; ok = t2 && t2 !== t1 && p2 <= 30 && p2 !== p1; } }
+    const intro = "Når " + p1 + " personar " + J[0] + ", tek det " + t1 + " " + J[1] + ". Alle jobbar like fort. ";
+    if (t === 1) return mk(intro + "Kor lang tid tek det med " + p2 + " personar?", "", nk(t2) + " " + J[1], num(t2), String(t2), "Jobben er " + p1 + " · " + t1 + " = " + k + " " + eh + ". Med " + p2 + " personar tek det " + k + " : " + p2 + " = " + nk(t2) + " " + J[1] + ".",
+      { h: "Rekn først ut kor mange " + eh + " jobben er til saman. Del på det nye talet på personar.", w: [[t1 * p2 / p1, "Fleire personar gir kortare tid, ikkje lengre tid."], [t1 + (p2 - p1), "Du har lagt til skilnaden i personar. Tida skal delast."], [k, "Det er det samla talet på " + eh + ". Del på talet på personar."]] });
+    return mk(intro + "Kor mange personar trengst for å bli ferdig på " + t2 + " " + J[1] + "?", "", nk(p2) + " personar", num(p2), String(p2), "Jobben er " + p1 + " · " + t1 + " = " + k + " " + eh + ". For å bli ferdig på " + t2 + " " + J[1] + " trengst " + k + " : " + t2 + " = " + nk(p2) + " personar.",
+      { h: "Rekn først ut kor mange " + eh + " jobben er til saman. Del på den nye tida.", w: [[p1 + (t1 - t2), "Du har lagt til skilnaden i tid. Del heile jobben på den nye tida."], [t1 / t2, "Du har berre delt tidene. Gong med " + p1 + " først."], [k, "Det er det samla talet på " + eh + ". Del på den nye tida."]] });
+  }
+  if (t === 2) { // fart og tid på ei fast strekning
+    const v1 = 10 * R(4, 11), t1 = R(2, 8), s = v1 * t1, nm = pick(["bilen", "bussen", "toget"]), intro = storBokstav(nm) + " bruker " + t1 + " timar på ei strekning når han held " + v1 + " km/t. ";
+    const v2s = [20, 30, 40, 50, 60, 80, 90, 100].filter(v => v !== v1 && s % v === 0 && s / v <= 20), t2s = [2, 3, 4, 5, 6, 8, 10].filter(x => x !== t1 && s % x === 0 && s / x >= 30 && s / x <= 140);
+    if (v2s.length && (tilf() < 0.5 || !t2s.length)) { const v2 = pick(v2s), t2 = s / v2;
+      return mk(intro + "Kor lang tid bruker han om han held " + v2 + " km/t?", "", nk(t2) + " timar", num(t2), String(t2), "Strekninga er " + v1 + " · " + t1 + " = " + nk(s) + " km. Med " + v2 + " km/t tek det " + nk(s) + " : " + v2 + " = " + nk(t2) + " timar.",
+        { h: "Strekninga er den same. Rekn ut kor lang ho er, og del på den nye farten.", w: [[s, "Det er strekninga i kilometer. Del på den nye farten."], [t1 * v2 / v1, "Lågare fart gir lengre tid, ikkje kortare tid."], [t1 + (v1 - v2) / 10, "Du kan ikkje leggje til skilnaden i fart. Tida skal delast."]] }); }
+    if (t2s.length) { const t2 = pick(t2s), v2 = s / t2;
+      return mk(intro + "Kor fort må han halde for å bruke " + t2 + " timar?", "", nk(v2) + " km/t", num(v2), String(v2), "Strekninga er " + v1 + " · " + t1 + " = " + nk(s) + " km. Då må farten vere " + nk(s) + " : " + t2 + " = " + nk(v2) + " km/t.",
+        { h: "Strekninga er den same. Rekn ut kor lang ho er, og del på den nye tida.", w: [[s, "Det er strekninga i kilometer. Del på den nye tida."], [v1 * t2 / t1, "Kortare tid krev høgare fart, ikkje lågare fart."], [v1 + (t1 - t2), "Du kan ikkje leggje til skilnaden i tid. Del strekninga på den nye tida."]] }); }
+    return mk("Ein bil bruker 4 timar på ei strekning når han held 60 km/t. Kor lang tid bruker han om han held 80 km/t?", "", "3 timar", num(3), "3", "Strekninga er 60 · 4 = 240 km. Med 80 km/t tek det 240 : 80 = 3 timar.",
+      { h: "Strekninga er den same. Rekn ut kor lang ho er, og del på den nye farten.", w: [[240, "Det er strekninga i kilometer. Del på den nye farten."], [5, "Høgare fart gir kortare tid, ikkje lengre tid."], [2, "Sjekk utrekninga. Del strekninga på den nye farten."]] });
+  }
+  if (t === 3) { // kva uttrykk passar?
+    const k = 2 * R(5, 120), ch = choice(["t = " + k + "/p", "t = " + k + " · p", "t = " + k + " + p", "t = " + k + " − p"], 0);
+    return mk("Ein jobb tek " + k + " " + J[1] + " for éin person. Kva uttrykk viser tida t når p personar jobbar like fort?", "", ch.a, ch.c, ch.ty, "Jobben er " + k + " " + eh + ". Delt på p personar tek han " + k + " : p " + J[1] + ", altså t = " + k + "/p.",
+      { h: "Når talet på personar aukar, skal tida bli mindre. Kva rekneart gir det?" });
+  }
+  // t === 5: tabell med eit tal som manglar
+  let k, xs4, mist;
+  for (let f = 0; f < 200; f++) { k = pick([24, 30, 36, 40, 48, 60, 72, 80, 84, 90, 96, 108, 120, 144, 180, 240]); const d = delarAv(k, [2, 3, 4, 5, 6, 8, 9, 10]); if (d.length >= 4) { xs4 = shuffle(d.slice()).slice(0, 4).sort((a, b) => a - b); break; } }
+  mist = R(1, 3); // ikkje første rad: første rad gir produktet
+  const rader = xs4.map((x, i) => [x, i === mist ? "?" : k / x]);
+  return mk("Tabellen viser to omvendt proporsjonale storleikar. Finn talet som manglar.", tbl(["x", "y"], rader), nk(k / xs4[mist]), num(k / xs4[mist]), String(k / xs4[mist]),
+    "Produktet x · y er konstant: " + xs4[0] + " · " + nk(k / xs4[0]) + " = " + k + ". Då er y = " + k + " : " + xs4[mist] + " = " + nk(k / xs4[mist]) + ".",
+    { h: "Gong x og y i ei rad som er fylt ut. Produktet er det same i alle radene.", w: [[k / xs4[0] + (xs4[mist] - xs4[0]), "Du har lagt til skilnaden i x. Produktet x · y er konstant."], [k, "Det er produktet x · y. Del på x for å finne y."], [xs4[mist], "Det er x-verdien i raden. Du skal finne y."]] });
+});
+
+S("funk.brokgraf", "v7", "Kjenne att ein brøkfunksjon", 2, false, () => {
+  const t = pick([1, 1, 2, 3, 4, 5]), TYP = ["Lineær funksjon", "Eksponentialfunksjon", "Brøkfunksjon", "Andregradsfunksjon"];
+  if (t === 1) { // tabell: kva funksjonstype?
+    const kind = R(0, 3); let rader, rett;
+    if (kind === 0) { const a = R(2, 9), b = R(1, 9), st = pick([1, 2]); rader = [0, 1, 2, 3].map(i => { const x = st * (i + 1); return [x, a * x + b]; }); rett = 0; }
+    else if (kind === 1) { const a = R(1, 4), r = pick([2, 3]); rader = [0, 1, 2, 3].map(i => [i, a * Math.pow(r, i)]); rett = 1; }
+    else if (kind === 2) { let xs; for (let f = 0; f < 100; f++) { const k = pick([12, 24, 36, 60, 72, 120, 48, 30, 18]), d = delarAv(k, [1, 2, 3, 4, 5, 6, 8, 9, 10, 12]); if (d.length >= 4) { xs = shuffle(d.slice()).slice(0, 4).sort((x, y) => x - y); rader = xs.map(x => [x, k / x]); break; } } rett = 2; }
+    else { const c = R(1, 9), a = pick([1, 1, 2]); rader = [1, 2, 3, 4].map(x => [x, a * x * x + c]); rett = 3; }
+    const ch = choice(TYP, rett);
+    const forkl = ["Verdien av y aukar med like mykje kvar gong x aukar like mykje. Det er ein lineær funksjon.", "Verdien av y blir gonga med den same faktoren kvar gong x aukar med 1. Det er ein eksponentialfunksjon.", "Produktet x · y er det same i alle radene. Det er ein brøkfunksjon (omvendt proporsjonalitet).", "Auken i y blir større og større, og endringa av auken er konstant. Det er ein andregradsfunksjon."][rett];
+    return mk("Tabellen viser verdiar for x og y. Kva funksjonstype passar?", tbl(["x", "y"], rader), ch.a, ch.c, ch.ty, forkl,
+      { h: "Sjå på kva som skjer med y når x aukar: like stort tillegg, same faktor, eller konstant produkt x · y?" });
+  }
+  if (t === 2 || t === 3) { // kva funksjon har ein graf utan skjeringspunkt med aksane / er ein brøkfunksjon?
+    const k = R(2, 12), a = R(2, 9), b = R(1, 9), r = pick([2, 3]);
+    const pool = shuffle(["y = " + a + "x", "y = x + " + b, "y = x²", "y = " + r + "ˣ"]).slice(0, 3), opp = shuffle(["y = " + k + "/x"].concat(pool)), ch = choice(opp, opp.indexOf("y = " + k + "/x"));
+    const q = t === 2 ? "Kva for ein av funksjonane har ein graf som ikkje kryssar nokon av aksane?" : "Kva for ein av funksjonane er ein brøkfunksjon?";
+    return mk(q, opp.join(",  "), ch.a, ch.c, ch.ty, t === 2 ? "Grafen til y = " + k + "/x kryssar aldri y-aksen (x kan ikkje vere null) og aldri x-aksen (brøken blir aldri null). Dei andre funksjonane kryssar minst éin av aksane." : "I ein brøkfunksjon står x i nemnaren: y = " + k + "/x. Dei andre funksjonane er lineære, andregrads- eller eksponentialfunksjonar.",
+      { h: t === 2 ? "Prøv å setje inn x = 0 og y = 0 i kvar funksjon. Kva funksjon gir aldri ei løysing?" : "Sjå etter funksjonen der x står i nemnaren." });
+  }
+  if (t === 4) { // kva er k?
+    const a = pick([2, 3, 4, 5, 6, 8, 9, 10, 20]), b = R(2, 30), k = a * b;
+    return mk("Punktet (" + a + ", " + b + ") ligg på grafen til ein brøkfunksjon f(x) = k/x. Kva er k?", "", nk(k), num(k), String(k), "Set inn x = " + a + " og f(x) = " + b + ": " + b + " = k/" + a + ". Då er k = " + a + " · " + b + " = " + nk(k) + ".",
+      { h: "Set inn x og y i likninga y = k/x, og finn k.", w: [[a + b, "Du har lagt saman. Gong x og y."], [b / a, "Du har delt. Gong x og y for å finne k."], [a * b - a, "Sjekk utrekninga: k = x · y."]] });
+  }
+  // t === 5: kva er f(c)?
+  let a, b, c, k, ok = false; for (let f = 0; f < 200 && !ok; f++) { a = pick([2, 3, 4, 5, 6, 8, 9]); b = R(2, 24); k = a * b; const d = delarAv(k, LETT_DEL).filter(x => x !== a); if (d.length) { c = pick(d); ok = true; } }
+  return mk("Punktet (" + a + ", " + b + ") ligg på grafen til ein brøkfunksjon f(x) = k/x. Kva er f(" + c + ")?", "", nk(k / c), num(k / c), String(k / c), "Frå punktet er k = " + a + " · " + b + " = " + nk(k) + ". Då er f(" + c + ") = " + nk(k) + " : " + c + " = " + nk(k / c) + ".",
+    { h: "Finn først k ved å setje inn koordinatane i punktet. Set så inn den nye x-verdien.", w: [[b, "Det er y-verdien i punktet. Finn k først."], [k * c, "Du har gonga. Brøkstreken tyder at du skal dele."], [k - c, "Du har trekt frå. Brøkstreken tyder at du skal dele."]] });
+});
+
+/* ---- M10-07: avbetaling, kreditt og konsekvensar ---- */
+const cap4 = s => s.charAt(0).toUpperCase() + s.slice(1), sig3 = x => String(Math.round(x)).replace(/0+$/, "").length <= 3, rv = (lo, hi, st) => lo + st * R(0, Math.floor((hi - lo) / st));
+/** Totalpris P + d som m månadar à x kr, der minst éin faktor kan reknast i hovudet. Returnerer [m, x] eller null. */
+function avbetKombo(tot) {
+  const kand = []; [6, 8, 9, 10, 12, 24].forEach(m => { if (tot % m === 0) { const x = tot / m; if ((m <= 10 && x % 10 === 0) || eitt(x)) kand.push([m, x]); } });
+  return kand.length ? pick(kand) : null;
+}
+S("oko.avbetaling", "v6", "Avbetaling og totalpris", 2, false, () => {
+  const t = pick([1, 1, 2, 3, 4, 4, 5]), V = pick(vare4), vn = V[0], P = 500 * R(Math.ceil(V[1] / 500), Math.floor(V[2] / 500));
+  if (t === 1 || t === 2) { // kor mykje dyrare er avbetalinga?
+    const g = t === 2 ? pick([200, 300, 400, 500]) : 0; let kombo = null, d = 0;
+    for (let f = 0; f < 60 && !kombo; f++) { d = pick([100, 200, 300, 400, 500, 600, 800, 1000, 1200, 1500]); if (d > 0.25 * P || d < 0.02 * P) continue; kombo = avbetKombo(P + d - g); }
+    if (!kombo) { kombo = [10, P / 10 + 100]; }
+    const [m, x] = kombo, tot = m * x, tot2 = tot + g, diff = tot2 - P;
+    const tekst = cap4(vn) + " kostar " + nk(P) + " kr kontant. På avbetaling betaler du " + nk(x) + " kr i månaden i " + m + " månadar" + (g ? ", pluss " + nk(g) + " kr i etableringsgebyr" : "") + ". Kor mykje dyrare er avbetalinga?";
+    const w = [[tot2, "Det er det du betaler til saman. Trekk frå kontantprisen."], [tot2 + P, "Du har lagt saman prisane. Spørsmålet gjeld skilnaden."], [x, "Det er månadsbeløpet. Rekn ut kva alle månadene kostar til saman."]];
+    return mk(tekst, "", nk(diff) + " kr", num(diff), String(diff),
+      "Avbetaling: " + m + " · " + nk(x) + " = " + nk(tot) + " kr" + (g ? ", pluss gebyret " + nk(g) + " kr: " + nk(tot2) + " kr" : "") + ". Skilnad frå kontantprisen: " + nk(tot2) + " − " + nk(P) + " = " + nk(diff) + " kr.",
+      { h: "Rekn ut kva avbetalinga kostar til saman" + (g ? " (gløym ikkje gebyret)" : "") + ". Trekk så frå kontantprisen.", w });
+  }
+  if (t === 3) { // kor mange prosent dyrare?
+    const p = pick([5, 10, 15, 20, 25, 30]), P2 = pick([1000, 2000, 3000, 4000, 5000, 6000, 8000, 10000]), D = P2 * p / 100, T = P2 + D;
+    const kort = tilf() < 0.5;
+    const tekst = kort ? cap4(vn) + " kostar " + nk(P2) + " kr kontant. Avbetaling kostar " + nk(D) + " kr meir. Kor mange prosent dyrare er avbetalinga enn kontantprisen?"
+      : cap4(vn) + " kostar " + nk(P2) + " kr kontant og " + nk(T) + " kr på avbetaling. Kor mange prosent dyrare er avbetalinga?";
+    return mk(tekst, "", p + " %", num(p), String(p), (kort ? "" : "Skilnad: " + nk(T) + " − " + nk(P2) + " = " + nk(D) + " kr. ") + nk(D) + " : " + nk(P2) + " = " + n(p / 100) + " = " + p + " %.",
+      { h: (kort ? "" : "Finn først skilnaden i kroner. ") + "Del skilnaden på kontantprisen, og gjer om til prosent.", w: [[p / 100, "Du har ikkje gjort om til prosent. Gong med 100."], [D, "Det er skilnaden i kroner. Spørsmålet gjeld prosent."], [T / P2 * 100, "Du har rekna kva avbetalinga er i prosent av kontantprisen. Spørsmålet gjeld prosenten som er ekstra."]] });
+  }
+  if (t === 4) { // kor mykje betaler du til saman?
+    const x = pick([100, 200, 250, 300, 400, 500, 600, 800, 900]), m = pick([3, 4, 5, 6, 8, 9, 10, 12]), g = tilf() < 0.5 ? pick([100, 200, 300, 500]) : 0, tot = m * x + g;
+    return mk("Du kjøper " + vn + " på avbetaling. Du betaler " + nk(x) + " kr i månaden i " + m + " månadar" + (g ? " og " + nk(g) + " kr i gebyr" : "") + ". Kor mykje betaler du til saman?", "", nk(tot) + " kr", num(tot), String(tot),
+      m + " · " + nk(x) + " = " + nk(m * x) + " kr" + (g ? ", pluss gebyr " + nk(g) + " kr: " + nk(tot) + " kr" : "") + ".",
+      { h: "Gong månadsbeløpet med talet på månadar" + (g ? ", og legg til gebyret" : "") + ".", w: g ? [[m * x, "Gebyret er ikkje med."], [m * (x + g), "Gebyret kjem berre éin gong, ikkje kvar månad."], [m * x - g, "Du har trekt frå gebyret. Gebyret skal leggjast til."]] : [[x * (m + 1), "Du har rekna éin månad for mykje."], [x * (m - 1), "Du har rekna éin månad for lite."], [x * m * 10, "Sjekk nullane i svaret."]] });
+  }
+  // t === 5: 10 % ekstra over m månadar
+  let P3, m3; for (let f = 0; f < 100; f++) { P3 = pick([2000, 3000, 4000, 5000, 6000, 8000, 9000, 10000, 12000, 15000, 20000]); m3 = pick([5, 6, 8, 9, 10]); if ((P3 * 11 / 10) % m3 === 0) break; }
+  const ekstra = P3 / 10, tot3 = P3 + ekstra, per = tot3 / m3;
+  return mk(cap4(vn) + " kostar " + nk(P3) + " kr. Du betaler 10 % ekstra for å dele opp betalinga i " + m3 + " like store beløp. Kor mykje betaler du per månad?", "", nk(per) + " kr", num(per), String(per),
+    "10 % av " + nk(P3) + " er " + nk(ekstra) + " kr. Totalpris: " + nk(P3) + " + " + nk(ekstra) + " = " + nk(tot3) + " kr. Per månad: " + nk(tot3) + " : " + m3 + " = " + nk(per) + " kr.",
+    { h: "Finn først 10 % av prisen og legg det til. Del så totalprisen på talet på månadar.", w: [[P3 / m3, "Du har gløymt det ekstra på 10 %."], [tot3, "Det er totalprisen. Del på talet på månadar."], [ekstra / m3, "Du har berre delt det ekstra. Del heile totalprisen."]] });
+});
+
+S("oko.kreditt", "v6", "Kredittkort og rente", 2, false, () => {
+  const t = pick([1, 1, 2, 3, 4, 5]), G = 100 * R(5, 99);
+  if (t === 1) { // rente ein månad eller eitt år
+    if (tilf() < 0.3) { const G2 = pick([1000, 2000, 3000, 4000, 5000, 6000, 8000, 10000]), r = G2 / 10;
+      return mk("Du skuldar " + nk(G2) + " kr på eit kredittkort. Årsrenta er 10 %. Kor mykje er renta etter eitt år?", "", nk(r) + " kr", num(r), String(r), "10 % av " + nk(G2) + " er " + nk(G2) + " : 10 = " + nk(r) + " kr.", { h: "10 % er ein tidel. Del gjelda på 10.", w: [[G2 * 10, "Du har gonga med 10. 10 % er ein tidel, så du skal dele."], [r * 12, "Renta er oppgitt per år. Du skal ikkje gonge med 12."], [G2 + r, "Det er gjelda med rente. Spørsmålet gjeld berre renta."]] }); }
+    const p = pick([1, 2, 3, 4, 5, 6, 8]), r = G * p / 100;
+    return mk("Du skuldar " + nk(G) + " kr på kredittkortet. Renta er " + p + " % per månad. Kor mykje er renta første månaden?", "", nk(r) + " kr", num(r), String(r), nk(G) + " : 100 = " + nk(G / 100) + " er 1 %. " + p + " % blir " + nk(G / 100) + " · " + p + " = " + nk(r) + " kr.",
+      { h: "Finn 1 % av gjelda. Gong med talet på prosent.", w: [[G * p, "Du har ikkje delt på 100. Prosent tyder hundredelar."], [G + r, "Det er gjelda med rente. Spørsmålet gjeld berre renta."], [r * 10, "Kommaet står feil. 1 % av " + nk(G) + " er " + nk(G / 100) + "."]] });
+  }
+  if (t === 2) { // kva lån er dyrast eller billegast?
+    let vals; do { vals = [R(40, 300) / 10, R(40, 300) / 10, R(40, 300) / 10]; } while (Math.abs(vals[0] - vals[1]) < 1 || Math.abs(vals[0] - vals[2]) < 1 || Math.abs(vals[1] - vals[2]) < 1); const ras = vals.map(x => n(x)), dyrast = tilf() < 0.6, ix = vals.indexOf(dyrast ? Math.max(...vals) : Math.min(...vals)), L = ["A", "B", "C"];
+    const ch = choice(["Lån A", "Lån B", "Lån C", "Alle tre kostar det same"], ix);
+    return mk("Tabellen viser tre lån med ulik effektiv rente. Kva lån er " + (dyrast ? "dyrast" : "billegast") + "?", tbl(["Lån", "Effektiv rente"], L.map((l, i) => [l, ras[i] + " %"])), ch.a, ch.c, ch.ty,
+      "Effektiv rente viser den samla kostnaden per år, med gebyr. Lånet med " + (dyrast ? "høgast" : "lågast") + " effektiv rente er " + (dyrast ? "dyrast" : "billegast") + ": lån " + L[ix] + " med " + ras[ix] + " %.", { h: "Samanlikn dei effektive rentene. " + (dyrast ? "Høgast" : "Lågast") + " prosent er " + (dyrast ? "dyrast" : "billegast") + "." });
+  }
+  if (t === 3) { // kvifor er effektiv rente høgare?
+    const nom = R(7, 24) / 2, eff = nom + R(2, 14) / 2, ch = choice(["Effektiv rente tek med gebyr og andre kostnader", "Effektiv rente gjeld berre dei første månadene", "Effektiv rente er den same som nominell rente, berre skriven på ein annan måte", "Effektiv rente tek berre med gebyra, ikkje sjølve renta"], 0);
+    return mk("Eit lån har nominell rente " + n(nom) + " % og effektiv rente " + n(eff) + " %. Kvifor er den effektive renta høgare?", "", ch.a, ch.c, ch.ty, "Nominell rente er berre sjølve renta. Effektiv rente tek med gebyr og andre kostnader, og viser difor den verkelege kostnaden. Då blir ho høgare.", { h: "Kva kostar eit lån i tillegg til renta? Tenk på etableringsgebyr og termingebyr." });
+  }
+  if (t === 4) { // gjeld etter ein månad
+    let G4, p, r, tot; do { G4 = 100 * R(5, 99); p = pick([1, 2, 3, 4, 5]); r = G4 * p / 100; tot = G4 + r; } while (!sig3(tot));
+    return mk("Du betaler ikkje rekninga på " + nk(G4) + " kr. Du får " + p + " % rente for éin månad. Kor mykje skuldar du då?", "", nk(tot) + " kr", num(tot), String(tot), nk(G4) + " : 100 = " + nk(G4 / 100) + ". Renta er " + nk(G4 / 100) + " · " + p + " = " + nk(r) + " kr. Gjelda blir " + nk(G4) + " + " + nk(r) + " = " + nk(tot) + " kr.",
+      { h: "Rekn ut renta først. Legg renta til gjelda.", w: [[r, "Det er berre renta. Legg ho til gjelda."], [G4 * p + G4, "Du har ikkje delt på 100. Prosent tyder hundredelar."], [G4 - r, "Renta skal leggjast til, ikkje trekkjast frå."]] });
+  }
+  // t === 5: kor stor er månadsrenta?
+  const p = pick([1, 2, 3, 4, 5]), D = pick([1000, 2000, 3000, 4000, 5000]), r = D * p / 100;
+  return mk("Du skuldar " + nk(D) + " kr. Siste månad fekk du " + nk(r) + " kr i renter. Kor mange prosent rente er det per månad?", "", p + " %", num(p), String(p), nk(r) + " : " + nk(D) + " = " + n(p / 100) + " = " + p + " %.",
+    { h: "Del renta på gjelda, og gjer om til prosent.", w: [[p / 100, "Du har ikkje gjort om til prosent. Gong med 100."], [r / 10, "Sjekk kommaet. Del renta på gjelda og gong med 100."], [D / r, "Du har delt gjelda på renta. Del renta på gjelda."]] });
+});
+
+S("oko.konsekvens", "v6", "Konsekvensar av kredittkjøp", 2, false, () => {
+  const t = pick([1, 2, 3, 4, 5, 5]), G = 100 * R(8, 99);
+  if (t === 1) { const b = pick([100, 150, 200, 250, 300]), ch = choice(["Gjelda blir nedbetalt seint, og du betaler meir i renter til saman", "Gjelda blir nedbetalt raskare enn vanleg", "Du slepp å betale renter", "Renta blir lågare for kvar månad"], 0);
+    return mk("Du skuldar " + nk(G) + " kr på kredittkortet og betaler berre minstebeløpet på " + b + " kr kvar månad. Kva er den viktigaste konsekvensen?", "", ch.a, ch.c, ch.ty, "Når du berre betaler minstebeløpet, går det meste til renter. Gjelda blir nedbetalt seint, og du betaler meir i renter til saman.", { h: "Tenk på kor mykje av ei lita betaling som går til renter, og kor lenge gjelda blir ståande." }); }
+  if (t === 2) { const ch = choice(["Ein kreditt: du betaler seinare, og kan måtte betale rente", "Ei gåve frå butikken", "Ein rabatt på prisen", "Ei form for sparing"], 0);
+    return mk("Ein butikk tilbyr «kjøp no, betal seinare» på ein jakke til " + nk(G) + " kr. Kva er dette eigentleg?", "", ch.a, ch.c, ch.ty, "«Kjøp no, betal seinare» er ein kreditt. Du får varen før du har betalt, og kan få renter og gebyr om du ikkje betaler i tide.", { h: "Du får varen no og betaler seinare. Kva kallar ein det når ein får låne pengar?" }); }
+  if (t === 3) { const ch = choice(["Rente og gebyr kan kome etter perioden om du ikkje betaler alt", "Prisen på varen aukar kvar dag i perioden", "Butikken tek varen attende etter perioden", "Du må betale dobbelt pris i perioden"], 0);
+    return mk("Ei rekning på " + nk(G) + " kr er rentefri i 30 dagar. Kvifor kan dette likevel bli dyrt?", "", ch.a, ch.c, ch.ty, "Når den rentefrie perioden er over, kan det kome høg rente og gebyr på det du ikkje har betalt. Då kan det bli dyrt.", { h: "Kva skjer med restgjelda når den rentefrie perioden er over?" }); }
+  if (t === 4) { // kor mykje går til å betale ned gjelda?
+    let p, b, r; do { p = pick([1, 2, 3, 4, 5]); r = G * p / 100; b = pick([100, 150, 200, 250, 300, 400, 500]); } while (b <= r + 40 || b > 600);
+    const ned = b - r;
+    return mk("Du skuldar " + nk(G) + " kr. Renta er " + p + " % per månad, og du betaler " + b + " kr. Kor mykje av betalinga går til å betale ned sjølve gjelda?", "", nk(ned) + " kr", num(ned), String(ned), "Renta er " + nk(G) + " : 100 · " + p + " = " + nk(r) + " kr. Av " + b + " kr går " + nk(r) + " kr til renter, og " + b + " − " + nk(r) + " = " + nk(ned) + " kr til gjelda.",
+      { h: "Rekn ut renta først. Resten av betalinga betaler ned gjelda.", w: [[b, "Heile betalinga er ikkje nedbetaling. Ein del går til renter."], [r, "Det er renta. Trekk renta frå betalinga."], [b + r, "Du har lagt saman. Renta skal trekkjast frå."]] });
+  }
+  // t === 5: kva skjer med gjelda?
+  let p, b, r; do { p = pick([1, 2, 3, 4, 5]); r = G * p / 100; b = pick([30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300]); } while (b === r || Math.abs(b - r) < 20);
+  const aukar = b < r, ch = choice(["Gjelda aukar, fordi renta er større enn betalinga", "Gjelda minkar, fordi betalinga er større enn renta", "Gjelda er uendra, fordi renta og betalinga er like store", "Gjelda er borte etter ein månad"], aukar ? 0 : 1);
+  return mk("Du skuldar " + nk(G) + " kr og renta er " + p + " % per månad. Du betaler " + b + " kr denne månaden. Kva skjer med gjelda?", "", ch.a, ch.c, ch.ty, "Renta er " + nk(G) + " : 100 · " + p + " = " + nk(r) + " kr. Betalinga er " + b + " kr, som er " + (aukar ? "mindre" : "meir") + " enn renta. Då " + (aukar ? "aukar" : "minkar") + " gjelda.",
+    { h: "Rekn ut kor stor renta er per månad. Samanlikn med det du betaler." });
+});
+
+/* ---- M10-08: utforskande arbeid med personleg økonomi ---- */
+// [tekst, rett data, feil data, lo a, hi a, steg a, lo b, hi b, steg b]
+const PP_DATA = [
+  ["Du vil finne ut om månadskort på bussen lønner seg. Enkeltbillett kostar {a} kr og månadskortet {b} kr.", "Kor mange reiser du gjer i månaden", ["Kor mange sitjeplassar bussen har", "Kva farge bussen har", "Kva tid bussen køyrer første gong"], 40, 60, 1, 450, 650, 10],
+  ["Du vil finne ut om du bør byte mobilabonnement. Abonnementet ditt kostar {a} kr i månaden og har {b} GB.", "Kor mange GB du faktisk bruker i månaden", ["Kva merke telefonen din har", "Kor mange apper du har", "Kva farge dekselet har"], 190, 400, 10, 5, 20, 1],
+  ["Du vil spare til ein sykkel som kostar {a} kr. Du har allereie {b} kr.", "Kor mykje du kan spare kvar månad", ["Kva farge sykkelen har", "Kor mange gir sykkelen har", "Kor gammal sykkelbutikken er"], 4000, 9000, 100, 500, 2000, 50],
+  ["Du vil finne ut kva du bruker pengar på. Du får {a} kr i månaden og har {b} kr att ved månadsslutt.", "Kva du kjøper i løpet av månaden", ["Kva foreldra dine tener", "Kor mange vener du har", "Kva klasse du går i"], 300, 900, 10, 20, 150, 5],
+  ["Du vil sjå kva straumen kostar. Straumprisen er {a} øre per kWh, og hushaldet bruker {b} kWh i månaden.", "Kor mykje straum kvart apparat bruker", ["Kva farge straumkabelen har", "Kor gamle naboane er", "Kor mange lamper som står i hagen"], 80, 220, 5, 400, 1500, 50],
+  ["Du vil vite om trening til {a} kr i månaden lønner seg framfor eit klippekort til {b} kr.", "Kor ofte du trenar kvar månad", ["Kva farge treningsklærne dine har", "Kor mange speil som heng i garderoben", "Kva musikk som blir spelt"], 300, 600, 10, 400, 900, 10]
+];
+// [tekst, god problemstilling, dårlege, lo, hi, steg]
+const PP_GOD = [
+  ["Du betaler {a} kr i månaden for mobilabonnement.", "Kor mykje kan eg spare per år ved å velje eit billegare abonnement?", ["Er mobil bra?", "Alle bør ha eit dyrt abonnement.", "Kva er det beste mobilmerket?"], 200, 400, 10],
+  ["Du bruker om lag {a} kr i månaden på snacks.", "Kva kostar snacksen min per år, og kva kunne eg brukt pengane til?", ["Er snacks godt?", "Snacks er alltid dumt.", "Kva er den beste smaken?"], 100, 400, 10],
+  ["Du sparer {a} kr i månaden til ein ny PC.", "Kor lang tid tek det å spare nok til PC-en?", ["Er PC betre enn mobil?", "Alle bør spare pengar.", "Kva merke PC er finast?"], 300, 1000, 100],
+  ["Du reiser med buss {a} gonger i månaden.", "Lønner månadskort seg for meg samanlikna med enkeltbillettar?", ["Er bussen god?", "Alle bør sykle.", "Kva farge har bussen?"], 10, 40, 2]
+];
+const PP_STEG = ["Formulere ei problemstilling", "Lage ein plan for kva data du treng", "Samle inn data", "Rekne ut og samanlikne", "Trekkje ein konklusjon", "Presentere resultatet"];
+const liten = s => s.charAt(0).toLowerCase() + s.slice(1);
+S("oko.prosjektplan", "v6", "Planleggje ei økonomiundersøking", 2, false, () => {
+  const t = pick([1, 1, 2, 3, 3, 4, 5, 5]);
+  if (t === 1) { const D = pick(PP_DATA), ch = choice([D[1]].concat(D[2]), 0);
+    return mk(D[0].replace("{a}", nk(rv(D[3], D[4], D[5]))).replace("{b}", nk(rv(D[6], D[7], D[8]))) + " Kva data treng du i tillegg for å svare?", "", ch.a, ch.c, ch.ty,
+      "For å svare treng du tal som verkar inn på økonomien: " + liten(D[1]) + ". Dei andre opplysningane har ingenting å seie for kostnaden.", { h: "Spør deg kva du må vite for å samanlikne pengebruken i alternativa." }); }
+  if (t === 2) { const D = pick(PP_GOD), ch = choice([D[1]].concat(D[2]), 0);
+    return mk(D[0].replace("{a}", nk(rv(D[3], D[4], D[5]))) + " Kva er den beste problemstillinga for ei undersøking?", "", ch.a, ch.c, ch.ty,
+      "Ei god problemstilling er eit spørsmål ein kan svare på med tal og utrekning. «" + D[1] + "» kan ein svare på med data.", { h: "Ei god problemstilling er konkret og kan svarast på med data og utrekning. Ei meining eller ein påstand er ikkje nok." }); }
+  if (t === 3) { const i = R(0, 4), dagar = R(5, 45), tilstand = ["Du har ei problemstilling om kva du bruker på mat i skulen.", "Du har laga ein plan for kva data du treng, og du skal registrere utgiftene i " + dagar + " dagar.", "Du har registrert utgiftene dine i " + dagar + " dagar.", "Du har rekna ut gjennomsnittet av " + dagar + " dagar og samanlikna alternativa.", "Du har ein konklusjon om kva du bør gjere med pengebruken din."][i], rett = PP_STEG[i + 1];
+    const ch = choice([rett].concat(shuffle(PP_STEG.filter((x, j) => j !== i + 1 && j !== i)).slice(0, 3)), 0);
+    return mk(tilstand + " Kva er neste steg?", "", ch.a, ch.c, ch.ty, "Ei undersøking går gjennom stega i denne rekkjefølgja: problemstilling, plan, datainnsamling, utrekning, konklusjon og presentasjon. Etter dette steget kjem «" + liten(rett) + "».", { h: "Gå gjennom stega i ei undersøking: problemstilling, plan, data, utrekning, konklusjon, presentasjon." }); }
+  // t === 4 og 5: utføre: kor mykje per år?
+  const VAN = ["snacks", "bussbillettar", "spel og apper", "kaffi og bakst", "godteri"];
+  if (t === 5) { let a, b; do { a = pick([100, 200, 300, 400, 500, 600, 800]); b = pick([100, 200, 300, 400, 500, 600, 800]); } while (!eitt(a + b) || a === b); const [v1, v2] = shuffle(VAN.slice()), tot = 12 * (a + b);
+    return mk("Du undersøker kva pengebruken din er. Du bruker " + nk(a) + " kr i månaden på " + v1 + ". Du bruker " + nk(b) + " kr i månaden på " + v2 + ". Eit år har 12 månadar. Kor mykje blir det per år til saman?", "", nk(tot) + " kr", num(tot), String(tot), nk(a) + " + " + nk(b) + " = " + nk(a + b) + " kr per månad. Per år: 12 · " + nk(a + b) + " = " + nk(tot) + " kr.",
+      { h: "Legg saman det du bruker per månad. Gong med 12.", w: [[12 * a, "Du har berre rekna med " + v1 + ". Legg til " + v2 + "."], [a + b + 12, "Du har lagt til 12. Gong summen med 12."], [(a + b) * 52, "Eit år har 12 månadar. Du har rekna med veker."]] }); }
+  const V = pick(VAN), x = pick([100, 200, 250, 300, 400, 500, 600, 800, 900]), tot = 12 * x;
+  return mk("Du undersøker kva " + V + " kostar deg. Du bruker " + nk(x) + " kr i månaden på " + V + ". Eit år har 12 månadar. Kor mykje blir det per år?", "", nk(tot) + " kr", num(tot), String(tot), "12 · " + nk(x) + " = " + nk(tot) + " kr per år.",
+    { h: "Gong månadsbeløpet med 12.", w: [[x + 12, "Du har lagt saman. Gong månadsbeløpet med 12."], [x * 52, "Eit år har 12 månadar. Du har rekna med veker."], [x * 11, "Eit år har 12 månadar, ikkje 11."]] });
+});
+
+S("oko.samanlikn", "v6", "Samanlikne alternativ i personleg økonomi", 2, false, () => {
+  const t = pick([1, 1, 2, 3, 4, 5]);
+  if (t === 1) { // billegast med gratis GB
+    let FA, bs, p, fri, g, B, alt = [];
+    for (let f = 0; f < 300; f++) { FA = pick([149, 199, 249, 299, 349]); bs = FA - pick([50, 100]); p = pick([2, 3, 4, 5]); fri = pick([5, 10, 20]); g = fri + R(5, 60); B = bs + p * (g - fri);
+      const rettA = FA < B, gl = bs + p * g, ekstra = p * (g - fri); alt = rettA ? ["A, " + nk(FA) + " kr", "B, " + nk(B) + " kr", "B, " + nk(gl) + " kr", "B, " + nk(bs) + " kr"] : ["B, " + nk(B) + " kr", "A, " + nk(FA) + " kr", "B, " + nk(gl) + " kr", "B, " + nk(ekstra) + " kr"];
+      if (B !== FA && B < 1000 && new Set(alt).size === 4) break; }
+    const rettA = FA < B, ch = choice(alt, 0);
+    return mk("Abonnement A kostar " + nk(FA) + " kr per månad. Abonnement B kostar " + nk(bs) + " kr pluss " + p + " kr per GB over " + fri + " GB. Du bruker " + g + " GB per månad. Kva er billegast, og kva kostar det per månad?", "", ch.a, ch.c, ch.ty,
+      "Abonnement B: " + g + " − " + fri + " = " + (g - fri) + " GB over grensa. " + (g - fri) + " · " + p + " = " + nk(p * (g - fri)) + " kr. " + nk(bs) + " + " + nk(p * (g - fri)) + " = " + nk(B) + " kr. A kostar " + nk(FA) + " kr, så " + (rettA ? "A" : "B") + " er billegast.",
+      { h: "Berre GB over " + fri + " kostar ekstra. Rekn ut prisen for B og samanlikn med A." });
+  }
+  if (t === 2) { // kor mykje sparer du per år?
+    const K = pick([["Abonnement A", "abonnement B"], ["Treningssenter A", "treningssenter B"], ["Straumavtale A", "straumavtale B"], ["Forsikring A", "forsikring B"]]), d = pick([10, 20, 30, 40, 50, 60, 70, 80, 90]), b = pick([100, 150, 200, 250, 300]), a = b + d, sp = 12 * d;
+    return mk(K[0] + " kostar " + a + " kr per månad og " + K[1] + " kostar " + b + " kr per månad. Eit år har 12 månadar. Kor mykje sparer du per år ved å velje den billegaste?", "", nk(sp) + " kr", num(sp), String(sp), a + " − " + b + " = " + d + " kr per månad. Per år: " + d + " · 12 = " + nk(sp) + " kr.",
+      { h: "Finn skilnaden per månad. Gong med 12 for å få skilnaden per år.", w: [[d, "Det er skilnaden per månad. Gong med 12."], [12 * b, "Det er kostnaden per år for det billegaste alternativet. Finn skilnaden."], [12 * a, "Det er kostnaden per år for det dyraste alternativet. Finn skilnaden."]] });
+  }
+  if (t === 3) { // kor mange GB er dei like dyre?
+    let A, bs, p, fri, x; do { p = pick([2, 4, 5]); fri = pick([5, 10, 20]); bs = pick([49, 99, 149]); const k = R(5, 40); x = fri + k; A = bs + p * k; } while (A > 400);
+    return mk("Abonnement A kostar " + nk(A) + " kr per månad. Abonnement B kostar " + nk(bs) + " kr pluss " + p + " kr per GB over " + fri + " GB. Ved kor mange GB per månad kostar dei like mykje?", "", x + " GB", num(x), String(x),
+      "Skilnaden er " + nk(A) + " − " + nk(bs) + " = " + nk(A - bs) + " kr. " + nk(A - bs) + " : " + p + " = " + (x - fri) + " GB over grensa. " + (x - fri) + " + " + fri + " = " + x + " GB.",
+      { h: "Rekn ut kor mykje B må koste ekstra for å nå prisen til A. Del på prisen per GB, og legg til dei gratis GB.", w: [[x - fri, "Du har gløymt dei " + fri + " gratis GB."], [A - bs, "Det er skilnaden i kroner. Del på prisen per GB."], [(A - bs) * p, "Du har gonga. Del skilnaden på prisen per GB."]] });
+  }
+  if (t === 4) { // kjøp eller leige
+    const K = pick([["ski", "gong"], ["eit telt", "gong"], ["skøyter", "gong"], ["ein dress", "gong"], ["ein tilhengar", "gong"], ["klatreutstyr", "gong"]]), r = pick([100, 200, 300, 400, 500, 600]), n0 = R(3, 15), P = r * n0;
+    return mk("Du kan kjøpe " + K[0] + " til " + nk(P) + " kr eller leige for " + nk(r) + " kr per " + K[1] + ". Kor mange gonger må du leige for at det blir like dyrt som å kjøpe?", "", n0 + " gonger", num(n0), String(n0), nk(P) + " : " + nk(r) + " = " + n0 + ". Etter " + n0 + " gonger er leiga like dyr som kjøpesummen.",
+      { h: "Del kjøpesummen på leiga per gong.", w: [[P - r, "Du har trekt frå. Del kjøpesummen på leiga."], [n0 + 1, "Ved " + n0 + " gonger er det akkurat like dyrt."], [n0 - 1, "Etter " + (n0 - 1) + " gonger er det framleis billegare å leige."]] });
+  }
+  // t === 5: pris per gong med klippekort
+  const nn = pick([5, 8, 10, 20]), per = pick([20, 30, 40, 50, 60, 70, 80]), K = nn * per, M = pick([300, 350, 400, 450, 500, 600]);
+  return mk("Eit månadskort på treningssenteret kostar " + M + " kr. Eit klippekort med " + nn + " gonger kostar " + nk(K) + " kr. Kor mykje kostar éin gong med klippekortet?", "", nk(per) + " kr", num(per), String(per), nk(K) + " : " + nn + " = " + nk(per) + " kr per gong.",
+    { h: "Del prisen på klippekortet på talet på gonger.", w: [[M / nn, "Du har delt prisen på månadskortet. Bruk prisen på klippekortet."], [K * nn, "Du har gonga. Del prisen på talet på gonger."], [K - nn, "Du har trekt frå. Del prisen på talet på gonger."]] });
+});
+
+const KJ_CTX = ["snacks", "skjermtid", "lommepengar", "mat i friminutta", "spel og apper", "kollektivreiser"];
+S("oko.konklusjon", "v6", "Vurdere ein konklusjon", 2, false, () => {
+  const t = pick([1, 2, 3, 3, 4, 5]), c = pick(KJ_CTX), N = 10 * R(10, 40), k = R(4, 9), x = pick([100, 150, 200, 250, 300, 350, 400, 500]);
+  if (t === 1) { const ch = choice(["Utvalet er for lite og ikkje representativt", "Eleven burde ha spurt vaksne i staden", "Beløpet er for høgt til å vere sant", "Eleven burde ha brukt ei anna eining"], 0);
+    return mk("Ein elev spurde " + k + " vener på eit trinn med " + N + " elevar. Eleven konkluderer med at alle ungdommar bruker " + nk(x) + " kr i månaden på " + c + ". Kva er hovudsvakheita?", "", ch.a, ch.c, ch.ty, "Eleven har berre spurt " + k + " av " + N + " elevar, og berre vener. Utvalet er for lite og representerer ikkje alle ungdommar.", { h: "Tenk på kven som er spurde, og kor mange dei er. Kan dei stå for alle ungdommar?" }); }
+  if (t === 2) { const ch = choice(["Fleire og meir varierte svar", "Færre spørsmål", "Berre spørje dei beste venene sine", "Bruke ein penn med ei anna farge"], 0);
+    return mk("Ein elev spurde " + k + " vener. Eleven konkluderer med at alle på trinnet med " + N + " elevar bruker " + nk(x) + " kr i månaden på " + c + ". Kva ville gjort konklusjonen sterkare?", "", ch.a, ch.c, ch.ty, "Ein konklusjon blir sterkare når han bygger på fleire svar frå ulike elevar. Då representerer utvalet trinnet betre.", { h: "Kva må til for at svara skal gjelde heile trinnet?" }); }
+  if (t === 3) { // gjennomsnitt eller median
+    let a, b, m, cc; do { a = pick([100, 150, 200, 250, 300]); b = pick([100, 150, 200, 250, 300]); m = pick([600, 700, 800, 900, 1000, 1200]); cc = 3 * m - a - b; } while (cc < 4 * Math.max(a, b) || m < 2.5 * Math.max(a, b) || cc % 50 !== 0 || cc > 3500);
+    const ch = choice(["Gjennomsnittet blir dratt opp av éin høg verdi, så medianen passar betre", "Ola skulle ha lagt saman tala i staden for å dele", "Ola skulle ha brukt det største talet", "Det er ingenting feil med påstanden"], 0);
+    return mk("Ei gruppe med 3 elevar bruker " + a + ", " + b + " og " + nk(cc) + " kr i månaden på " + c + ". Ola reknar ut gjennomsnittet og seier at ein vanleg elev bruker " + nk(m) + " kr. Kva er svakheita?", "", ch.a, ch.c, ch.ty,
+      "Summen er " + a + " + " + b + " + " + nk(cc) + " = " + nk(a + b + cc) + ". Gjennomsnittet er " + nk(a + b + cc) + " : 3 = " + nk(m) + " kr, men det er dratt opp av det eine store beløpet. Medianen er " + Math.max(a, b) + " kr og passar betre.", { h: "Rekn ut gjennomsnittet. Er det nær dei fleste tala, eller er det dratt opp av eit enkelt tal?" });
+  }
+  if (t === 4) { const X = pick([["et frukost kvar dag", "betre karakterar"], ["trenar tre gonger i veka", "betre karakterar"], ["sykler til skulen", "betre konsentrasjon"], ["les ei bok i veka", "betre karakterar"]]), ch = choice(["Ein samanheng viser ikkje at det eine fører til det andre", "Undersøkinga må ha minst 1 000 elevar", "Ein kan ikkje måle karakterar", "Ein skal alltid bruke gjennomsnitt"], 0);
+    return mk("Ei undersøking blant " + N + " elevar viser at dei som " + X[0] + ", har " + X[1] + ". Ein elev konkluderer med at det første gir det andre. Kva er svakheita?", "", ch.a, ch.c, ch.ty, "At to ting høyrer saman, betyr ikkje at det eine fører til det andre. Andre forhold kan forklare begge delane.", { h: "Kan det finnast ei anna forklaring som passar begge delane av funnet?" }); }
+  const ch = choice(["Tilfeldig valde elevar frå alle klassetrinn", "Berre elevane i same klasse", "Berre venene dine", "Dei fem første i kantinekøa"], 0);
+  return mk("Du vil vite kva elevane på ein skule med " + N + " elevar bruker på " + c + ". Kva utval gir den sikraste konklusjonen?", "", ch.a, ch.c, ch.ty, "Eit tilfeldig utval frå alle klassetrinn representerer skulen best. Dei andre utvala er skeive eller for små.", { h: "Kva utval ligg nærast skulen som heilskap?" });
+});
+
+
 return { NY7 };
 })();
 export const NY7 = __nye7.NY7;
@@ -909,6 +1562,13 @@ const __trinn7 = (() => {
     if (t === 3) { const a = R(1, P.dognSkilnad - 1), b = R(1, P.dognSkilnad - a); return mk("Om natta var det −" + a + " °C " + st + ", og om dagen var det " + b + " °C. Kor mange gradar skil det?", b + " − (−" + a + ")", (a + b) + " gradar", num(a + b), String(a + b), "Frå −" + a + " til 0 er " + a + " gradar, og frå 0 til " + b + " er " + b + " gradar til.", { w: [[Math.abs(b - a), "Avstanden går gjennom 0. Legg saman " + a + " og " + b + "."]], steg: [a + " + " + b + " = " + (a + b), sv(String(a + b))] }); }
     if (t === 4) { const a = Rr(P.kaldast), b = Rr(P.perTime), c = Rr(P.timar), v = -a + b * c; return mk("Klokka seks var det −" + a + " °C " + st + ". Så steig temperaturen " + b + " gradar kvar time i " + c + " timar. Kva var temperaturen då?", "−" + a + " + " + b + " · " + c, n(v) + " °C", num(v), ty(v), "Temperaturen steig " + b + " · " + c + " = " + b * c + " gradar.", { w: [[(-a + b) * c, "Rekn ut kor mykje det steig, før du legg til."]], steg: [b + " · " + c + " = " + b * c, "−" + a + " + " + b * c + " = " + n(v), sv(ty(v))] }); }
     const a = Rr(P.tidelar) / 10, b = Rr(P.varmareTidelar) / 10, v = rn(b - a); return mk("Termometeret viste −" + n(a) + " °C " + st + " om morgonen. Til middag var det " + n(b) + " gradar varmare. Kva viste termometeret då?", "−" + n(a) + " + " + n(b), n(v) + " °C", num(v), ty(v), "Varmare betyr pluss: −" + n(a) + " + " + n(b) + " = " + n(v) + ".", { w: [[-rn(a + b), "Varmare betyr at du går mot høgre frå −" + n(a) + "."]], steg: ["−" + n(a) + " + " + n(b) + " = " + n(v), sv(ty(v))] }); };
+  /* v9.1 (4b1): trinnvariant for p.stat.sektor. Same tekstar som den opphavlege generatoren, men breiare tal (alle delar som gir heile gradar), slik at typen får nok ulike oppgåver. Den opphavlege generatoren er uendra (AK9). */
+  GEN7["p.stat.sektor"] = () => {
+    const N = pick([20, 24, 30, 36, 40, 45, 60, 72, 90, 120, 180, 240, 360]), ord = pick(["ja", "buss", "fotball", "sykkel", "pizza"]);
+    let part; do { part = R(1, N - 1); } while ((360 * part) % N !== 0); const ang = part * 360 / N;
+    if (R(1, 2) === 1) return mk("I ei undersøking svarte " + part + " av " + N + " «" + ord + "». Kor mange gradar blir «" + ord + "»-sektoren i eit sektordiagram?", fr(part, N) + " · 360°", n(ang) + "°", num(ang), String(ang), "Delen " + frv(part, N) + " av heile sirkelen (360°).", { w: [[part / N * 100, "Det er prosenten. Ein sirkel har 360°."]], steg: [fr(part, N) + " · 360° = " + n(ang) + "°", sv(String(ang))] });
+    return mk("I eit sektordiagram over " + N + " elevar har sektoren for «" + ord + "» ein vinkel på " + ang + "°. Kor mange elevar er det?", fr(ang + "°", "360°") + " · " + N, String(part), num(part), String(part), ang + "° av 360° er " + frv(ang, 360) + ". " + frv(ang, 360) + " av " + N + " = " + part + ".", { steg: [frv(ang, 360) + " · " + N + " = " + part, sv(String(part))] });
+  };
   return { GEN7, PARAM7 };
 })();
 export const GEN7 = __trinn7.GEN7;
