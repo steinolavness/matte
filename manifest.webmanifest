@@ -1,13 +1,13 @@
 {
   "name": "Mattesveip",
   "short_name": "Mattesveip",
-  "description": "matematikktrening med sveip for 7. og 10. trinn",
-  "lang": "nn",
+  "description": "matematikktrening med sveip for 7., 8., 9. og 10. trinn",
+  "display": "standalone",
   "start_url": "./",
   "scope": "./",
-  "display": "standalone",
   "background_color": "#f4f6f8",
   "theme_color": "#16384a",
+  "lang": "nn",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

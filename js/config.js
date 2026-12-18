@@ -14,16 +14,17 @@ export const OPPGAVEMENGD = {
 // ===== MODUL: js/config/oppgavebank.js =====
 export const OPPGAVEBANK = {
   // nivaA/nivaB: grensene for variasjonsklasse V1/V2 (unike oppgåver per type; tidlegare kalla nivå A/B). Namna på nøklane er behaldne.
-  nivaA: 5000, nivaB: 1500, maalAndelA: { 10: 0.8, 7: 0.9 }, cTyparMaksPerAarDel: 1 / 3,
+  nivaA: 5000, nivaB: 1500, maalAndelA: { 10: 0.8, 9: 0.8, 8: 0.9, 7: 0.9 }, cTyparMaksPerAarDel: 1 / 3,
   maaling: { unike: 5000, maksTrekk: 200000 }, naerDuplikatVindauge: 200, forsok: 50, malskifteEtter: 10,
   lruMinKort: 500, historikk: { perTypeTak: 6000, totaltTak: 120000, maksBytes: 1200000 }, maksDelHardkodaOmgrep: 0.10
 };
 
 // ===== MODUL: js/config/trinn.js =====
 export const TRINN = {
-  gyldige: [7, 10], standard: 10, maalTypar: { 10: 260, 7: 80 }, minTypar: { 10: 240, 7: 40 },
+  // v9.2: fire trinn (7., 8., 9. og 10. trinn). Kvart trinn har kompetansemåla etter trinnet i læreplanen (11, 10, 11 og 11 mål).
+  gyldige: [7, 8, 9, 10], standard: 10, maalTypar: { 10: 260, 9: 200, 8: 130, 7: 80 }, minTypar: { 10: 240, 9: 190, 8: 120, 7: 40 },
   fullStotte: { minKapittel: 4, minTyparPerKapittel: 3, minFleirval: 30 },
-  minTyparPerKapittel: 3, maksRepetisjonLavereTrinn: 0.25, maksNivaPerTrinn: { 7: 2, 10: 3 }
+  minTyparPerKapittel: 3, maksRepetisjonLavereTrinn: 0.25, maksNivaPerTrinn: { 7: 2, 8: 2, 9: 3, 10: 3 }
 };
 
 // ===== MODUL: js/config/vanskegrad.js (v9.0 økt 2c) =====
@@ -80,6 +81,6 @@ export const JURIDISK = {
   rettshavar: "", // t.d. namn eller prosjektnamn. Tomt = «Utviklaren av Mattesveip»
   aar: "2026", // år for første publisering
   kontaktUrl: "", // valfritt, t.d. lenke til GitHub Issues. Tomt = ingen kontaktlinje
-  versjon: "9.1",
-  tekstVersjon: "3" // auk når vilkårsteksten endrar seg (3: v9.1, kjeldeformuleringa om kompetansemåla er retta)
+  versjon: "9.2",
+  tekstVersjon: "4" // auk når vilkårsteksten endrar seg (3: v9.1, kjeldeformuleringa om kompetansemåla er retta. 4: v9.2, nokre mål står som publisert på udir.no og andre er omsette, og appen kan berre dokumentere dei delane av måla som kan øvast i ein app). Appen har ingen ny godkjenning ved ny tekstversjon; nummeret blir berre vist i vilkåra.
 };

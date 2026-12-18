@@ -134,7 +134,7 @@ def ui():
         pg.click("main >> button:has-text('Vilkår, ansvar og opphav')"); pg.wait_for_selector("h1:has-text('Vilkår')"); h1_ein(pg, "Vilkår"); txt = pg.inner_text("main")
         sjekk(all(x in txt for x in ["Lisens", "Ansvar", "Appen er eit øvingsverktøy", "Opphav og innhald", "Læreplanen", "Personvern", "Tredjepartsverktøy", "Endringar"]), "vilkårssida: alle faste overskrifter")
         sjekk("Utviklaren av Mattesveip" in txt and "{" not in txt, "vilkårssida: rettshavar fylt inn, ingen plasshaldarar")
-        sjekk("Mattesveip er fri programvare" in txt and not re.search(r"tentamen|karakter|øvingsplan|førebuing", txt, re.I) and "Gjeldande versjon av teksten: 3. Appversjon: 9.1." in txt and "siterte ordrett" not in txt and "omsette til nynorsk" in txt, "B2: vilkår versjon 3 (v9.1 4d, R33) utan tentamen, karakterestimat og førebuing, og utan «siterte ordrett»")
+        sjekk("Mattesveip er fri programvare" in txt and not re.search(r"tentamen|karakter|øvingsplan|førebuing", txt, re.I) and "Gjeldande versjon av teksten: 4. Appversjon: 9.2." in txt and "siterte ordrett" not in txt and "omsette til nynorsk" in txt, "B2: vilkår versjon 4 (v9.2; v9.1 4d, R33) utan tentamen, karakterestimat og førebuing, og utan «siterte ordrett»")
         pg.go_back(); pg.go_back(); sjekk("Hei, Ida!" in pg.inner_text("main"), "tilbake-knapp i nettlesaren")
         # Innstillingar
         pg.click("button[aria-label=Innstillingar]"); h1_ein(pg, "Innstillingar")
@@ -153,7 +153,7 @@ def ui():
         with pg.expect_download() as dl: pg.click("text=Last ned kopi")
         d = dl.value; innhald = open(d.path(), encoding="utf-8").read()
         sjekk(re.match(r"^matte-sikkerheitskopi-\d{4}-\d{2}-\d{2}\.json$", d.suggested_filename) is not None, "kopi: filnamn utan namn")
-        sjekk("Ida" not in innhald and '"trinn":10' in innhald and '"tentamen"' not in innhald and '"eksamen"' not in innhald and '"v":13' in innhald and '"trinn":{"7":' in innhald, "kopi v13 (v9.0): trinn og begge trinndelar med, ingen datoar, namn ikkje med som standard")
+        sjekk("Ida" not in innhald and '"trinn":10' in innhald and '"tentamen"' not in innhald and '"eksamen"' not in innhald and '"v":14' in innhald and '"trinn":{"7":' in innhald and '"9":' in innhald, "kopi v14 (v9.2): trinn og alle fire trinndelar med, ingen datoar, namn ikkje med som standard")
         pg.check("#k-namn")
         with pg.expect_download() as dl2: pg.click("text=Last ned kopi")
         sjekk("Ida" in open(dl2.value.path(), encoding="utf-8").read(), "kopi: namn med når avkryssa")
@@ -241,17 +241,17 @@ def oppgradering():
         pg.evaluate("""async (d) => { localStorage.clear(); localStorage.setItem('matte.v8', JSON.stringify(d)); localStorage.setItem('matte.v8.sett', JSON.stringify(['abc12','zz9']));
           localStorage.setItem('matte.v8.profil', JSON.stringify({ namn: '', trinn: 10, tentamen: [{ id: 'a', type: 'haust', dato: '2027-01-10' }], eksamen: '2027-06-02', velkomstFerdig: true, oppgradert: true, kortLukka: 0 }));
           localStorage.setItem('matte.v8.milepael', JSON.stringify({ v: 1, status: {}, stille: false, meldingarVist: 2 }));
-          await (await caches.open('matte-v11')).put('/gamal', new Response('x')); await (await caches.open('matte-v12')).put('/gamal', new Response('x')); await (await caches.open('matte-v13')).put('/gamal', new Response('x')); await (await caches.open('matte-v14')).put('/gamal', new Response('x')); await (await caches.open('matte-v15')).put('/gamal', new Response('x')); await (await caches.open('matte-v16')).put('/gamal', new Response('x')); await (await caches.open('anna-app')).put('/x', new Response('y')); }""", FIX_S9)
+          await (await caches.open('matte-v11')).put('/gamal', new Response('x')); await (await caches.open('matte-v12')).put('/gamal', new Response('x')); await (await caches.open('matte-v13')).put('/gamal', new Response('x')); await (await caches.open('matte-v14')).put('/gamal', new Response('x')); await (await caches.open('matte-v15')).put('/gamal', new Response('x')); await (await caches.open('matte-v16')).put('/gamal', new Response('x')); await (await caches.open('matte-v17')).put('/gamal', new Response('x')); await (await caches.open('anna-app')).put('/x', new Response('y')); }""", FIX_S9)
         pg.goto(base + "/"); pg.wait_for_selector("text=Om appen")
         sjekk(pg.locator("text=Kom i gang").count() == 0, "oppgradert: ingen velkomstflyt"); sjekk(pg.locator("text=Fullfør profilen din").count() == 1, "oppgradert: profilkort på Heim"); sjekk("datoar" not in pg.inner_text("main") and "tentamen" not in pg.inner_text("main").lower(), "A1: profilkortet nemner ikkje datoar eller tentamen")
         st = lagring(pg); S = json.loads(st["matte.v8"]); pr = json.loads(st["matte.v8.profil"])
         sjekk(len(S["log"]) == 40 and all(e["k"] == "ukjend" for e in S["log"]) and all(d in S["trinn"]["10"]["days"] for d in FIX_S9["days"]) and len(S["tests"]) == 1 and S["theme"] == "dark" and S["fs"] == 1.15, "oppgradert: alle gamle data bevarte (svar, dagar, innstillingar), k = «ukjend»")
         sjekk(pr["trinn"] == 10 and pr["namn"] == "" and pr["oppgradert"], "oppgradert: trinn 10, ingen namn")
-        sjekk(S["schema"] == 12 and "tentamen" not in pr and "eksamen" not in pr and all("2027-06-02" not in v and "2027-01-10" not in v for v in st.values()), "A2: schema 12 (v9.0), datoar for tentamen og eksamen sletta frå lagringa")
+        sjekk(S["schema"] == 13 and "tentamen" not in pr and "eksamen" not in pr and all("2027-06-02" not in v and "2027-01-10" not in v for v in st.values()), "A2: schema 13 (v9.2), datoar for tentamen og eksamen sletta frå lagringa")
         sjekk(S["trinn"]["10"]["milepael"]["stille"] is True and S["trinn"]["10"]["milepael"]["meldingarVist"] == 2, "A2: milepælsregisteret er flytt til trinn 10 og stille etter migrering")
         sjekk(json.loads(st["matte.v8.sett"])["t"]["10"]["h"]["v61"] == ["abc12", "zz9"], "oppgradert: gamal matte.v8.sett migrert (v9.0: til trinn 10)")
         vent(pg, "navigator.serviceWorker.controller !== null"); pg.wait_for_timeout(300)
-        keys = pg.evaluate("caches.keys()"); sjekk("matte-v17" in keys and "matte-v16" not in keys and "matte-v15" not in keys and "matte-v14" not in keys and "matte-v13" not in keys and "matte-v12" not in keys and "matte-v11" not in keys and "anna-app" in keys, "ny SW tek over, slettar berre eigne gamle cachar: " + str(keys))
+        keys = pg.evaluate("caches.keys()"); sjekk("matte-v18" in keys and "matte-v17" not in keys and "matte-v16" not in keys and "matte-v15" not in keys and "matte-v14" not in keys and "matte-v13" not in keys and "matte-v12" not in keys and "matte-v11" not in keys and "anna-app" in keys, "ny SW tek over, slettar berre eigne gamle cachar: " + str(keys))
         pg.click("text=Lukk"); sjekk(pg.locator("text=Fullfør profilen din").count() == 0 and json.loads(lagring(pg)["matte.v8.profil"])["kortLukka"] == 1, "kort lukka éin gong")
         pg.reload(); pg.wait_for_selector("text=Om appen"); pg.click("text=Lukk"); pg.reload(); pg.wait_for_selector("text=Om appen")
         sjekk(pg.locator("text=Fullfør profilen din").count() == 0, "profilkortet kjem ikkje att etter to lukkingar")
@@ -549,8 +549,8 @@ def p4():
         pg.evaluate("s => { history.pushState({ s }, ''); dispatchEvent(new PopStateEvent('popstate', { state: { s } })); }", "motprove"); pg.wait_for_timeout(200)
         sjekk("Hei, Ida!" in pg.inner_text("main") and "Førebuing" not in pg.inner_text("main"), "A1: ukjend skjerm «motprove» fell tilbake til Heim")
         # Min kunnskap
-        pg.click("#nav >> text=Min kunnskap"); pg.wait_for_selector("text=Måloppnåing mot læreplanen"); h1_ein(pg, "Min kunnskap"); txt = pg.inner_text("main")
-        sjekk(all(x in txt for x in ["Måloppnåing mot læreplanen", "Dette viser kva du har dokumentert i denne appen", "MAT01-06", "Tal", "Oppgåvetypar"]) and not re.search(r"tentamen|eksamen|karakter|nedteljing|førebuing|prøve", txt, re.I), "Min kunnskap: samandrag, måloppnåing, tal, kvalitativ del, utan tentamen, eksamen, karakter og førebuing")
+        pg.click("#nav >> text=Min kunnskap"); pg.wait_for_selector("text=Måloppnåing mot kompetansemåla"); h1_ein(pg, "Min kunnskap"); txt = pg.inner_text("main")
+        sjekk(all(x in txt for x in ["Måloppnåing mot kompetansemåla", "Dette viser kva du har dokumentert i denne appen", "MAT01-06", "Tal", "Oppgåvetypar"]) and not re.search(r"tentamen|eksamen|karakter|nedteljing|førebuing|prøve", txt, re.I), "Min kunnskap: samandrag, måloppnåing, tal, kvalitativ del, utan tentamen, eksamen, karakter og førebuing")
         for w in ["XP", "poengsum", "nivå 1", "level", "trofé"]: sjekk(w.lower() not in txt.lower(), "Min kunnskap utan «%s»" % w)
         alle_kontrollar_har_namn(pg, "Min kunnskap"); trykkflater(pg, "Min kunnskap"); utan_overflow(pg, "Min kunnskap 360")
         pg.locator("details.maal summary").first.click(); sjekk("etter 10. trinn" in pg.inner_text("details.maal[open]"), "mål: ordrett tekst og etterTrinn i utvidbar seksjon")
@@ -563,7 +563,7 @@ def p4():
         skjerm = pg.inner_text(".rapport"); mk = pg.evaluate("(async () => { const T = await import('./js/tilstand.js'); const S = JSON.parse(localStorage.getItem('matte.v8')); return T.kunnskap(S, 10, T.idag(), S.eigen, S.kladd).mengd.svar; })()")
         sjekk(("Oppgåver\t%d" % mk) in skjerm or ("Oppgåver %d" % mk) in skjerm or ("%d svar" % mk) in skjerm, "rapport: same tal som Min kunnskap (%d svar)" % mk)
         for sek in ["Datoar, førebuing og plan", "Tentamen og eksamen\n", "Eigenvurderingar og kladd-markeringar"]: sjekk(sek not in skjerm, "A1: rapporten har ikkje seksjonen «%s»" % sek.strip())
-        for sek in ["Samandrag og nøkkeltal", "Innsikt", "Måloppnåing mot læreplanen", "Kompetanse per tema og kapittel", "Oppgåvetypar", "Fleirval og fritekst", "Typiske feil med tips", "Utvikling", "Neste steg", "Slik er tala rekna ut", "Metode, avgrensingar og personvern", "Vilkår, ansvar og opphav", "Vedlegg A: Om appen", "Regelboka: slik er tala rekna ut"]:
+        for sek in ["Samandrag og nøkkeltal", "Innsikt", "Måloppnåing mot kompetansemåla", "Kompetanse per tema og kapittel", "Oppgåvetypar", "Fleirval og fritekst", "Typiske feil med tips", "Utvikling", "Neste steg", "Slik er tala rekna ut", "Metode, avgrensingar og personvern", "Vilkår, ansvar og opphav", "Vedlegg A: Om appen", "Regelboka: slik er tala rekna ut"]:
             sjekk(sek in skjerm, "rapport: seksjon «%s»" % sek)
         omtekst = pg.evaluate("(async () => (await import('./js/tekst.js')).omAppenTekst(10))()")
         manglar = [l for l in omtekst.split("\n") if l.strip() and l.replace("• ", "").split(" | ")[0].strip()[:60] not in skjerm.replace("\t", " | ")]
@@ -734,7 +734,7 @@ def p5():
         pg.click("text=Øv heile kapittelet"); pg.wait_for_selector(".oppgkort"); fmt = []
         for i in range(10): fmt.append("mc" if pg.locator(".opts.mc").count() else "ft"); sjekk7(pg, "kapitteløving 7") if i == 0 else None; svar_kort(pg); pg.wait_for_timeout(30); pg.click("#s-neste"); pg.wait_for_timeout(140)
         sjekk(3 <= fmt.count("mc") <= 7, "kapitteløving 7: fleirval og fritekst blanda (%d av 10)" % fmt.count("mc"))
-        pg.click("#nav >> text=Min kunnskap"); pg.wait_for_selector("text=Måloppnåing mot læreplanen"); h1_ein(pg, "Min kunnskap 7")
+        pg.click("#nav >> text=Min kunnskap"); pg.wait_for_selector("text=Måloppnåing mot kompetansemåla"); h1_ein(pg, "Min kunnskap 7")
         sjekk(pg.locator("section[aria-labelledby=mk-m] > details.maal").count() == 11, "Min kunnskap 7: 11 mål etter 7. trinn (v9.1 4d, R38: forventninga var sju før MAT01-06-lista vart fullført i 4a/4b)"); sjekk("Repetisjon frå 7. trinn" not in pg.inner_text("main"), "ingen repetisjonsdel på 7. trinn"); sjekk7(pg, "Min kunnskap 7")
         alle_kontrollar_har_namn(pg, "Min kunnskap 7"); trykkflater(pg, "Min kunnskap 7"); utan_overflow(pg, "Min kunnskap 7 360")
         pg.click("#lag-rapport"); pg.click("#r-lag"); pg.wait_for_selector(".rapport"); sjekk7(pg, "Rapport 7 (utan vilkårsteksten)", ".rapport", ["#rv-vilkaar"])
@@ -809,15 +809,15 @@ def v9a():
         pg.goto(base + "/"); velkomst(pg, namn="Ola", trinn=10); opne7(pg); pg.evaluate("window.__utanOmstart = 1")
         # AK1
         pg.click("button[aria-label=Innstillingar]"); pg.wait_for_selector("#p-trinn-7")
-        sjekk(pg.locator("fieldset.trinnval input[type=radio][name=p-trinn]").count() == 2, "AK1: to radioknappar i ei gruppe")
+        sjekk(pg.locator("fieldset.trinnval input[type=radio][name=p-trinn]").count() == 4, "AK1: fire radioknappar i ei gruppe (v9.2: 7., 8., 9. og 10. trinn)")
         sjekk(pg.locator("label[for=p-trinn-7]").inner_text().strip() == "7. trinn" and pg.locator("label[for=p-trinn-10]").inner_text().strip() == "10. trinn" and pg.locator("fieldset.trinnval legend").inner_text().strip() == "Klassetrinn", "AK1: synlege etikettar og legend «Klassetrinn»")
-        sjekk("Alt du har gjort på begge trinn blir teke vare på" in pg.inner_text("main"), "A4: kort forklaring under valet"); sjekk(pg.is_checked("#p-trinn-10"), "10. trinn er valt før byte")
+        sjekk("Alt du har gjort på alle trinn blir teke vare på" in pg.inner_text("main"), "A4: kort forklaring under valet"); sjekk(pg.is_checked("#p-trinn-10"), "10. trinn er valt før byte")
         alle_kontrollar_har_namn(pg, "Innstillingar med trinnval"); utan_overflow(pg, "Innstillingar med trinnval 360")
         pg.click("label[for=p-trinn-7]"); pg.wait_for_timeout(100); sjekk(pg.locator("dialog").count() == 0, "AK1: byte utan stadfestingsdialog")
         vent(pg, "document.getElementById('sr-live').textContent === 'Du øver no på 7. trinn'"); sjekk(pg.get_attribute("#sr-live", "aria-live") == "polite", "AK1: bytet blir kunngjort via aria-live («Du øver no på 7. trinn»)")
         sjekk(pg.evaluate("window.__utanOmstart") == 1, "AK1: byte utan omstart av sida"); sjekk(json.loads(lagring(pg)["matte.v8.profil"])["trinn"] == 7, "AK1: valet er lagra i profilen")
         sjekk(pg.is_checked("#p-trinn-7") and pg.evaluate("document.activeElement && document.activeElement.id") == "p-trinn-7", "AK1: fokus står på den valde radioknappen etter byte")
-        pg.keyboard.press("ArrowDown"); vent(pg, "document.getElementById('sr-live').textContent === 'Du øver no på 10. trinn'")
+        for nesteT in (8, 9, 10): pg.keyboard.press("ArrowDown"); vent(pg, "document.getElementById('sr-live').textContent === 'Du øver no på %d. trinn'" % nesteT)  # v9.2: 7 → 8 → 9 → 10 med piltast
         sjekk(json.loads(lagring(pg)["matte.v8.profil"])["trinn"] == 10, "AK1: tastatur (piltast i radiogruppa) byter trinn")
         pg.click("#nav >> text=Heim"); sjekk("10. trinn" in pg.inner_text("main") or "10.\u2011klassing" in pg.inner_text("main") or True, "Heim etter byte")
         # AK4 a: Sveip-kort etter hint på 10 → 7 → tilbake
@@ -916,7 +916,7 @@ def v9b_skjermar(pg, tr, ut):
     v9b_gaa(pg, "minefeil"); main = pg.inner_text("main")
     sjekk(K["namn"] in main and A["namn"] not in main, "AK2 Mine feil (%d): berre feil frå trinnet (%s, ikkje %s)" % (tr, K["namn"], A["namn"])); ut["minefeil"] = True
     # Min kunnskap
-    pg.click("#nav >> text=Min kunnskap"); pg.wait_for_selector("text=Måloppnåing mot læreplanen"); main = pg.inner_text("main")
+    pg.click("#nav >> text=Min kunnskap"); pg.wait_for_selector("text=Måloppnåing mot kompetansemåla"); main = pg.inner_text("main")
     nmaal = pg.evaluate("(async t => (await import('./js/lareplan.js')).maalFor(t).length)(%d)" % tr); n = len(S_(pg)["log"])
     nt = pg.evaluate("(async t => { const T = await import('./js/tilstand.js'); return T.kunnskap(JSON.parse(localStorage.getItem('matte.v8')), t, T.idag()).mengd.svar; })(%d)" % tr)
     sjekk(tt in pg.inner_text(".trinnmerke") and ("svart på %d oppgåver" % nt) in main and nt >= K["svar"], "AK2 Min kunnskap (%d): trinnmerke og tal svar for trinnet (%d)" % (tr, nt))
@@ -930,7 +930,7 @@ def v9b_skjermar(pg, tr, ut):
     sjekk("Felles og trinnavhengige data" in main and all(x in main for x in ("tekststorleik", "repetisjonsminne", "Mine feil", "milepælar")), "B2 regelbok (%d): lista over felles og trinnavhengige data" % tr); ut["regelbok"] = True
     # Innstillingar
     pg.click("button[aria-label=Innstillingar]"); pg.wait_for_selector("text=Sikkerheitskopi")
-    sjekk(pg.is_checked("#p-trinn-%d" % tr) and "begge trinn" in pg.inner_text("main"), "AK2 Innstillingar (%d): valt trinn er avkryssa, tekstane gjeld begge trinn" % tr); ut["innstillingar"] = True
+    sjekk(pg.is_checked("#p-trinn-%d" % tr) and "alle trinn" in pg.inner_text("main"), "AK2 Innstillingar (%d): valt trinn er avkryssa, tekstane gjeld alle trinn" % tr); ut["innstillingar"] = True
 def v9b_rapport(pg, tr, ut_dir, namn):
     """AK11: rapport og PDF gjeld aktivt trinn, har trinnet i tittel og innhald og inneheld ingen data frå det andre trinnet. Namn ikkje i filnamn eller metadata."""
     import subprocess, shutil
@@ -1384,7 +1384,10 @@ def v9v():
         sjekk(json.dumps({k: v for k, v in st.items() if k not in ("rev", "trinn")}) == lagra0, "AK15: ingen data er sletta eller endra")
         pg.click("#nav >> text=Sveip"); pg.wait_for_selector("#kortplass .oppgkort")
         sjekk(tq(pg) == tekst and len(logg(pg)) == n0, "AK16: det pågåande kortet er ikkje bytt ut ved byte av vanskegrad")
-        ferdig(pg); ny = logg(pg)[n0:]; sjekk(len(ny) == 1 and ny[0].get("v") == "B", "AK16: kortet blir logga éin gong med vanskegrada det vart laga med (B) %s" % [e.get("v") for e in ny])
+        ferdig(pg); ny = logg(pg)[n0:]
+        # B2: forventa vanskegrad er den typen faktisk blir laga på ved valt B (kapittelvanskegrada). På 10. trinn er kapittel v3 «blanda»: 14.5 og p.geo.volum finst berre på C og blir laga på C òg ved valt B (AK16-fallback). Ei fast forventning «B» feila difor når det første kortet var éin av desse to typane.
+        venta_b = pg.evaluate("async gs => { const M = await import('./js/motor.js'); return gs.map(g => M.vanskeForType(10, g, 'B')); }", [e["g"] for e in ny])
+        sjekk(len(ny) == 1 and len(venta_b) == 1 and ny[0].get("v") == venta_b[0] and venta_b[0] is not None, "AK16: kortet blir logga éin gong med vanskegrada det vart laga med (B, eller næraste i kapittel med fallback) %s / venta %s (diagnose: typar/vanskegrad %s, tekst før «%s», tekst no «%s», logg før %d, logg no %d)" % ([e.get("v") for e in ny], venta_b, [(e.get("g"), e.get("v")) for e in ny], tekst[:60], tq(pg)[:60], n0, len(logg(pg))))
         for _ in range(3): pg.click("#s-neste"); pg.wait_for_timeout(150); ferdig(pg)
         ny = logg(pg)[n0 + 1:]; venta = pg.evaluate("async gs => { const M = await import('./js/motor.js'); return gs.map(g => M.vanskeForType(10, g, 'C')); }", [e["g"] for e in ny])
         sjekk(len(ny) >= 2 and [e.get("v") for e in ny] == venta and "C" in venta, "AK16: nye kort etter bytet er på vanskegrad C (eller næraste i kapittel med fallback) %s / %s" % ([e.get("v") for e in ny], venta))
@@ -1424,7 +1427,7 @@ def v91k():
         ctx = b.new_context(viewport={"width": 360, "height": 740}, has_touch=True); ov = Overvak(ctx, base); pg = ctx.new_page()
         pg.goto(base + "/"); velkomst(pg, namn="Ola", trinn=10)
         info = pg.evaluate(INFO_JS); k10 = info["10"]; kl10 = set(k10["kl"]); k7 = info["7"]
-        sjekk(len(k10["kl"]) == 84 and len(k7["kl"]) == 3, "kladdtypar rekna i nettlesaren: 84 på 10. trinn og 3 på 7. trinn (%d, %d)" % (len(k10["kl"]), len(k7["kl"])))
+        sjekk(len(k10["kl"]) == 92 and len(k7["kl"]) == 3, "kladdtypar rekna i nettlesaren: 92 på 10. trinn og 3 på 7. trinn (%d, %d)" % (len(k10["kl"]), len(k7["kl"])))
         # kapittel med enkle kladdtypar (fleirval eller tal) og minst 2 typar
         per = {}
         for id in k10["kl"]: per.setdefault(k10["kap"][id], []).append(id)
@@ -1581,7 +1584,7 @@ def eining_ein(b, base, namn, opts, touch, tabell):
     S = S_(pg); pr = json.loads(lagring(pg)["matte.v8.profil"])
     sjekk(pg.locator("text=Kom i gang").count() == 0 and pr["trinn"] == 10, namn + ": oppgradering frå v8.0 utan velkomst, profilen står på 10. trinn")
     sjekk(len(S["log"]) == len(gS["log"]) and [e["t"] for e in S["log"]] == [e["t"] for e in gS["log"]] and all(e.get("k") in ("ukjend", 10) for e in S["log"]), namn + ": alle %d loggpostar er med og ligg under 10. trinn" % len(gS["log"]))
-    sjekk(S["schema"] == 12 and S["trinn"]["10"]["vanske"] == "B" and S["trinn"]["7"]["vanske"] == "B" and not any("v" in e for e in S["log"]), namn + ": vanskegrad B på begge trinn, gamle postar blir lesne som B utan omskriving")
+    sjekk(S["schema"] == 13 and all(S["trinn"][k]["vanske"] == "B" for k in ("7", "8", "9", "10")) and not any("v" in e for e in S["log"]), namn + ": vanskegrad B på alle trinn (schema 13), gamle postar blir lesne som B utan omskriving")
     sjekk(all(d in S["trinn"]["10"]["days"] for d in gS["days"]) and S["trinn"]["7"]["days"] == [] and S["theme"] == gS["theme"] and S["fs"] == gS["fs"], namn + ": aktive dagar under 10. trinn, 7. trinn startar tomt, innstillingane er med")
     st7 = pg.evaluate(EIN_STATUS, 7); sjekk(st7["n"] == 0 and "\"grupper\":{}" in st7["feil"] and st7["streak"] is None, namn + ": ingenting frå v8 er synleg på 7. trinn")
     pg.evaluate("() => { const S = JSON.parse(localStorage.getItem('matte.v8')); S.fs = 1; localStorage.setItem('matte.v8', JSON.stringify(S)); }"); pg.reload(); pg.wait_for_selector("text=Om appen")
@@ -1637,6 +1640,9 @@ def eining_ein(b, base, namn, opts, touch, tabell):
     sjekk(len(ny) >= 2 and [e.get("v") for e in ny] == venta and "C" in venta, namn + ": Sveip gir vanskegrad C etter bytet %s" % [e.get("v") for e in ny])
     pg.click("#nav >> text=Øv meir"); pg.click("button.crow >> nth=0"); pg.click("text=Øv heile kapittelet"); pg.wait_for_selector(".oppgkort"); n1 = len(S_(pg)["log"])
     for _ in range(6):
+        # B2: vent til kortet er klart (svarfelt eller alternativ er aktive) før svaret blir gitt. Utan ventinga vart kort hoppa over utan svar når kortet enno ikkje var klart, og testen fekk då færre enn to loggførte kort (sett to gonger i B2, ikkje reprodusert i isolerte køyringar).
+        try: pg.wait_for_selector("#kortplass .oppgkort .opts.mc .alt:not([disabled]), #kortplass .oppgkort .ftsvar input:not([disabled]), #kortplass .oppgkort .delar input:not([disabled])", timeout=4000)
+        except Exception: pass
         ein_ferdig(pg)
         if len(S_(pg)["log"]) - n1 >= 3: break
         pg.click("#s-neste") if pg.locator("#s-neste").count() else None; pg.wait_for_timeout(200)
@@ -1751,6 +1757,182 @@ def einingar():
         b.close()
     s.shutdown(); RES["matrise"].append("Chromium · 320 og 412 · einingstestar i tests.html")
 
+def v92():
+    """v9.2: fire trinn (7, 8, 9, 10). Velkomst og trinnval, Sveip og Øv meir (kladdfri/kladd), Min kunnskap og rapport med kompetansemål, trinnbyte (7 → 8 → 9 → 10 → 7,
+    byte midt i oppgåve, 60 tilfeldige byte), import av v9.1-sikkerheitskopi, oppgradering frå v9.1-data (schema 12), layout 320/360/412."""
+    s = server(); base = "http://127.0.0.1:%d" % s.server_port
+    TT = (7, 8, 9, 10)
+    def logg(pg): return S_(pg).get("log", [])
+    def ferdig(pg):
+        for _ in range(4):
+            pg.keyboard.press("Escape"); svar_kort(pg); pg.wait_for_timeout(60)
+            if not pg.locator("#kortplass .oppgkort .opts.mc .alt:not([disabled]), .oppgkort .ftsvar input:not([disabled]), .oppgkort .delar input:not([disabled])").count(): break
+        pg.keyboard.press("Escape")
+    def sveip(pg, n):
+        pg.click("#nav >> text=Sveip"); pg.wait_for_selector("#kortplass .oppgkort")
+        for i in range(n):
+            ferdig(pg); pg.click("#s-neste"); pg.wait_for_timeout(120)
+    def byt(pg, t):
+        if not pg.locator("#p-trinn-%d" % t).count(): pg.click("button[aria-label=Innstillingar]"); pg.wait_for_selector("#p-trinn-%d" % t)
+        if pg.is_checked("#p-trinn-%d" % t): return
+        pg.click("label[for=p-trinn-%d]" % t); vent(pg, "document.getElementById('sr-live').textContent === 'Du øver no på %d. trinn'" % t)
+    def skjerm(pg, namn):
+        pg.evaluate("n => { history.pushState({ s: n }, ''); dispatchEvent(new PopStateEvent('popstate', { state: { s: n } })); }", namn); pg.wait_for_timeout(250)
+    def kapittel(pg, cid):
+        pg.evaluate("c => { history.pushState({ s: 'kapittel', a: c }, ''); dispatchEvent(new PopStateEvent('popstate', { state: { s: 'kapittel', a: c } })); }", cid); pg.wait_for_selector("text=Øv heile kapittelet")
+    def tilstand(pg):
+        S = S_(pg); return json.dumps({"log": S["log"], "dagar": {k: S["trinn"][k]["days"] for k in sorted(S["trinn"])}, "vanske": {k: S["trinn"][k]["vanske"] for k in sorted(S["trinn"])},
+                                      "feilSkjult": {k: S["trinn"][k]["feilSkjult"] for k in sorted(S["trinn"])}, "milepael": {k: S["trinn"][k]["milepael"] for k in sorted(S["trinn"])}}, sort_keys=True)
+    INFO = """async () => { const M = await import('./js/motor.js'), T = await import('./js/tilstand.js'), L = await import('./js/lareplan.js'); const ut = {};
+      for (const tr of [7, 8, 9, 10]) { const pool = L.oppgavetyparFor(tr), kl = T.kladdtyparFor(tr); ut[tr] = { pool, kl, kap: L.kapittelFor(tr).map(c => c.id), nmaal: L.maalFor(tr).length, nkap: L.kapittelFor(tr).length, maal: L.maalFor(tr).map(m => [m.id, m.tekst, m.opphav]), rep: T.repetisjonTrinn(tr),
+        kapKl: Object.fromEntries(L.kapittelFor(tr).map(c => [c.id, kl.filter(id => M.TYPE[id].kapittel === c.id)])) }; } return ut; }"""
+    with sync_playwright() as p:
+        b = start_ch(p)
+        ctx = b.new_context(viewport={"width": 360, "height": 740}, has_touch=True); ov = Overvak(ctx, base, ("Ola",)); pg = ctx.new_page()
+        # ---- velkomst med fire trinn ----
+        pg.goto(base + "/"); pg.wait_for_selector("text=Kom i gang"); pg.click("text=Kom i gang"); pg.fill("#v-namn", "Ola"); pg.click("button:has-text('Neste')")
+        if pg.locator("#v-namn-e").count(): pg.click("button:has-text('Neste')")
+        sjekk(pg.locator("[id^=v-trinn-]:not([id=v-trinn-h])").count() == 4 and all(pg.locator("#v-trinn-%d" % t).count() == 1 for t in TT), "v9.2 velkomst: fire trinn å velje mellom")
+        sjekk(all(("Kompetansemål etter %d. trinn: %d" % (t, n)) in pg.inner_text("#v-trinn-%d" % t) for t, n in zip(TT, (11, 10, 11, 11))), "v9.2 velkomst: trinnkorta viser «Kompetansemål etter N. trinn: antal» (11, 10, 11, 11)")
+        pg.click("#v-trinn-8"); sjekk(pg.locator("#v-trinn-prog").count() == 0 and "rogresjon" not in pg.inner_text("main") and "appens eiga tolking" not in pg.inner_text("main"), "v9.2 velkomst: 8. trinn har ingen progresjonsmerknad")
+        utan_overflow(pg, "velkomst trinnval 360"); alle_kontrollar_har_namn(pg, "velkomst trinnval")
+        pg.click("button:has-text('Neste')"); pg.click("#v-start"); pg.wait_for_selector("#topptrinn")
+        sjekk(json.loads(lagring(pg)["matte.v8.profil"])["trinn"] == 8 and pg.inner_text("#topptrinn").strip().endswith("8. trinn"), "v9.2: valt trinn (8) blir lagra og vist på Heim")
+        info = pg.evaluate(INFO)
+        sjekk([len(info[str(t)]["pool"]) for t in TT] == [61, 148, 221, 294] and [len(info[str(t)]["kl"]) for t in TT] == [3, 28, 57, 92], "v9.2 (B1): pooler og kladdtypar rekna i nettlesaren (61/148/221/294 og 3/28/57/92)")
+        # ---- Innstillingar: fire radioknappar, same informasjon for alle trinn ----
+        pg.click("button[aria-label=Innstillingar]"); pg.wait_for_selector("#p-trinn-8")
+        sjekk(pg.locator("input[type=radio][name=p-trinn]").count() == 4 and pg.is_checked("#p-trinn-8"), "v9.2 Innstillingar: fire radioknappar, 8. trinn valt")
+        sjekk("alle trinn" in pg.inner_text("#p-trinn-f") and "rogresjon" not in pg.inner_text("main") and ("Kompetansemål etter 8. trinn: %d" % info["8"]["nmaal"]) in pg.inner_text("#p-trinn-info") and ("Oppgåvetypar på trinnet: %d" % len(info["8"]["pool"])) in pg.inner_text("#p-trinn-info"), "v9.2 Innstillingar: same informasjon for alle trinn (mål, typar, vanskegrad), ingen progresjonsmerknad")
+        utan_overflow(pg, "Innstillingar 360"); alle_kontrollar_har_namn(pg, "Innstillingar fire trinn")
+        # ---- Sveip, Øv meir og Min kunnskap på 8. og 9. trinn ----
+        for tr in (8, 9):
+            byt(pg, tr); i = info[str(tr)]; pool = set(i["pool"]); kl = set(i["kl"]); n0 = len(logg(pg))
+            sveip(pg, 6); ny = logg(pg)[n0:]
+            sjekk(len(ny) >= 5 and all(e["k"] == tr and e["g"] in pool and e["g"] not in kl and not e.get("kl") for e in ny), "v9.2 Sveip %d: %d kort frå poolen, ingen kladdtypar, logga med k = %d" % (tr, len(ny), tr))
+            sjekk(all(e.get("v") in ("A", "B", "C") for e in ny), "v9.2 Sveip %d: svar logga med vanskegrad" % tr)
+            utan_overflow(pg, "Sveip %d 360" % tr)
+            skjerm(pg, "heim"); sjekk(pg.inner_text("#topptrinn").strip().endswith("%d. trinn" % tr), "v9.2 Heim %d: trinnmerke" % tr)
+            pg.click("#nav >> text=Øv meir"); pg.wait_for_selector("text=Dette bør du øve på no")
+            sjekk(pg.locator(".crow .merke").count() == i["nkap"], "v9.2 Øv meir %d: %d kapittel" % (tr, i["nkap"])); utan_overflow(pg, "Øv meir %d 360" % tr)
+            cid = max(i["kapKl"], key=lambda c: len(i["kapKl"][c])); kapittel(pg, cid)
+            sjekk(pg.locator("#kladd-gruppe h2").inner_text() == "Oppgåver som krev kladd" and pg.locator("#kladd-gruppe .kladdrad").count() == len(i["kapKl"][cid]), "v9.2 Øv meir %d: gruppa «Oppgåver som krev kladd» har %d typar i kapittelet" % (tr, len(i["kapKl"][cid])))
+            n1 = len(logg(pg)); ny = []
+            for kn in range(pg.locator("#kladd-gruppe .btn.sm").count()):  # første kladdtype som lèt seg svare på med svar_kort (nokre har to svarfelt)
+                if kn: kapittel(pg, cid)
+                pg.locator("#kladd-gruppe .btn.sm").nth(kn).click(); pg.wait_for_selector(".oppgkort")
+                if kn == 0:
+                    sjekk("kladdeark" in pg.inner_text(".oppgkort") and "papir og blyant" in pg.inner_text(".oppgkort"), "v9.2 Øv meir %d: kladdoppgåva viser infoteksten om papir og blyant" % tr)
+                    sjekk(pg.locator("canvas, textarea, [contenteditable=true], .kladdark, #kladd-ark").count() == 0, "v9.2 Øv meir %d: ingen digital kladdefunksjon" % tr)
+                ferdig(pg); pg.wait_for_timeout(300); ny = logg(pg)[n1:]
+                if ny: break
+            sjekk(len(ny) >= 1 and all(e["k"] == tr and e.get("kl") == 1 and "v" not in e and e["g"] in kl for e in ny), "v9.2 Øv meir %d: kladdsvar logga med kl: 1, utan vanskegrad, på trinn %d %s" % (tr, tr, ny[:2]))
+            # Min kunnskap
+            pg.click("#nav >> text=Min kunnskap"); pg.wait_for_selector("section[aria-labelledby=mk-m]"); main = pg.inner_text("main")
+            sjekk(("Måloppnåing mot kompetansemåla etter %d. trinn" % tr) in main and "rogresjon" not in main and "appens eiga tolking" not in main and pg.locator("#mk-prog").count() == 0, "v9.2 Min kunnskap %d: «Måloppnåing mot kompetansemåla etter %d. trinn», ingen progresjonsmerknad" % (tr, tr))
+            sjekk(pg.locator("section[aria-labelledby=mk-m] > details.maal").count() == i["nmaal"], "v9.2 Min kunnskap %d: %d kompetansemål" % (tr, i["nmaal"]))
+            pg.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)"); main = pg.inner_text("main")
+            sjekk(all(tekst in main and ("(etter %d. trinn)" % tr) in main for _, tekst, _ in i["maal"]) and all(("Repetisjon frå %d. trinn" % rt) in main for rt in i["rep"]) and "Målteksten er omsett til nynorsk" in main and "Ordlyden er ikkje kontrollert ordrett mot udir.no." in main and "Appen kan vurdere målet: delvis" in main, "v9.2 Min kunnskap %d: alle måltekstane, repetisjon frå %s, opphavsmerknad og vurderbar-merking" % (tr, i["rep"]))
+            utan_overflow(pg, "Min kunnskap %d 360" % tr); alle_kontrollar_har_namn(pg, "Min kunnskap %d" % tr)
+            # Rapport
+            pg.click("#lag-rapport"); pg.click("#r-lag"); pg.wait_for_selector(".rapport"); r = pg.inner_text(".rapport")
+            sjekk(("Mattesveip – Status i matematikk, %d. trinn" % tr) in r and ("Måloppnåing mot kompetansemåla etter %d. trinn" % tr) in r and "rogresjon" not in r, "v9.2 rapport %d: trinnet i tittel og same oppbygging som på 7. og 10. trinn" % tr)
+            sjekk(all(("%s: %s" % (mid, tekst)) in r for mid, tekst, _ in i["maal"]) and all(("Repetisjon frå %d. trinn" % rt) in r for rt in i["rep"]), "v9.2 rapport %d: alle %d kompetansemål med ID og tekst, og repetisjon frå %s" % (tr, i["nmaal"], i["rep"]))
+            pg.keyboard.press("Escape"); skjerm(pg, "heim")
+            skjerm(pg, "omappen"); pg.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)"); om = pg.inner_text("main")
+            sjekk(("øve på matematikk på %d. trinn" % tr) in om and all(tekst in om for _, tekst, _ in i["maal"]) and "Ordlyden er ikkje kontrollert ordrett mot udir.no." in om and ("Appen bruker måla etter %d. trinn" % tr) in om and "rogresjon" not in om and "Dekte kompetansemål" in om, "v9.2 Om appen %d: trinnavhengig tekst, alle måla, ordlyden er ikkje kontrollert ordrett, ingen progresjonsmål" % tr)
+        ov.rapport("v9.2 trinn 8 og 9 (360)")
+        # 10. og 7. trinn: same oppbygging, 11 kompetansemål
+        for tr in (10, 7):
+            byt(pg, tr); pg.click("#nav >> text=Min kunnskap"); pg.wait_for_selector("text=Måloppnåing mot kompetansemåla"); main = pg.inner_text("main")
+            sjekk(pg.locator("#mk-prog").count() == 0 and "rogresjon" not in main and ("Måloppnåing mot kompetansemåla etter %d. trinn" % tr) in main and pg.locator("section[aria-labelledby=mk-m] > details.maal").count() == 11, "v9.2 Min kunnskap %d: 11 kompetansemål og same overskrift som på 8. og 9. trinn" % tr)
+        # ---- byte midt i oppgåve ----
+        byt(pg, 9); pg.click("#nav >> text=Øv meir"); pg.wait_for_selector("text=Dette bør du øve på no"); pg.click("button.crow >> nth=0"); pg.click("text=Øv heile kapittelet"); pg.wait_for_selector(".oppgkort")
+        svar_kort(pg); pg.wait_for_timeout(60); pg.click("#s-neste"); pg.wait_for_timeout(150); nr = kortnr(pg); tq = pg.locator(".oppgkort .tq").first.inner_text(); f0 = tilstand(pg)
+        byt(pg, 8); pg.click("#nav >> text=Øv meir"); pg.wait_for_selector("text=Dette bør du øve på no")
+        sjekk(tilstand(pg) == f0, "v9.2 byte under pågåande oppgåve: ingen data endra (logg, dagar, vanskegrad, milepælar)")
+
+        byt(pg, 9); pg.click("#nav >> text=Øv meir"); pg.wait_for_selector("#hald-fram"); pg.click("#hald-fram button"); pg.wait_for_selector(".oppgkort")
+        sjekk(kortnr(pg) == nr and pg.locator(".oppgkort .tq").first.inner_text() == tq, "v9.2 byte under pågåande oppgåve: 9. trinn tek opp att same kort (oppgåve %d)" % nr)
+        # ---- 7 → 8 → 9 → 10 → 7 ----
+        skjerm(pg, "heim"); byt(pg, 7); sveip(pg, 3); skjerm(pg, "heim"); byt(pg, 10); sveip(pg, 3); skjerm(pg, "heim"); f1 = tilstand(pg); lengd = len(logg(pg))
+        for t in (7, 8, 9, 10, 7):
+            byt(pg, t)
+        sjekk(tilstand(pg) == f1 and json.loads(lagring(pg)["matte.v8.profil"])["trinn"] == 7, "v9.2: 7 → 8 → 9 → 10 → 7 gir uendra logg, dagar, vanskegrad og milepælar")
+        # ---- 60 tilfeldige byte ----
+        import random; rnd = random.Random(920); k = 7; byte = 0
+        for _ in range(60):
+            t = rnd.choice(TT)
+            if t == k: continue
+            byt(pg, t); k = t; byte += 1
+            if byte % 15 == 0: sjekk(tilstand(pg) == f1, "v9.2: uendra tilstand etter %d tilfeldige trinnbyte" % byte)
+        sjekk(byte >= 40 and tilstand(pg) == f1 and json.loads(lagring(pg)["matte.v8.profil"])["trinn"] == k and len(logg(pg)) == lengd, "v9.2: %d tilfeldige trinnbyte utan datatap, profilen står på %d" % (byte, k))
+        # ---- skjermar viser korrekt trinn etter byte ----
+        for t in TT:
+            byt(pg, t)
+            for sk in ("heim", "ovmeir", "kunnskap", "minefeil", "omappen", "regelbok"):
+                skjerm(pg, sk)
+            skjerm(pg, "heim"); sjekk(pg.inner_text("#topptrinn").strip().endswith("%d. trinn" % t), "v9.2: Heim viser %d. trinn etter byte" % t)
+            pg.click("#nav >> text=Min kunnskap"); pg.wait_for_selector(".trinnmerke"); sjekk(("%d. trinn" % t) in pg.inner_text(".trinnmerke"), "v9.2: Min kunnskap viser %d. trinn" % t)
+        ov.rapport("v9.2 trinnbyte"); ctx.close()
+        # ---- oppgradering frå v9.1 (schema 12) og import av v9.1-sikkerheitskopi ----
+        ctx = b.new_context(viewport={"width": 360, "height": 740}, has_touch=True); pg = ctx.new_page(); pg.goto(base + "/manifest.webmanifest"); pg.wait_for_timeout(800); ov = Overvak(ctx, base, ("Ida",))  # manifest-sida gir 404 for favicon, som ikkje er frå appen
+        pools = pg.evaluate("(async () => { const L = await import('/js/lareplan.js'); return { 7: L.oppgavetyparFor(7), 10: L.oppgavetyparFor(10), kap: Object.fromEntries(L.oppgavetyparFor(10).map(id => [id, L.kapittelAv(id)])) }; })()")
+        lg = []
+        for tr in (7, 10):
+            for i, g in enumerate(pools[str(tr)][:30]):
+                for j in range(3): lg.append({"t": 1765000000000 + (i * 3 + j) * 61000 + tr * 1000, "g": g, "c": pools["kap"][g], "r": 0 if (i + j) % 4 == 0 else 2, "fmt": "mc" if j else "ft", "alt": 4, "k": tr, **({"v": "A"} if j == 1 else {})})
+        lg.sort(key=lambda e: e["t"]); tt = lambda d, v: {"days": d, "milepael": {"v": 1, "mv": 2, "status": {}, "utforska": {}, "hol": {}, "meldingarVist": 0, "stille": True}, "parkert": None, "feilSkjult": {}, "sisteTips": [], "vanske": v}
+        S12 = {"schema": 12, "profile": "haust", "dagens": "malretta", "theme": "dark", "fs": 1.15, "log": lg, "days": [], "tests": [], "vis": {"rekkje": True, "framgang": True, "namn": True}, "rev": 5, "feilFro": [], "trinn": {"7": tt(["2026-12-10", "2026-12-11"], "C"), "10": tt(["2026-12-01", "2026-12-02", "2026-12-03"], "A")}}
+        prof = {"namn": "Ida", "trinn": 7, "velkomstFerdig": True, "oppgradert": True, "kortLukka": 1}
+        pg.evaluate("d => { localStorage.clear(); localStorage.setItem('matte.v8', JSON.stringify(d[0])); localStorage.setItem('matte.v8.profil', JSON.stringify(d[1])); }", [S12, prof]); pg.goto(base + "/"); pg.wait_for_selector("#topptrinn")
+        S = S_(pg); sjekk(S["schema"] == 13 and S["log"] == lg and sorted(S["trinn"]) == ["10", "7", "8", "9"], "v9.2 oppgradering frå v9.1: schema 13, loggen uendra, fire trinn")
+        sjekk(set(["2026-12-10", "2026-12-11"]) <= set(S["trinn"]["7"]["days"]) and S["trinn"]["7"]["vanske"] == "C" and set(["2026-12-01", "2026-12-02", "2026-12-03"]) <= set(S["trinn"]["10"]["days"]) and S["trinn"]["10"]["vanske"] == "A", "v9.2 oppgradering: dagar (pluss dagar rekna frå loggen, som i v9.1) og vanskegrad på 7. og 10. trinn er bevarte")
+        sjekk(S["trinn"]["8"]["days"] == [] and S["trinn"]["9"]["days"] == [] and S["trinn"]["8"]["vanske"] == "B" and not any(e["k"] in (8, 9) for e in S["log"]), "v9.2 oppgradering: 8. og 9. trinn startar tomme")
+        sjekk(pg.inner_text("#topptrinn").strip().endswith("7. trinn") and json.loads(lagring(pg)["matte.v8.profil"])["namn"] == "Ida", "v9.2 oppgradering: profil og valt trinn (7) er uendra")
+        for tr in (7, 10):
+            byt(pg, tr); pg.click("#nav >> text=Min kunnskap"); pg.wait_for_selector("text=Måloppnåing mot kompetansemåla")
+            n = pg.evaluate("async t => { const T = await import('./js/tilstand.js'); return T.kunnskap(JSON.parse(localStorage.getItem('matte.v8')), t, T.idag()).mengd.svar; }", tr)
+            sjekk(("svart på %d oppgåver" % n) in pg.inner_text("main") and n == 90, "v9.2 oppgradering: Min kunnskap %d viser framgangen (90 svar)" % tr)
+        for tr in (8, 9):
+            byt(pg, tr); pg.click("#nav >> text=Min kunnskap"); pg.wait_for_selector("section[aria-labelledby=mk-m]"); sjekk("svart på 0 oppgåver" in pg.inner_text("main") or "Ikkje prøvd" in pg.inner_text("main"), "v9.2 oppgradering: %d. trinn viser ingen framgang frå andre trinn" % tr)
+        # v9.1-kopi (format 13)
+        kopi = {"app": "matte", "v": 13, "dato": "2026-12-16", "data": S12, "profil": {"namn": "", "trinn": 10, "velkomstFerdig": True}}
+        tmp = os.path.join(tempfile.mkdtemp(), "kopi-v91.json"); open(tmp, "w", encoding="utf-8").write(json.dumps(kopi))
+        pg.evaluate("() => { localStorage.clear(); }"); pg.goto(base + "/"); velkomst(pg, namn=None, trinn=9)
+        pg.click("button[aria-label=Innstillingar]"); pg.wait_for_selector("#k-fil"); pg.set_input_files("#k-fil", tmp); pg.wait_for_selector("text=Innhald i kopien")
+        sjekk("90 svar" in pg.inner_text("main") and "7. trinn: 90" not in pg.inner_text("main") or ("10. trinn: 90 svar" in pg.inner_text("main") and "7. trinn: 90 svar" in pg.inner_text("main")), "v9.2 import av v9.1-kopi: førehandsvising viser svar per trinn")
+        pg.click("main >> text=Hent kopien"); pg.click("dialog >> text=Hent kopien"); pg.wait_for_timeout(300); S = S_(pg)
+        sjekk(S["log"] == lg and S["trinn"]["7"]["vanske"] == "C" and S["trinn"]["10"]["vanske"] == "A" and "8" in S["trinn"] and "9" in S["trinn"] and S["schema"] == 13, "v9.2 import av v9.1-kopi: loggen og vanskegrad på 7. og 10. trinn uendra, fire trinn, schema 13")
+        pg.reload(); pg.wait_for_selector("#topptrinn"); sjekk(pg.inner_text("#topptrinn").strip().endswith("10. trinn"), "v9.2 import: profilen frå kopien (10. trinn) er teken i bruk")
+        ov.rapport("v9.2 oppgradering og import"); ctx.close()
+        # ---- layout 320, 360 og 412, 130 %: dei 16 nye typane frå v9.2 B1 (ingen horisontal rulling, alternativ tekst på figurar) ----
+        NYE_B_ID = ["n.reg.eigenskap", "n.reg.hovud", "n.tal.primbrok", "n.alg.figurmonster", "n.alg.figuruttrykk", "n.funk.lineartilbod", "n.funk.rep", "n.prog.forbetre", "n.geo.kongruens", "n.geo.figureigenskap", "n.geo.trekantulik", "n.geo.trekanttype", "n.geo.endreforut", "n.stat.misvisande", "n.stat.synspunkt", "n.prog.sannsyn"]
+        for vp in ((320, 568), (360, 740), (412, 915)):
+            ctx = b.new_context(viewport={"width": vp[0], "height": vp[1]}); ov = Overvak(ctx, base); pg = ctx.new_page(); pg.goto(base + "/"); velkomst(pg, namn=None, trinn=9)
+            pg.click("button[aria-label=Innstillingar]"); pg.click("text=130\u00a0%")
+            meta = pg.evaluate("async () => { const L = await import('/js/lareplan.js'); const T = await import('/js/tilstand.js'); return Object.fromEntries(%s.map(id => [id, [L.META[id][0], L.META[id][1], T.erKladdtype(9, id)]])); }" % json.dumps(NYE_B_ID))
+            for id in NYE_B_ID:
+                namn, cid, kl = meta[id]; kapittel(pg, cid)
+                sel = "button[aria-label='Øv på %s (krev kladd)']" % namn if kl else "button[aria-label='Øv på %s']" % namn
+                sjekk(pg.locator(sel).count() == 1, "v9.2 B1 %d: knapp for %s finst i kapittelet (%s)" % (vp[0], id, "kladd" if kl else "Sveip"))
+                pg.locator(sel).first.click(); pg.wait_for_selector(".oppgkort"); pg.wait_for_timeout(120)
+                utan_overflow(pg, "ny type %s %d 130 %%" % (id, vp[0]))
+                figs = pg.locator(".oppgkort svg")
+                if figs.count():
+                    sjekk(all(figs.nth(i).get_attribute("role") == "img" and len(figs.nth(i).get_attribute("aria-label") or "") > 20 for i in range(figs.count())), "v9.2 B1 %d: figuren i %s har role=img og alternativ tekst" % (vp[0], id))
+                pg.keyboard.press("Escape")
+            ov.rapport("v9.2 B1 nye typar layout %d" % vp[0]); ctx.close()
+        # ---- layout 320 og 412, 130 % ----
+        for vp in ((320, 568), (412, 915)):
+            ctx = b.new_context(viewport={"width": vp[0], "height": vp[1]}); ov = Overvak(ctx, base); pg = ctx.new_page(); pg.goto(base + "/"); velkomst(pg, namn="Abcdefghij Klmnopqrst Uvwxyzæøå Abcdefgh", trinn=9)
+            pg.click("button[aria-label=Innstillingar]"); pg.click("text=130\u00a0%"); utan_overflow(pg, "Innstillingar 4 trinn 130 %% %d" % vp[0])
+            pg.click("#nav >> text=Min kunnskap"); pg.wait_for_selector("section[aria-labelledby=mk-m]"); utan_overflow(pg, "Min kunnskap 9. trinn 130 %% %d" % vp[0]); h1_ein(pg, "Min kunnskap 9 %d" % vp[0]); skjerm(pg, "heim"); pg.wait_for_selector("#topptrinn")
+            sjekk(pg.evaluate("(() => { const a = document.getElementById('topptrinn').getBoundingClientRect(), t = document.querySelector('.top').getBoundingClientRect(); return a.right <= t.right + 1 && a.left >= t.left - 1; })()"), "v9.2: trinnmerket ligg innanfor topplinja (%d, 130 %%)" % vp[0])
+            ov.rapport("v9.2 layout %d" % vp[0]); ctx.close()
+        b.close()
+    s.shutdown(); RES["matrise"].append("Chromium · 320/360/412 · v9.2: fire trinn, velkomst, Sveip, Øv meir (kladd), Min kunnskap og rapport (kompetansemål), trinnbyte (7→8→9→10→7, midt i oppgåve, 60 tilfeldige), oppgradering frå v9.1-data, import av v9.1-kopi")
+
 def miljo():
     with sync_playwright() as p:
         ut = {}
@@ -1764,6 +1946,6 @@ def miljo():
 if __name__ == "__main__":
     k = sys.argv[1] if len(sys.argv) > 1 else "alle"
     if k == "miljo": miljo(); sys.exit(0)
-    for f in ({"ui": [ui], "oppgradering": [oppgradering], "einingar": [einingar], "ape": [ape], "kontaktark": [kontaktark], "p3": [p3], "tusen": [tusen], "p4": [p4], "d1": [d1], "p5": [p5], "a3": [a3], "v9a": [v9a], "v9b": [v9b], "v9d": [v9d], "v9v": [v9v], "v91k": [v91k], "eining": [eining], "mutasjon": [mutasjon], "d3": [d3], "e4": [e4], "fps": [fps], "alle": [einingar, ui, oppgradering, p3, p4, p5, a3, v9a, v9b, v9d, v9v, v91k, eining]}[k]): f()
+    for f in ({"ui": [ui], "oppgradering": [oppgradering], "einingar": [einingar], "ape": [ape], "kontaktark": [kontaktark], "p3": [p3], "tusen": [tusen], "p4": [p4], "d1": [d1], "p5": [p5], "a3": [a3], "v9a": [v9a], "v9b": [v9b], "v9d": [v9d], "v9v": [v9v], "v91k": [v91k], "eining": [eining], "v92": [v92], "mutasjon": [mutasjon], "d3": [d3], "e4": [e4], "fps": [fps], "alle": [einingar, ui, oppgradering, p3, p4, p5, a3, v9a, v9b, v9d, v9v, v91k, eining, v92]}[k]): f()
     print(json.dumps(RES, ensure_ascii=False))
     sys.exit(1 if RES["feila"] else 0)

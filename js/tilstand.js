@@ -217,7 +217,7 @@ export function hentProfil(lager) { return reinsProfil(lesJsonTrygt(lager, NOKKE
 /** Lagrar profil atomisk etter validering. Ugyldig verdi blir ikkje lagra. */
 export function lagreProfil(lager, p, iDag) {
   const r = reinsProfil(p); if (!r) return { ok: false, feil: [{ felt: "profil", tekst: "Profilen er ugyldig." }] };
-  if (p.trinn != null && r.trinn === null) return { ok: false, feil: [{ felt: "trinn", tekst: "Vel 7. eller 10. trinn." }] };
+  if (p.trinn != null && r.trinn === null) return { ok: false, feil: [{ felt: "trinn", tekst: "Vel 7., 8., 9. eller 10. trinn." }] };
   r.sistEndra = iDag; if (!r.oppretta) r.oppretta = iDag;
   const w = skrivJson(lager, NOKKEL_PROFIL, r); return w.ok ? { ok: true, profil: r } : { ok: false, feil: [{ felt: "lagring", tekst: "Klarte ikkje å lagre. Lagringsplassen kan vere full." }] };
 }
@@ -242,9 +242,9 @@ export function nullstillAlt(lager) { const k = []; for (let i = 0; i < lager.le
 // (parkert økt med kapittelval og fokus), feilSkjult (Mine feil), sisteTips. Repetisjonsminnet (sett/LRU) ligg per trinn i matte.v8.sett.
 export const TRINNFELT = ["days", "milepael", "parkert", "feilSkjult", "sisteTips", "vanske"];
 export const FELLESFELT = ["namn", "trinn", "theme", "fs", "vis"];
-export function gyldigK(k) { return k === 7 || k === 10; }
+export function gyldigK(k) { return TRINN.gyldige.indexOf(k) >= 0; }
 /** Trinnet til ein loggpost. «ukjend» (og manglande k i eldre data) blir lese som 10 og blir aldri skrive om. */
-export function kAv(e) { return e && e.k === 7 ? 7 : 10; }
+export function kAv(e) { return e && gyldigK(e.k) && e.k !== 10 ? e.k : 10; }
 /** Einaste kjelde for aktivt trinn. Tek profilen (eller lageret). Ingen annan modul les profil.trinn direkte. */
 export function aktivtTrinn(kjelde) {
   const p = kjelde && typeof kjelde.getItem === "function" ? hentProfil(kjelde) : kjelde;
@@ -328,7 +328,7 @@ export function byttTrinn(lager, S, nytt, parkert, iDag) {
 }
 
 // ===== MODUL: js/state/migrering.js =====
-export const SCHEMA_V7 = 12; /* v9.0 (A2): schema 12 med per-trinn-tilstand (namnet SCHEMA_V7 er behalde for kompatibilitet med kallarane) */
+export const SCHEMA_V7 = 13; /* v9.2: schema 13 (fire trinn). Schema 12 (v9.0 og v9.1) har per-trinn-tilstand for 7 og 10 og blir oppgradert utan tap. Namnet SCHEMA_V7 er behalde for kompatibilitet med kallarane. */
 export const STANDARD_VIS = { rekkje: true, framgang: true, namn: true };
 /** Aktive dagar rekonstruerte frå loggen: lokal kalenderdato med minst «terskel» ferdige svar (delspørsmål tel ikkje). */
 export function aktiveDagarFraLogg(logg, terskel) {
@@ -344,10 +344,10 @@ function dagUnion(a, b) { return Array.from(new Set([].concat(Array.isArray(a) ?
 export function migrerV7(raa, opts) {
   opts = opts || {};
   const ukjendFramtid = raa && typeof raa === "object" && +raa.schema > SCHEMA_V7;
-  const alt12 = !!(raa && typeof raa === "object" && +raa.schema === 12 && raa.trinn && typeof raa.trinn === "object" && !Array.isArray(raa.trinn));
+  const alt12 = !!(raa && typeof raa === "object" && +raa.schema >= 12 && raa.trinn && typeof raa.trinn === "object" && !Array.isArray(raa.trinn)); /* v9.2: schema 12 (v9.1) og 13 har per-trinn-tilstand */
   const s = migrer(raa && typeof raa === "object" ? Object.assign({}, raa, ukjendFramtid ? { schema: 9 } : {}) : raa);
   s.log = (Array.isArray(s.log) ? s.log : []).filter(e => e && typeof e.g === "string" && typeof e.t === "number" && isFinite(e.t) && (e.r === 0 || e.r === 1 || e.r === 2))
-    .map(e => (e.k === 7 || e.k === 10 || e.k === "ukjend") ? e : Object.assign({}, e, { k: "ukjend" }));
+    .map(e => (gyldigK(e.k) || e.k === "ukjend") ? e : Object.assign({}, e, { k: "ukjend" }));
   s.vis = Object.assign({}, STANDARD_VIS, s.vis && typeof s.vis === "object" ? s.vis : {});
   Object.keys(STANDARD_VIS).forEach(k => { if (typeof s.vis[k] !== "boolean") s.vis[k] = STANDARD_VIS[k]; });
   delete s.vis.nedteljing; /* v8.0 (A2): brytaren for nedteljing og plan finst ikkje lenger */
@@ -357,7 +357,7 @@ export function migrerV7(raa, opts) {
   if (!alt12) {
     // v9.0 (A2): éingongsflytting av per-brukar-tilstand til trinnet i profilen. v8.0-regelen for days[] gjeld framleis:
     // dagar som ikkje kan rekonstruerast frå loggen (avkorta logg), blir bevarte.
-    const maal = opts.trinn === 7 ? "7" : "10", t = { "7": tomTrinnTilstand(), "10": tomTrinnTilstand() };
+    const maal = gyldigK(opts.trinn) ? String(opts.trinn) : "10", t = {}; TRINN.gyldige.forEach(k => { t[String(k)] = tomTrinnTilstand(); });
     t[maal].days = dagUnion(s.days, aktiveDagarFraLogg(s.log, STREAK.svarPerDag));
     if (opts.milepael && typeof opts.milepael === "object") t[maal].milepael = Object.assign({}, opts.milepael, { stille: true }); /* stille ved første oppstart etter migreringa */
     if (s.feilSkjult && typeof s.feilSkjult === "object") t[maal].feilSkjult = s.feilSkjult;
@@ -366,9 +366,10 @@ export function migrerV7(raa, opts) {
     s.trinn = t;
   }
   const inn = s.trinn;
-  s.trinn = { "7": reinsTrinnTilstand(inn["7"]), "10": reinsTrinnTilstand(inn["10"]) };
+  /* v9.2: nye trinntilstandar (8 og 9) blir opprette tomme. Eksisterande tilstand (7 og 10, eller alt som alt finst) blir berre reinsa og aldri overskriven. */
+  s.trinn = {}; TRINN.gyldige.forEach(k => { s.trinn[String(k)] = reinsTrinnTilstand(inn[String(k)]); });
   // Per trinn: dagar frå loggen filtrert på k blir lagde til (idempotent union). Ingenting blir flytt mellom trinna.
-  [7, 10].forEach(k => { s.trinn[String(k)].days = dagUnion(s.trinn[String(k)].days, aktiveDagarFraLogg(loggFor(s, k), STREAK.svarPerDag)); });
+  TRINN.gyldige.forEach(k => { s.trinn[String(k)].days = dagUnion(s.trinn[String(k)].days, aktiveDagarFraLogg(loggFor(s, k), STREAK.svarPerDag)); });
   s.days = []; /* v9.0: days[] ligg per trinn. Feltet på toppnivå er tomt og blir ikkje lese. */
   s.schema = SCHEMA_V7;
   return s;
@@ -427,7 +428,7 @@ export function flett(a, b) {
   [].concat(a.log || [], b.log || []).forEach(e => { if (!m.has(nk(e))) m.set(nk(e), e); });
   const ut = Object.assign({}, a, { log: Array.from(m.values()).sort((x, y) => x.t - y.t) });
   ut.days = Array.from(new Set([].concat(a.days || [], b.days || []))).sort();
-  if (a.trinn || b.trinn) { ut.trinn = {}; ["7", "10"].forEach(k => { const ta = a.trinn && a.trinn[k], tb = b.trinn && b.trinn[k]; ut.trinn[k] = reinsTrinnTilstand(Object.assign({}, tb || {}, ta || {}, { days: dagUnion(ta && ta.days, tb && tb.days) })); }); }
+  if (a.trinn || b.trinn) { ut.trinn = {}; TRINN.gyldige.map(String).forEach(k => { const ta = a.trinn && a.trinn[k], tb = b.trinn && b.trinn[k]; ut.trinn[k] = reinsTrinnTilstand(Object.assign({}, tb || {}, ta || {}, { days: dagUnion(ta && ta.days, tb && tb.days) })); }); }
   const tk2 = new Map(); [].concat(a.tests || [], b.tests || []).forEach(x => tk2.set(x.ts + "|" + x.type, x)); ut.tests = Array.from(tk2.values()).sort((x, y) => (x.ts || 0) - (y.ts || 0));
   ut.rev = Math.max(a.rev || 0, b.rev || 0) + 1; return avgrens(ut);
 }
@@ -442,8 +443,8 @@ export function lagreV7(lager, S) {
 }
 
 // ===== MODUL: js/state/sikkerheitskopi.js =====
-export const KOPI_VERSJON = 13;
-/** Lagar sikkerheitskopi (format 13). Inneheld begge trinn: felles logg med trinnmerke og S.trinn["7"] og S.trinn["10"] (milepælar inkludert).
+export const KOPI_VERSJON = 14; /* v9.2: format 14 inneheld alle fire trinn. Format 8–13 (inkl. v9.1) blir lesne og oppgraderte. */
+/** Lagar sikkerheitskopi (format 14). Inneheld alle fire trinn: felles logg med trinnmerke og S.trinn["7"], ["8"], ["9"] og ["10"] (milepælar inkludert).
  *  Namn er ikkje med som standard. Oppgåvehistorikken (sett) er ikkje med. */
 export function lagKopi(S, profil, opts) {
   opts = opts || {}; const p = profil ? Object.assign({}, profil) : null;
@@ -460,16 +461,16 @@ export function lesKopi(tekst) {
   if (a < 0 || b <= a) return { ok: false, feil: "Fann ingen sikkerheitskopi i teksten. Vel fila du lagra frå appen, eller lim inn heile innhaldet." };
   let o; try { o = JSON.parse(t.slice(a, b + 1)); } catch (e) { return { ok: false, feil: "Fila ser ut til å vere øydelagd eller ufullstendig. Prøv å lagre ein ny kopi." }; }
   if (!o || o.app !== "matte" || !o.data || typeof o.data !== "object") return { ok: false, feil: "Fila er ikkje ein sikkerheitskopi frå denne appen." };
-  if ([8, 9, 10, 11, 12, 13].indexOf(o.v) < 0) return { ok: false, feil: o.v > 13 ? "Kopien er laga i ein nyare versjon av appen. Oppdater appen og prøv igjen." : "Kopien er frå ein for gammal versjon." };
+  if ([8, 9, 10, 11, 12, 13, 14].indexOf(o.v) < 0) return { ok: false, feil: o.v > 14 ? "Kopien er laga i ein nyare versjon av appen. Oppdater appen og prøv igjen." : "Kopien er frå ein for gammal versjon." };
   const profil = reinsProfil(o.profil), kt = aktivtTrinn(profil);
   const gml = o.v < 13 || !(+o.data.schema >= 12);
   const data = migrerV7(o.data, { trinn: kt, milepael: gml && o.milepael && typeof o.milepael === "object" ? o.milepael : null });
   const harNamn = !!(profil && profil.namn);
   return { ok: true, data, profil,
     info: { dato: tolkDato(o.dato) || null, svar: data.log.length, dagar: dagarFor(data, kt).length, trinn: profil ? profil.trinn : null, harNamn,
-      svarPerTrinn: { 7: loggFor(data, 7).length, 10: loggFor(data, 10).length } } };
+      svarPerTrinn: { 7: loggFor(data, 7).length, 8: loggFor(data, 8).length, 9: loggFor(data, 9).length, 10: loggFor(data, 10).length } } };
 }
-/** Bruk ein lesen kopi. erstattNamn styrer om namnet i kopien skal erstatte namnet på eininga. Kopien erstattar framgangen for begge trinn. */
+/** Bruk ein lesen kopi. erstattNamn styrer om namnet i kopien skal erstatte namnet på eininga. Kopien erstattar framgangen for alle trinn. */
 export function brukKopi(lager, kopi, iDag, erstattNamn) {
   const notid = hentProfil(lager);
   let p = kopi.profil ? Object.assign({}, kopi.profil) : (notid || Object.assign(standardProfil(iDag), { trinn: 10, oppgradert: true }));
@@ -547,8 +548,8 @@ export function hentStatus(niva, id, logg) {
   if (niva === "type") return statusFor(logg.filter(e => e.g === id));
   if (niva === "kapittel") return statusFor(logg.filter(e => e.c === id));
   if (niva === "maal") {
-    const m = KOPLING.find(x => x.id === id);
-    if (!m) return KOMPETANSEMAAL.some(x => x.id === id) ? { status: STATUS.IKKJE_DEKT, skaar: null, n: 0 } : null;
+    const m = __lp.koplingAv(id);
+    if (!m) return __lp.maalAv(id) ? { status: STATUS.IKKJE_DEKT, skaar: null, n: 0 } : null;
     if (m.vurderbar === "nei") return { status: STATUS.IKKJE_VURDERBART, skaar: null, n: 0, grunngjeving: m.grunngjeving };
     if (!m.oppgavetypar.length) return { status: STATUS.IKKJE_DEKT, skaar: null, n: 0 };
     const vekt = {}; m.oppgavetypar.forEach(t => { vekt[t.id] = t.vekt; });
@@ -694,7 +695,7 @@ export function velType(logg, ctx) {
 /** Vel eit tips. ctx: { trinn, kortSidanTips (berre nye oppgåvekort), siste: [tips-id], typeId, kapittel, logg, rng }. Returnerer tips eller null. */
 export function velTips(bank, ctx) {
   ctx = ctx || {}; if (!bank || !bank.length || (ctx.kortSidanTips || 0) < TIPS.minKortMellom) return null;
-  const kap7 = ctx.trinn === 7 ? new Set(__lp.kapittelFor(7).map(c => c.id)) : null; /* v9.0 (B4): på 7. trinn berre tips frå kapittel som finst på 7. trinn (10. trinn er uendra) */
+  const kap7 = ctx.trinn === 7 || ctx.trinn === 8 || ctx.trinn === 9 ? new Set(__lp.kapittelFor(ctx.trinn).map(c => c.id)) : null; /* v9.2: òg 8. og 9. trinn */ /* v9.0 (B4): på 7. trinn berre tips frå kapittel som finst på 7. trinn (10. trinn er uendra) */
   const tilg = bank.filter(t => ctx.trinn >= t.trinnFra && ctx.trinn <= t.trinnTil && (!kap7 || kap7.has(t.kapittel)));
   const N = Math.min(TIPS.ikkjeGjentaSiste, Math.floor(TIPS.ikkjeGjentaDel * tilg.length)), unnga = new Set((ctx.siste || []).slice(-N));
   // Berre feilkategoriar som faktisk er observerte minst to gonger i dei siste 20 svara (ingen påstått misoppfatning).
@@ -725,9 +726,13 @@ export function migrerMaalStatus(status, mv) {
   Object.keys(st).forEach(k => { if (M[k]) M[k].forEach(n => { ut[n] = Math.max(ut[n] || 0, +st[k] || 0); }); });
   return ut;
 }
+/** v9.2 (B1): fjernar ukjende mål-ID-ar frå køyring A (ID-ar av forma bokstav, to siffer, bindestrek og to siffer som ikkje finst i mållista). Rein og idempotent; rører ingen andre nøklar (kapittel, M-mål). MAALVERSJON er uendra. */
+export function fjernPMaal(status) {
+  const ut = {}; Object.keys(status && typeof status === "object" ? status : {}).forEach(k => { if (!/^P\d\d-\d\d$/.test(k)) ut[k] = status[k]; }); return ut;
+}
 export function reinsMilepael(raa) {
   const o = raa && typeof raa === "object" ? raa : {};
-  return { v: 1, mv: __lp.MAALVERSJON, status: migrerMaalStatus(o.status, o.mv), utforska: o.utforska && typeof o.utforska === "object" ? o.utforska : {}, hol: o.hol && typeof o.hol === "object" ? o.hol : {},
+  return { v: 1, mv: __lp.MAALVERSJON, status: fjernPMaal(migrerMaalStatus(o.status, o.mv)), utforska: o.utforska && typeof o.utforska === "object" ? o.utforska : {}, hol: o.hol && typeof o.hol === "object" ? o.hol : {},
     meldingarVist: +o.meldingarVist || 0, stille: o.stille !== false || !!o.importert };
 }
 /** Gjer registeret stille: neste vurdering lagrar gjeldande statusar utan melding (migrering, import, trinnbyte, velkomst). */
@@ -804,7 +809,7 @@ export function anbefalingar(logg, trinn, iDag, maks, opts) {
     else if (L.length && repeterSnart(L, iDag, ADAPTIV.repetisjonsintervallDagar) && (st.status === STATUS.GOD_VEG || st.status === STATUS.GODT)) { kat = "repetisjon"; obs = "Det er ei stund sidan du øvde på dette."; kvifor = "Repetisjon med mellomrom hjelper deg å hugse."; }
     else if (!L.length && !erKladdtype(trinn, t.id)) { kat = "uprovd"; obs = "Du har ikkje prøvd dette enno."; kvifor = "Prøv nokre oppgåver for å sjå kor du står."; } /* v9.1 (4c2): ein kladdtype blir ikkje anbefalt som «uprøvd»; han kan inngå når det finst svar på han */
     if (!kat) return;
-    const kop = __lp.koplingFor(t.id, trinn), maal = kop.length ? __lp.KOMPETANSEMAAL.find(m => m.id === kop[0].maal) : null;
+    const kop = __lp.koplingEllerTidlegare(t.id, trinn), maal = kop.length ? __lp.maalAv(kop[0].maal) : null; /* v9.2 (B1): 8. og 9. trinn: næraste lågare trinn når typen ikkje har mål etter trinnet */
     ut.push({ typeId: t.id, kapittel: t.kapittel, kategori: kat, merke: PRIO_TEKST[kat], tittel: __lp.namnAv(t.id), kvifor, observert: obs,
       maal: "Mål: kunne " + __lp.namnAv(t.id).toLowerCase() + " sikkert og forklare framgangsmåten.",
       laereplan: maal ? "Kompetansemål: " + maal.tekst + " (" + maal.id + ")" : (__lp.stotteFor(t.id, trinn) || ""), vekt: P[kat] * (kat === "gjentekneFeil" ? 1 + gf / 6 : 1) * (kat === "uprovd" ? (t.niva === 1 ? 1 : 0.8) : 1) });
@@ -872,11 +877,14 @@ export function innsikter(logg, ctx) {
 }
 
 // ===== MODUL: js/state/maaloppnaaing.js =====
+/** v9.2 (B1): kva trinn sine kompetansemål som blir viste som repetisjon på eit trinn (Min kunnskap og rapport). 8. trinn: 7. trinn. 9. trinn: 7. og 8. trinn.
+ *  7. trinn: ingen. 10. trinn: berre 7. trinn (uendra frå v9.1; utviding er føreslått for v9.3). */
+export function repetisjonTrinn(trinn) { return trinn === 8 ? [7] : trinn === 9 ? [7, 8] : trinn === 10 ? [7] : []; }
 /** Måloppnåing per kompetansemål. Skår berre ved nok grunnlag, vekta etter koplingsvekt (direkte 1,0, delvis 0,5) og evidens. Mål med vurderbar «nei» får aldri talskår. */
 export function maaloppnaaing(logg, trinn) {
   const L0 = (logg || []).filter(e => !e.del), tilg = new Set(__lp.oppgavetyparFor(trinn)), ix = indeks(L0);
   const ein = m => {
-    const k = __lp.KOPLING.find(x => x.id === m.id), base = { id: m.id, tekst: m.tekst, etterTrinn: m.etterTrinn, tema: k ? k.tema : "", vurderbar: k ? k.vurderbar : null };
+    const k = __lp.koplingAv(m.id), base = { id: m.id, tekst: m.tekst, etterTrinn: m.etterTrinn, tema: k ? k.tema : "", vurderbar: k ? k.vurderbar : null };
     if (!k) return Object.assign(base, { status: STATUS.IKKJE_DEKT, skaar: null, spenn: null, typar: [], kapittel: [], n: 0 });
     if (k.vurderbar === "nei") return Object.assign(base, { status: STATUS.IKKJE_VURDERBART, skaar: null, spenn: null, grunngjeving: k.grunngjeving, typar: [], kapittel: [], n: 0 });
     const typar = k.oppgavetypar.filter(t => tilg.has(t.id)); if (!typar.length) return Object.assign(base, { status: STATUS.IKKJE_DEKT, skaar: null, spenn: null, typar: [], kapittel: [], n: 0 });
@@ -891,11 +899,11 @@ export function maaloppnaaing(logg, trinn) {
       sist: L.length ? L[L.length - 1].t : null, mestOvd, vanskeTal: vTal, typar: typar.map(t => ({ id: t.id, vekt: t.vekt, namn: __lp.namnAv(t.id) })), kapittel: Array.from(new Set(typar.map(t => __lp.kapittelAv(t.id)))),
       neste: L.length ? (st.status === STATUS.GODT ? "Repeter av og til." : "Øv vidare med fritekst på typane under.") : "Prøv nokre oppgåver for å sjå kor du står." });
   };
-  const hovud = __lp.maalFor(trinn).map(ein), rep = trinn === 10 ? __lp.maalFor(7).map(ein) : [];
+  const hovud = __lp.maalFor(trinn).map(ein), rep = repetisjonTrinn(trinn).reduce((a, t) => a.concat(__lp.maalFor(t).map(ein)), []); /* v9.2 (B1): repetisjon frå tidlegare trinn (repetisjonTrinn). Berre svar på aktivt trinn tel (loggen er alt filtrert) */
   const vurd = hovud.filter(m => m.vurderbar !== "nei" && m.status !== STATUS.IKKJE_DEKT);
   const samla = { vurderbare: vurd.length, minstUtvikling: vurd.filter(m => (RANG[m.status] || 0) >= 2).length, uprovd: vurd.filter(m => m.status === STATUS.IKKJE).length };
   const tema = {}; hovud.forEach(m => { const t = m.tema || "Utan kopling"; (tema[t] || (tema[t] = [])).push(m.id); });
-  return { maal: hovud, repetisjon: rep, samla, tema, kjelde: { kode: __lp.LAEREPLAN_META.kode, hentaDato: __lp.LAEREPLAN_META.hentaDato, verifisert: __lp.LAEREPLAN_META.verifisert },
+  return { maal: hovud, repetisjon: rep, samla, tema, kjelde: { kode: __lp.LAEREPLAN_META.kode, hentaDato: __lp.kontrollDato(trinn), verifisert: __lp.LAEREPLAN_META.verifisert },
     avgrensing: "Dette viser kva du har dokumentert i denne appen. Det er ikkje ei offisiell vurdering, og mange kompetansemål handlar om meir enn det appen kan måle." };
 }
 
