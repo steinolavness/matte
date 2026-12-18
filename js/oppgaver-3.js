@@ -1278,6 +1278,306 @@ S("oko.konklusjon", "v6", "Vurdere ein konklusjon", 2, false, () => {
 });
 
 
+/* ================================================================ v9.2 (B1): nye typar for kompetansemåla etter 8. og 9. trinn
+ * Kvar type: deterministisk frå frø, rett svar rekna frå parametrane (ikkje frå visingsteksten), tre ulike og truverdige feilalternativ der svaret er eit val.
+ * 8. trinn: n.reg.eigenskap, n.reg.hovud, n.tal.primbrok, n.alg.figurmonster, n.alg.figuruttrykk, n.funk.lineartilbod, n.funk.rep, n.prog.forbetre.
+ * 9. trinn: n.geo.kongruens, n.geo.figureigenskap, n.geo.trekantulik, n.geo.trekanttype, n.geo.endreforut, n.stat.misvisande, n.stat.synspunkt, n.prog.sannsyn. */
+const val4 = (rett, feil) => choice([rett].concat(feil), 0);
+/** Prøver parametersett til vilkåret held (maks 400 trekk). Faller attende på eit fast, gyldig sett, slik at generatoren aldri kastar feil. */
+const finn = (gen, ok, fall) => { for (let i = 0; i < 400; i++) { const v = gen(); if (ok(v)) return v; } return fall; };
+const pfaktorar = x => { const f = []; for (let d = 2; d * d <= x; d++) while (x % d === 0) { f.push(d); x /= d; } if (x > 1) f.push(x); return f; };
+const pfTekst = f => f.join(" · ");
+const NAMN_B = ["Ida", "Ola", "Sara", "Jonas", "Emma", "Elias", "Nora", "Filip", "Maja", "Aksel"];
+const STOR = s => s.replace(/^./, c => c.toUpperCase());
+
+/* ---------------------------------------------------------------- M08-02: eigenskapar ved rekning */
+S("reg.eigenskap", "h1", "Rekneeigenskapar", 1, false, () => {
+  const EIG = ["Kommutativ eigenskap", "Assosiativ eigenskap", "Distributiv eigenskap", "Reglane for reknerekkjefølgje"];
+  const [a, b, c] = finn(() => [R(2, 9), R(2, 9), R(2, 9)], v => v[0] !== v[1] && v[1] !== v[2] && v[0] !== v[2], [3, 5, 7]);
+  const hi = Math.max(b, c), lo = Math.min(b, c), t = pick([1, 2, 3]);
+  const E = [
+    tilf() < 0.5 ? a + " + " + b + " = " + b + " + " + a : a + " · " + b + " = " + b + " · " + a,
+    tilf() < 0.5 ? "(" + a + " + " + b + ") + " + c + " = " + a + " + (" + b + " + " + c + ")" : "(" + a + " · " + b + ") · " + c + " = " + a + " · (" + b + " · " + c + ")",
+    tilf() < 0.5 ? a + " · (" + hi + " + " + lo + ") = " + a + " · " + hi + " + " + a + " · " + lo : a + " · (" + hi + " − " + lo + ") = " + a + " · " + hi + " − " + a + " · " + lo,
+    a + " + " + b + " · " + c + " = " + a + " + (" + b + " · " + c + ")"];
+  const FORKL = ["Kommutativ eigenskap: rekkjefølgja på tala kan byttast ved pluss og ved gonging, a + b = b + a og a · b = b · a.",
+    "Assosiativ eigenskap: parentesen kan flyttast ved pluss og ved gonging, (a + b) + c = a + (b + c).",
+    "Distributiv eigenskap: gonging kan fordelast over pluss og minus, a · (b + c) = a · b + a · c.",
+    "Gonging blir rekna før pluss, så parentesen rundt b · c endrar ingenting."];
+  const HINT = ["Kva er endra mellom venstre og høgre side: rekkjefølgja på tala eller plasseringa av parentesen?", "Sjå på kva som er flytta: tala eller parentesen?", "Sjå på talet framfor parentesen. Kva skjer med det på høgre side?", "Kva rekneart blir gjort først?"];
+  if (t === 1) { const k = R(0, 3), ch = choice(EIG, k);
+    return mk("Kva for ein eigenskap eller regel viser likskapen?", E[k], ch.a, ch.c, ch.ty, FORKL[k], { h: HINT[k] }); }
+  if (t === 2) { const k = R(0, 2), NAVN = ["kommutative", "assosiative", "distributive"], ch = choice(E, k);
+    return mk("Kva for ein likskap viser den " + NAVN[k] + " eigenskapen?", "", ch.a, ch.c, ch.ty, FORKL[k], { h: HINT[k] }); }
+  const k = R(0, 2), nm = pick(NAMN_B), m = 10 * R(2, 9) + R(2, 9), u = m % 10;
+  const HIST = [nm + " byter plass på tala og reknar " + b + " · " + a + " i staden for " + a + " · " + b + ".",
+    nm + " flyttar parentesen og reknar (" + a + " · " + b + ") · " + c + " i staden for " + a + " · (" + b + " · " + c + ").",
+    nm + " reknar " + a + " · " + m + " som " + a + " · " + (m - u) + " + " + a + " · " + u + "."];
+  const ch = choice(EIG, k);
+  return mk(HIST[k] + " Kva for ein eigenskap bruker " + nm + "?", "", ch.a, ch.c, ch.ty, FORKL[k], { h: HINT[k] });
+});
+
+S("reg.hovud", "h1", "Smart hovudrekning", 2, false, () => {
+  if (tilf() < 0.5) { // omgruppering: finn paret som gir eit rundt tal
+    const PAR = [[25, 4], [5, 2], [25, 8], [125, 8], [5, 4], [15, 2], [35, 2], [45, 2], [55, 2], [65, 2], [75, 4], [25, 12], [5, 6], [5, 8], [75, 2], [85, 2], [95, 2], [35, 4]];
+    const [p, q, m] = finn(() => { const pq = pick(PAR); return [pq[0], pq[1], R(3, 49)]; }, v => (v[0] * v[1]) % 10 === 0 && (v[0] * v[2]) % 10 !== 0 && (v[1] * v[2]) % 10 !== 0 && v[2] !== v[0] && v[2] !== v[1], [25, 4, 17]);
+    const rek = shuffle([p, m, q].slice());
+    const ok = "Rekne " + p + " · " + q + " først, og gonge svaret med " + m, ch = val4(ok, ["Rekne " + m + " · " + q + " først, og gonge svaret med " + p, "Rekne " + p + " · " + m + " først, og gonge svaret med " + q, "Leggje saman " + p + " og " + q + " først, og gonge svaret med " + m]);
+    return mk("Du skal rekne " + rek.join(" · ") + " i hovudet. Kva reknemåte gir eit rundt tal i første steg?", "", ch.a, ch.c, ch.ty, p + " · " + q + " = " + nk(p * q) + " er eit rundt tal, og " + nk(p * q) + " · " + m + " = " + nk(p * q * m) + ". Du kan flytte rundt på faktorane fordi gonging er kommutativ og assosiativ.", { h: "Kva for to av tala gir eit tal som endar på 0 når du gongar dei?" });
+  }
+  // distributiv: skriv talet som base minus eller pluss eit lite tal
+  const a = R(3, 19), base = pick([20, 30, 40, 50, 60, 70, 80, 90, 100, 200]), d = R(1, 4), minus = tilf() < 0.6, m = minus ? base - d : base + d, s = minus ? "−" : "+", mot = minus ? "+" : "−";
+  const rett = a + " · " + base + " " + s + " " + a + " · " + d, feil = [a + " · " + base + " " + s + " " + d, a + " · " + base + " " + mot + " " + a + " · " + d, base + " " + s + " " + a + " · " + d];
+  const ch = val4(rett, feil);
+  return mk("Du skal rekne " + a + " · " + m + " i hovudet og skriv " + m + " som " + base + " " + s + " " + d + ". Kva uttrykk er lik " + a + " · " + m + "?", "", ch.a, ch.c, ch.ty, a + " · " + m + " = " + a + " · (" + base + " " + s + " " + d + ") = " + a + " · " + base + " " + s + " " + a + " · " + d + " = " + nk(a * m) + ". Talet framfor parentesen skal gongast med begge ledda (distributiv eigenskap).", { h: "Talet " + a + " skal gongast med både " + base + " og " + d + "." });
+});
+
+/* ---------------------------------------------------------------- M08-03: primfaktorar i brøkrekning (krev kladd) */
+S("tal.primbrok", "h2", "Primfaktorar i brøkrekning", 2, false, () => {
+  const t = pick([1, 1, 2, 3]), G = [6, 10, 12, 14, 15, 18, 20, 21, 22, 24, 26, 28, 30, 33, 35];
+  const gpq = finn(() => [pick(G), R(2, 13), R(2, 15)], v => v[1] < v[2] && gcd(v[1], v[2]) === 1 && v[0] * v[2] <= 300, [6, 5, 7]), [g, p, q] = gpq;
+  if (t === 1) { // forkort med primfaktorar
+    const N = g * p, Dn = g * q;
+    return mk("Skriv teljaren og nemnaren som produkt av primfaktorar, og forkort brøken så mykje som råd.", fr(N, Dn), fty(p, q), frac(p, q, true), fty(p, q), N + " = " + pfTekst(pfaktorar(N)) + " og " + Dn + " = " + pfTekst(pfaktorar(Dn)) + ". Dei felles primfaktorane gir " + g + ". Då er " + N + "/" + Dn + " = " + p + "/" + q + ".", { h: "Forkort med alle primfaktorar som finst både i teljaren og i nemnaren." });
+  }
+  if (t === 2) { // fellesnemnar frå primfaktorar
+    const DEN = [[12, 18], [12, 20], [18, 24], [15, 20], [14, 21], [10, 15], [20, 30], [12, 30], [18, 27], [24, 36], [16, 24], [15, 25]];
+    const v = finn(() => { const dp = pick(DEN), d1 = dp[0], d2 = dp[1], a = R(1, d1 - 1), c = R(1, d2 - 1), L = d1 * d2 / gcd(d1, d2), s = a * (L / d1) + c * (L / d2), gg = gcd(s, L); return { d1, d2, a, c, L, p: s / gg, q: L / gg, ok: gcd(a, d1) === 1 && gcd(c, d2) === 1 && L / gg > 1 && s / gg < 2 * (L / gg) }; }, x => x.ok, { d1: 12, d2: 18, a: 5, c: 7, L: 36, p: 29, q: 36 });
+    return mk("Rekn ut. Skriv nemnarane som produkt av primfaktorar og finn minste felles nemnar. Forkort svaret om det går.", fr(v.a, v.d1) + " + " + fr(v.c, v.d2), fty(v.p, v.q), frac(v.p, v.q, true), fty(v.p, v.q),
+      v.d1 + " = " + pfTekst(pfaktorar(v.d1)) + " og " + v.d2 + " = " + pfTekst(pfaktorar(v.d2)) + ". Minste felles nemnar er " + v.L + ". " + v.a + "/" + v.d1 + " = " + (v.a * v.L / v.d1) + "/" + v.L + " og " + v.c + "/" + v.d2 + " = " + (v.c * v.L / v.d2) + "/" + v.L + ". Summen er " + (v.a * v.L / v.d1 + v.c * v.L / v.d2) + "/" + v.L + ((v.a * v.L / v.d1 + v.c * v.L / v.d2) === v.p && v.L === v.q ? ". Brøken kan ikkje forkortast." : " = " + fty(v.p, v.q) + "."), { h: "Ta med kvar primfaktor så mange gonger som han finst flest gonger i éin av nemnarane." });
+  }
+  const A = g * p, B = g * q, mfm = g * p * q;
+  return mk("Finn den største felles faktoren til tala ved å bruke primfaktorane.", A + " og " + B, String(g), num(g), String(g), A + " = " + pfTekst(pfaktorar(A)) + " og " + B + " = " + pfTekst(pfaktorar(B)) + ". Dei felles primfaktorane gir " + g + ".",
+    { h: "Finn primfaktorane til begge tala. Gong saman dei som er med i begge.", w: [[mfm, "Det er det minste felles multiplum. Du skal finne største felles faktor."], [pfaktorar(g)[0], "Du har berre teke med ein av dei felles primfaktorane."], [A + B, "Sjå kva du skal finne: den største faktoren som går opp i begge tala."]] });
+});
+
+/* ---------------------------------------------------------------- M08-04: figurmønster (krev kladd) */
+/** Figurrekkje: figur n har n kolonnar (eller rader) med k brikker, pluss c ekstra brikker med stipla kant. form 0 = kvadrat, 1 = sirkel. rad = true: raderne vekser nedover. */
+function monsterFig(k, c, form, rad) {
+  const s = 18, g = 3, cell = s + g; let x0 = 14, body = "";
+  const brikke = (x, y, stipla) => form === 1 ? '<circle cx="' + (x + s / 2) + '" cy="' + (y + s / 2) + '" r="' + (s / 2) + '" ' + (stipla ? 'fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"' : 'fill="var(--pril)" stroke="var(--pri)" stroke-width="2"') + "/>" : '<rect x="' + x + '" y="' + y + '" width="' + s + '" height="' + s + '" ' + (stipla ? 'fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"' : 'fill="var(--pril)" stroke="var(--pri)" stroke-width="2"') + "/>";
+  const H = rad ? 3 * cell + 8 + cell : k * cell + 8;
+  for (let i = 1; i <= 3; i++) {
+    let w = rad ? k * cell : i * cell;
+    for (let j = 0; j < i; j++) for (let r = 0; r < k; r++) body += rad ? brikke(x0 + r * cell, 8 + j * cell, false) : brikke(x0 + j * cell, 8 + r * cell, false);
+    for (let r = 0; r < c; r++) body += rad ? brikke(x0 + r * cell, 8 + i * cell + 8, true) : brikke(x0 + i * cell + 8, 8 + r * cell, true);
+    if (c && !rad) w += 8 + cell; if (c && rad) w = Math.max(w, c * cell);
+    body += tx(x0 + (w - g) / 2, H + 18, "Figur " + i, { size: 13 }); x0 += w + 26;
+  }
+  const lab = "Tre figurar av " + (form === 1 ? "runde" : "kvadratiske") + " brikker. Figur 1 har " + (k + c) + " brikker, figur 2 har " + (2 * k + c) + " brikker og figur 3 har " + (3 * k + c) + " brikker. Kvar ny figur får " + (rad ? "ei rad" : "ein kolonne") + " til med " + k + " brikker. " + c + (c === 1 ? " ekstra brikke" : " ekstra brikker") + " med stipla kant er med i alle figurane.";
+  return svg(320, H + 30, body, lab);
+}
+const monsterParam = () => { const k = R(2, 4), c = R(1, Math.min(3, k)), form = R(0, 1), rad = tilf() < 0.5; return { k, c, form, rad, fig: monsterFig(k, c, form, rad) }; };
+S("alg.figurmonster", "h5", "Figurmønster", 2, false, () => {
+  const { k, c, fig } = monsterParam(), t = pick([1, 1, 2, 3]), N = R(5, 100);
+  if (t === 1) { const svar = k * N + c;
+    return mk("Figuren viser eit mønster. Kor mange brikker er det i figur " + N + "?", "", String(svar), num(svar), String(svar), "Kvar figur har " + k + " brikker meir enn den førre. Figur " + N + " har " + N + " · " + k + " + " + c + " = " + svar + " brikker.",
+      { fig, h: "Tel kor mange brikker som kjem til for kvar ny figur. Hugs dei stipla brikkene.", w: [[k * N, "Du gløymde dei " + c + " stipla brikkene."], [k * (N + 1) + c, "Det er talet i figur " + (N + 1) + ". Rekn med figur " + N + "."], [(k + c) * N, "Dei stipla brikkene er med éin gong, ikkje i kvar figur."]] }); }
+  if (t === 2) { const T = k * N + c;
+    return mk("Figuren viser eit mønster. Kva figur har " + T + " brikker?", "", String(N), num(N), String(N), "Figur n har " + k + " · n + " + c + " brikker. " + T + " − " + c + " = " + (T - c) + ", og " + (T - c) + " : " + k + " = " + N + ". Det er figur " + N + ".",
+      { fig, h: "Trekk frå dei stipla brikkene først. Resten er delt i kolonnar.", w: [[N + 1, "Du har rekna med ein figur for mykje."], [N - 1, "Du har rekna med ein figur for lite."], [T - c, "Det er talet på brikker i kolonnane, ikkje talet på figurar."]] }); }
+  return mk("Figuren viser eit mønster. Kor mange brikker kjem det til for kvar ny figur?", "", String(k), num(k), String(k), "Frå figur 1 til figur 2 kjem det ein kolonne til med " + k + " brikker. Det same gjeld alle figurane.", { fig, h: "Samanlikn to figurar etter kvarandre.", w: [[k + c, "Dei " + c + " stipla brikkene er med i kvar figur frå før."], [2 * k + c, "Det er talet på brikker i figur 2."]] });
+});
+S("alg.figuruttrykk", "h5", "Uttrykk for figurmønster", 2, false, () => {
+  const { k, c, fig } = monsterParam(), rett = tyPoly([[k, "n"], [c, ""]]), vis = poly([[k, "<i>n</i>"], [c, ""]]), u = tilf();
+  if (u < 0.3) { const N = R(8, 60), svar = k * N + c;
+    return mk("Figuren viser eit mønster. Talet på brikker i figur " + V("n") + " er " + vis + ". Kor mange brikker er det i figur " + N + "?", "", String(svar), num(svar), String(svar), "Set inn n = " + N + ": " + k + " · " + N + " + " + c + " = " + svar + ".", { fig, h: "Set inn figurnummeret i staden for n.", w: [[k * N, "Du gløymde dei " + c + " stipla brikkene."], [(k + c) * N, "Dei stipla brikkene er med éin gong, ikkje i kvar figur."], [k + c + N, "Du skal gonge " + k + " med figurnummeret, ikkje leggje til."]] }); }
+  if (u < 0.6) return mk("Figuren viser eit mønster. Skriv eit uttrykk for talet på brikker i figur " + V("n") + ".", "", vis, { t: "expr", v: rett, vars: "n" }, rett, "Kvar figur har " + k + " brikker meir enn den førre, og " + c + (c === 1 ? " stipla brikke er" : " stipla brikker er") + " med i alle: " + k + "n + " + c + ". Kontroll: figur 1 har " + k + " + " + c + " = " + (k + c) + " brikker.", { fig, h: "Kor mange brikker kjem til for kvar ny figur? Kor mange er med i alle?" });
+  const ch = choice([k + "n + " + c, (k + c) + "n", k + "n − " + c, "n + " + (k + c - 1)], 0);
+  return mk("Figuren viser eit mønster. Kva uttrykk viser talet på brikker i figur " + V("n") + "?", "", ch.a, ch.c, ch.ty, "Figur 1 har " + (k + c) + " brikker og figur 2 har " + (2 * k + c) + ". Det kjem " + k + " brikker til for kvar figur, og " + c + " er med frå starten: " + k + "n + " + c + ".", { fig, h: "Prøv uttrykket på figur 1, 2 og 3. Berre eitt uttrykk passar alle tre." });
+});
+
+/* ---------------------------------------------------------------- M08-08 og M08-09: funksjonar i praktiske situasjonar og representasjonar */
+const TILBOD = [{ b: "Leigefirma", pr: "kr per time", fl: "timar", et: "time", st: "startpris" }, { b: "Mobilselskap", pr: "kr per GB", fl: "GB", et: "GB", st: "fast pris" }, { b: "Drosjeselskap", pr: "kr per km", fl: "kilometer", et: "kilometer", st: "startpris" }];
+S("funk.lineartilbod", "h7", "Samanlikne to tilbod", 2, false, () => {
+  const C = pick(TILBOD), t = pick([1, 2, 3, 4]);
+  const [s1, s2, a1, a2] = finn(() => [10 * R(2, 20), 10 * R(2, 20), R(3, 25), R(3, 25)], v => v[0] !== v[1] && v[2] !== v[3] && (v[2] > v[3]) !== (v[0] > v[1]) && v[0] !== v[3] && v[1] !== v[2] && v[0] !== v[2] && v[1] !== v[3], [50, 20, 8, 15]);
+  const tekst = C.b + " A har " + C.st + " " + s1 + " kr og " + a1 + " " + C.pr + ". " + C.b + " B har " + C.st + " " + s2 + " kr og " + a2 + " " + C.pr + ".", uttr = "A: y = " + a1 + "x + " + s1 + ",   B: y = " + a2 + "x + " + s2;
+  if (t === 1) { const ch = val4("Prisen aukar med " + a1 + " kr for kvar " + C.et, ["Prisen du betaler før du har brukt noko", "Kor mange " + C.fl + " du får for pengane", "Heile prisen for " + a1 + " " + C.fl]);
+    return mk(tekst + " Kva fortel talet " + a1 + " i tilbodet frå A?", uttr, ch.a, ch.c, ch.ty, "Talet framfor x er stigingstalet. Det viser kor mykje prisen aukar for kvar " + C.et + ". Talet " + s1 + " er " + (C.st === "fast pris" ? "den faste prisen" : "startprisen") + ".", { h: "Talet framfor x seier kor mykje y aukar når x aukar med 1." }); }
+  if (t === 2) { const ch = val4(STOR(C.st) + ": det du betaler før du har brukt noko", ["Kor mykje prisen aukar for kvar " + C.et, "Prisen for " + s1 + " " + C.fl, "Kor mange " + C.fl + " du kan bruke gratis"]);
+    return mk(tekst + " Kva fortel talet " + s1 + " i tilbodet frå A?", uttr, ch.a, ch.c, ch.ty, "Talet " + s1 + " er konstantleddet. Det er prisen når x = 0, altså det du betaler før du har brukt noko.", { h: "Kva blir prisen når x = 0?" }); }
+  const stig = t === 3, A = stig ? (a1 > a2 ? "A" : "B") : (s1 < s2 ? "A" : "B"), B2 = A === "A" ? "B" : "A", vA = stig ? (A === "A" ? a1 : a2) : (A === "A" ? s1 : s2), vB = stig ? (A === "A" ? a2 : a1) : (A === "A" ? s2 : s1);
+  const kva = stig ? "høgast pris per " + C.et : "lågast " + C.st, anna = stig ? "høgast " + C.st : "lågast pris per " + C.et; /* anna: det andre kriteriet. Det er sant for B, men gjeld ikkje spørsmålet, og usant for A */
+  const ch = val4("Tilbod " + A + ", fordi " + A + " har " + kva, ["Tilbod " + B2 + ", fordi " + B2 + " har " + kva, "Tilbod " + B2 + ", fordi " + B2 + " har " + anna, "Tilbod " + A + ", fordi " + A + " har " + anna]);
+  return mk(tekst + (stig ? " Kva tilbod får raskast aukande pris?" : " Kva tilbod har lågast pris når du ikkje har brukt noko?"), uttr, ch.a, ch.c, ch.ty, stig ? "Stigingstalet viser kor fort prisen aukar. " + A + " har " + vA + " mot " + vB + ", så " + A + " aukar raskast." : "Konstantleddet er prisen når x = 0. " + A + " har " + vA + " kr mot " + vB + " kr, så " + A + " har lågast pris frå starten.",
+    { h: stig ? "Samanlikn talet framfor x i dei to tilboda." : "Samanlikn konstantleddet i dei to tilboda." });
+});
+
+S("funk.rep", "h7", "Tabell, graf og uttrykk", 2, false, () => {
+  const t = pick([1, 2, 3, 4, 5]), [a, s] = finn(() => [R(2, 15), R(10, 90)], v => v[0] !== v[1], [12, 40]);
+  const pkt = (aa, bb, xs) => xs.map(x => "(" + x + ", " + (aa * x + bb) + ")").join(", "), uttr = (aa, bb) => "y = " + aa + "x + " + bb, rett = uttr(a, s);
+  const alleUttr = [rett, uttr(s, a), "y = " + (a + s) + "x", "y = " + a + "x − " + s];
+  if (t === 1) { // tabell → uttrykk
+    const xs = pick([[1, 2, 3, 4], [0, 1, 2, 3], [2, 4, 6, 8]]), tab = tbl(["x"].concat(xs), [["y"].concat(xs.map(x => a * x + s))]), ch = choice(alleUttr, 0);
+    return mk("Tabellen viser ein lineær funksjon. Kva uttrykk passar til tabellen?", tab, ch.a, ch.c, ch.ty, (xs[1] - xs[0] === 1 ? "Auken i y er " + a + " for kvart steg i x" : "Når x aukar med " + (xs[1] - xs[0]) + ", aukar y med " + a * (xs[1] - xs[0]) + ". Det gir " + a + " for kvart steg på 1 i x") + ", så stigingstalet er " + a + ". Når x = 0 er y = " + s + ", så uttrykket er y = " + a + "x + " + s + ".", { h: "Finn kor mykje y aukar når x aukar med 1, og kva y er når x = 0." }); }
+  if (t === 2) { // uttrykk → punkt
+    const xs = [1, 2, 3], ch = choice([pkt(a, s, xs), pkt(s, a, xs), pkt(a + s, 0, xs), pkt(a, -s, xs)], 0);
+    return mk("Funksjonen er gitt ved uttrykket. Kva punkt ligg på grafen?", rett, ch.a, ch.c, ch.ty, "Set inn x = 1, 2 og 3: y = " + a + " · 1 + " + s + " = " + (a + s) + ", y = " + a + " · 2 + " + s + " = " + (2 * a + s) + ", y = " + a + " · 3 + " + s + " = " + (3 * a + s) + ".", { h: "Set inn x-verdiane i uttrykket og rekn ut y." }); }
+  if (t === 3) { // situasjon → uttrykk
+    const E = pick([["time", "timar"], ["kilometer", "kilometer"], ["dag", "dagar"]]), ch = choice(alleUttr, 0);
+    return mk("Ein tilbydar tek " + s + " kr i startpris og " + a + " kr for kvar " + E[0] + ". Kva uttrykk viser prisen y for x " + E[1] + "?", "", ch.a, ch.c, ch.ty, "Startprisen " + s + " kr er med éin gong. For kvar " + E[0] + " kjem det " + a + " kr til: y = " + a + "x + " + s + ".", { h: "Kva er fast, og kva aukar for kvar eining?" }); }
+  if (t === 4) { // graf → punkt. Startverdien ligg på ei rutelinje (multiplar av 10), og stigingstalet er lite, slik at punkta kan lesast av
+    const a = R(5, 9), s = 10 * R(2, 8), W = 300, H = 220, x0 = 36, y0 = 190, xm = 4, stp = a * xm + s <= 100 ? 10 : 20, ym = Math.ceil((a * xm + s) / stp) * stp, sx = (W - x0 - 14) / xm, sy = (y0 - 14) / ym; let b = "";
+    for (let i = 0; i <= xm; i++) { const X0 = x0 + i * sx; b += '<path d="M' + X0 + " " + y0 + 'V14" stroke="var(--grid)" stroke-width="1"/>' + tx(X0, y0 + 16, String(i), { size: 12 }); }
+    for (let v = 0; v <= ym; v += stp) { const Y0 = y0 - v * sy; b += '<path d="M' + x0 + " " + Y0 + "H" + (W - 14) + '" stroke="var(--grid)" stroke-width="1"/>' + tx(x0 - 6, Y0 + 4, String(v), { size: 12, anchor: "end" }); }
+    b += '<path d="M' + x0 + " " + y0 + "V10M" + x0 + " " + y0 + "H" + (W - 8) + '" stroke="currentColor" stroke-width="2" fill="none"/>';
+    b += '<path d="M' + x0 + " " + (y0 - s * sy) + "L" + (x0 + xm * sx) + " " + (y0 - (a * xm + s) * sy) + '" stroke="var(--pri)" stroke-width="3" fill="none"/>';
+    for (let x = 0; x <= xm; x++) b += '<circle cx="' + (x0 + x * sx) + '" cy="' + (y0 - (a * x + s) * sy) + '" r="4" fill="var(--pri)"/>';
+    const fig = svg(W, H, b, "Graf med x-aksen frå 0 til 4 og y-aksen frå 0 til " + ym + ". Ei rett linje går gjennom punkta (0, " + s + "), (1, " + (a + s) + "), (2, " + (2 * a + s) + "), (3, " + (3 * a + s) + ") og (4, " + (4 * a + s) + ").");
+    const xs = [0, 2, 4], ch = choice([pkt(a, s, xs), pkt(a + 3, s, xs), pkt(a - 3, s, xs), pkt(a, 0, xs)], 0);
+    return mk("Grafen viser ein lineær funksjon. Kva punkt ligg på grafen?", "", ch.a, ch.c, ch.ty, "Grafen startar i (0, " + s + ") og aukar med " + a + " for kvart steg i x. Punkta er " + pkt(a, s, xs) + ".", { fig, h: "Les av kor grafen skjer y-aksen, og kor mykje y aukar når x aukar med 1." }); }
+  const SIT = (aa, bb) => "Ein tilbydar tek " + bb + " kr i startpris og " + aa + " kr per time.", ch = choice([SIT(a, s), SIT(s, a), "Ein tilbydar tek " + (a + s) + " kr per time.", "Ein tilbydar tek " + a + " kr per time, og du får " + s + " kr i rabatt."], 0);
+  return mk("Kva situasjon passar til uttrykket?", rett, ch.a, ch.c, ch.ty, "Talet framfor x er " + a + ": det er kostnaden for kvar eining. Konstantleddet " + s + " er det du betaler frå starten.", { h: "Talet framfor x er kostnaden per eining. Det siste talet er startprisen." });
+});
+
+/* ---------------------------------------------------------------- M08-10: teste og forbetre program */
+S("prog.forbetre", "v8", "Teste og forbetre program", 2, false, () => {
+  const t = pick([1, 2, 3, 4]);
+  if (t === 1) { const nn = R(4, 8), bad = (nn - 1) * nn / 2, good = nn * (nn + 1) / 2, kode = "n = " + nn + "\ns = 0\nfor i in range(1, n):\n    s = s + i\nprint(s)";
+    const ch = val4("Det skriv ut " + bad + ", ikkje " + good + ". Retting: range(1, n + 1)", ["Det skriv ut " + good + ". Programmet er rett.", "Det skriv ut " + bad + ". Retting: byte + med − i løkka", "Det skriv ut " + good + ". Retting: range(0, n)"]);
+    return mk("Programmet skal rekne ut summen 1 + 2 + … + " + nn + ". Køyr programmet i hovudet og finn feilen. Kva er rett?", "", ch.a, ch.c, ch.ty, "range(1, n) gir 1, 2, …, " + (nn - 1) + ", så " + nn + " blir ikkje med. Summen blir " + bad + ". Med range(1, n + 1) blir summen " + good + ".", { code: kode, h: "range(1, n) stoppar før n. Kva tal blir lagde saman?" }); }
+  if (t === 2) { const lst = shuffle([R(-9, -2), R(-9, -2) - 10, R(-9, -2) - 20, R(-9, -2) - 30]), mx = Math.max.apply(null, lst);
+    const kode = "tal = [" + lst.join(", ") + "]\nstorst = 0\nfor x in tal:\n    if x > storst:\n        storst = x\nprint(storst)";
+    const ch = val4("Det skriv ut 0, men største tal er " + n(mx) + ". Retting: storst = tal[0]", ["Det skriv ut " + n(mx) + ". Programmet er rett.", "Det skriv ut 0, men største tal er " + n(mx) + ". Retting: bruke < i staden for >", "Det skriv ut " + n(lst[lst.length - 1]) + ". Retting: byte plass på tala i lista"]);
+    return mk("Programmet skal finne det største talet i lista. Køyr programmet i hovudet. Kva er rett?", "", ch.a, ch.c, ch.ty, "Alle tala er negative, så x > storst er aldri sant når storst er 0. Programmet skriv ut 0. Når storst startar på det første talet, " + n(lst[0]) + ", blir svaret " + n(mx) + ".", { code: kode, h: "Er nokon av tala i lista større enn 0?" }); }
+  if (t === 3) { const lst = finn(() => [R(1, 9), R(1, 9), R(1, 9)], v => (v[0] + v[1] + v[2]) % 3 !== 0, [2, 3, 4]), sum = lst[0] + lst[1] + lst[2], q = Math.floor(sum / 3), ekte = Math.round(sum / 3 * 100) / 100, kode = "tal = [" + lst.join(", ") + "]\nsnitt = sum(tal) // len(tal)\nprint(snitt)";
+    const ch = val4("Det skriv ut " + q + ", men gjennomsnittet er " + n(ekte) + ". Retting: bruke / i staden for //", ["Det skriv ut " + n(ekte) + ". Programmet er rett.", "Det skriv ut " + q + ", men gjennomsnittet er " + n(ekte) + ". Retting: dele på 2", "Det skriv ut " + sum + ". Retting: fjerne len(tal)"]);
+    return mk("Programmet skal skrive ut gjennomsnittet av tala. Køyr programmet i hovudet. Kva er rett?", "", ch.a, ch.c, ch.ty, "sum(tal) er " + sum + " og len(tal) er 3. Operatoren // gir heiltalsdelen, " + q + ". Med / blir svaret " + n(ekte) + ".", { code: kode, h: "Operatoren // gir berre heiltalsdelen av ein deling." }); }
+  const a1 = R(3, 9), b1 = 2 * R(1, 4) + 1, kode = "def snitt(a, b):\n    return a + b / 2\n\nprint(snitt(" + a1 + ", " + b1 + "))", mal = (a1 + b1) / 2, feilV = a1 + b1 / 2;
+  const ch = val4("Det skriv ut " + n(feilV) + ", men gjennomsnittet er " + n(mal) + ". Retting: (a + b) / 2", ["Det skriv ut " + n(mal) + ". Funksjonen er rett.", "Det skriv ut " + n(feilV) + ", men gjennomsnittet er " + n(mal) + ". Retting: a + b", "Det skriv ut " + n(a1 + b1) + ". Retting: a / 2 + b"]);
+  return mk("Funksjonen skal finne gjennomsnittet av to tal. Test han med dei tala som står i kallet. Kva er rett?", "", ch.a, ch.c, ch.ty, "Deling kjem før pluss, så b / 2 blir rekna først: " + a1 + " + " + n(b1 / 2) + " = " + n(feilV) + ". Rett uttrykk er (a + b) / 2 = " + n(mal) + ".", { code: kode, h: "Kva blir rekna først i a + b / 2?" });
+});
+
+/* ---------------------------------------------------------------- M09-02: kongruens og eigenskapar ved firkantar */
+const likTre = (x, y) => { const p = x.slice().sort((u, v) => u - v), q = y.slice().sort((u, v) => u - v); return p[0] * q[1] === p[1] * q[0] && p[1] * q[2] === p[2] * q[1]; };
+S("geo.kongruens", "v2", "Kongruente figurar", 2, false, () => {
+  const t = pick([1, 1, 2, 3]);
+  if (t === 1) {
+    const v = finn(() => { const a = R(3, 9), b = R(a, 10), c = R(b, 12), kind = R(0, 2), A = [a, b, c]; let B;
+      if (kind === 0) B = shuffle(A.slice()); else if (kind === 1) { const k = pick([2, 3]); B = shuffle(A.map(x => x * k)); } else { const d = pick([-2, -1, 1, 2]); B = shuffle([a, b, c + d]); }
+      const kj = A.slice().sort((x, y) => x - y).join() === B.slice().sort((x, y) => x - y).join(), lik = likTre(A, B), tri = x => x[0] > 0 && x[1] > 0 && x[2] > 0 && x[0] + x[1] > x[2] && x[0] + x[2] > x[1] && x[1] + x[2] > x[0];
+      return { A, B, kind, ok: new Set(A).size === 3 && tri(A) && tri(B) && (kind === 0 ? kj : kind === 1 ? !kj && lik : !kj && !lik) }; }, x => x.ok, { A: [4, 5, 7], B: [7, 4, 5], kind: 0 });
+    const alt = ["Kongruente", "Formlike, men ikkje kongruente", "Verken kongruente eller formlike", "Kongruente, men ikkje formlike"], ch = choice(alt, v.kind);
+    return mk("Trekant A har sidene " + v.A.join(" cm, ") + " cm. Trekant B har sidene " + v.B.join(" cm, ") + " cm. Kva er trekantane?", "", ch.a, ch.c, ch.ty, v.kind === 0 ? "Sidene er dei same i ein annan rekkjefølgje, så trekantane har same form og storleik. Dei er kongruente." : v.kind === 1 ? "Kvar side i B er gonga med same tal samanlikna med A, så formen er lik, men storleiken er ulik. Dei er formlike, men ikkje kongruente." : "Sidene er ikkje like, og dei er heller ikkje gonga med same tal. Trekantane er verken kongruente eller formlike.", { h: "Kongruente figurar har same form og same storleik. Formlike figurar har same form, men kan ha ulik storleik." }); }
+  const rn = ["AB", "BC", "CA"], rn2 = ["DE", "EF", "FD"];
+  if (t === 2) { const sid = finn(() => { const a = R(4, 9), b = R(a, 11), c = R(b, 13); return [a, b, c]; }, x => x[0] + x[1] > x[2] && new Set(x).size === 3, [5, 6, 8]), i = R(0, 2), vink = tilf() < 0.5;
+    if (!vink) return mk("Trekantane ABC og DEF er kongruente, og A svarar til D, B til E og C til F. I trekant ABC er AB = " + sid[0] + " cm, BC = " + sid[1] + " cm og CA = " + sid[2] + " cm. Kor lang er " + rn2[i] + "?", "", sid[i] + " cm", num(sid[i]), String(sid[i]), "Sida " + rn2[i] + " svarar til sida " + rn[i] + ". Kongruente trekantar har like lange sider som svarar til kvarandre, så " + rn2[i] + " = " + sid[i] + " cm.", { h: "Finn kva side i ABC som svarar til " + rn2[i] + ".", w: [[sid[(i + 1) % 3], "Du har valt ei side som ikkje svarar til " + rn2[i] + "."], [sid[(i + 2) % 3], "Du har valt ei side som ikkje svarar til " + rn2[i] + "."]] });
+    const [A, B] = finn(() => [R(40, 80), R(40, 90)], v => v[0] + v[1] < 150 && v[0] !== v[1] && 180 - v[0] - v[1] !== v[0] && 180 - v[0] - v[1] !== v[1], [50, 60]), vv = [A, B], vn = ["A", "B"], vn2 = ["D", "E"], j = R(0, 1);
+    return mk("Trekantane ABC og DEF er kongruente, og A svarar til D, B til E og C til F. I trekant ABC er ∠A = " + A + "° og ∠B = " + B + "°. Kor stor er ∠" + vn2[j] + "?", "", vv[j] + "°", num(vv[j]), String(vv[j]), "∠" + vn2[j] + " svarar til ∠" + vn[j] + ". Kongruente trekantar har like store vinklar som svarar til kvarandre, så ∠" + vn2[j] + " = " + vv[j] + "°.", { h: "Finn kva vinkel i ABC som svarar til ∠" + vn2[j] + ".", w: [[vv[1 - j], "Du har valt ein vinkel som ikkje svarar til ∠" + vn2[j] + "."], [180 - A - B, "Det er ∠C. Sjå kva bokstav som svarar til " + vn2[j] + "."]] }); }
+  const i = R(0, 2), ch = choice(rn2.concat([rn[i]]), i);
+  return mk("Trekantane ABC og DEF er kongruente, og A svarar til D, B til E og C til F. Kva side i trekant DEF er like lang som " + rn[i] + "?", "", ch.a, ch.c, ch.ty, "A svarar til D, B til E og C til F. Sida " + rn[i] + " svarar då til " + rn2[i] + ".", { h: "Byt ut A, B og C med D, E og F i same rekkjefølgje." });
+});
+
+const FIRKANT = ["Kvadrat", "Rektangel", "Rombe", "Parallellogram"];
+const FK_EIG = [
+  [() => "alle sidene er " + R(3, 20) + " cm", () => { const a = R(3, 20); let b; do { b = R(3, 20); } while (b === a); return "sidene er " + a + " cm, " + b + " cm, " + a + " cm og " + b + " cm"; }, [1, 0, 1, 0]],
+  [() => "alle vinklane er 90°", () => { const v = R(50, 85); return "to av vinklane er " + v + "° og to er " + (180 - v) + "°"; }, [1, 1, 0, 0]],
+  [() => "diagonalane er begge " + R(4, 30) + " cm", () => { const a = R(5, 30); return "den eine diagonalen er " + a + " cm og den andre er " + (a + R(1, 6)) + " cm"; }, [1, 1, 0, 0]],
+  [() => "diagonalane står vinkelrett på kvarandre", () => "diagonalane står ikkje vinkelrett på kvarandre", [1, 0, 1, 0]],
+  [() => "motståande sider er parallelle", () => "motståande sider er ikkje parallelle", [1, 1, 1, 1]]];
+const FK_PAASTAND = [["Eit rektangel er alltid eit kvadrat", false], ["Eit kvadrat er alltid eit rektangel", true], ["Ein rombe er alltid eit rektangel", false], ["Eit kvadrat er alltid ein rombe", true], ["Eit parallellogram er alltid eit rektangel", false], ["Eit rektangel er alltid eit parallellogram", true], ["Ein rombe er alltid eit parallellogram", true], ["Eit parallellogram er alltid ein rombe", false], ["Eit rektangel er alltid ein rombe", false], ["Ein rombe er alltid eit kvadrat", false], ["Eit parallellogram er alltid eit kvadrat", false], ["Eit kvadrat er alltid eit parallellogram", true]];
+const FK_DIAG = [["Diagonalane i eit rektangel er like lange", true], ["Diagonalane i ein rombe er like lange", false], ["Diagonalane i ein rombe står vinkelrett på kvarandre", true], ["Diagonalane i eit rektangel står vinkelrett på kvarandre", false], ["Diagonalane i eit kvadrat er like lange og står vinkelrett på kvarandre", true], ["Diagonalane i eit parallellogram er alltid like lange", false], ["Diagonalane i eit parallellogram halverer kvarandre", true], ["Diagonalane i eit parallellogram står alltid vinkelrett på kvarandre", false], ["Diagonalane i eit rektangel er ikkje like lange", false]];
+S("geo.figureigenskap", "v1", "Eigenskapar ved firkantar", 2, false, () => {
+  const t = pick([1, 1, 1, 1, 2, 3]);
+  if (t === 1) { // kva firkant er det?
+    const v = finn(() => { const mal = R(0, 3), klu = shuffle(FK_EIG.map(e => [e, e[2][mal] === 1])), bruk = []; let sett = [0, 1, 2, 3];
+      for (const [e, vv] of klu) { bruk.push([e, vv]); sett = sett.filter(s => (e[2][s] === 1) === vv); if (sett.length === 1) break; }
+      return { mal, bruk, ok: sett.length === 1 && bruk.length >= 2 && bruk.length <= 3 }; }, x => x.ok, { mal: 2, bruk: [[FK_EIG[0], true], [FK_EIG[1], false]] });
+    const ch = choice(FIRKANT, v.mal), tekst = v.bruk.map(([e, vv]) => STOR(vv ? e[0]() : e[1]())).join(". ") + ".";
+    return mk("Ein firkant har desse eigenskapane. " + tekst + " Kva firkant er det? Vel det mest presise namnet.", "", ch.a, ch.c, ch.ty, FIRKANT[v.mal] + " er det mest presise namnet som passar med alle eigenskapane. Dei andre firkantane har minst éin eigenskap som ikkje stemmer, eller namnet er mindre presist (kvart kvadrat er til dømes òg eit rektangel).", { h: "Stryk ut firkantane som ikkje passar med éin eigenskap om gongen. Tala viser om sidene, vinklane eller diagonalane er like." }); }
+  const BANK = t === 2 ? FK_PAASTAND : FK_DIAG, sann = BANK.filter(x => x[1]), usann = BANK.filter(x => !x[1]), rett = pick(sann), feil = shuffle(usann.slice()).slice(0, 3), ch = choice([rett[0]].concat(feil.map(x => x[0])), 0);
+  return mk("Kva for ein av påstandane er rett?", "", ch.a, ch.c, ch.ty, "Påstanden «" + rett[0] + "» stemmer. Dei andre påstandane gjeld ikkje for alle firkantar av den typen.", { h: t === 2 ? "Ein firkant er eit rektangel når alle vinklane er 90°, og ein rombe når alle sidene er like lange." : "Tenk på eit rektangel som ikkje er eit kvadrat, og ein rombe som ikkje er eit kvadrat." });
+});
+
+/* ---------------------------------------------------------------- M09-04: sidelengder i trekantar */
+S("geo.trekantulik", "v1", "Kan sidene lage ein trekant?", 2, false, () => {
+  const t = pick([1, 1, 2, 3]);
+  if (t === 1) { const gyldig = tilf() < 0.5; let sid;
+    if (gyldig) { const a = R(2, 20), b = R(2, 20); sid = [a, b, R(Math.abs(a - b) + 1, a + b - 1)]; } else { const x = R(2, 14), y = R(2, 14); sid = [x, y, x + y + R(0, 5)]; }
+    shuffle(sid); const s = sid.slice().sort((x, y) => x - y), sum = s[0] + s[1], J = "Ja, dei to korte sidene er til saman lengre enn den lengste", N = "Nei, dei to korte sidene er ikkje til saman lengre enn den lengste";
+    const ch = choice([J, N, "Nei, ein trekant må ha tre ulike lange sider", "Ja, men berre når trekanten har ein rett vinkel"], gyldig ? 0 : 1);
+    return mk("Tre pinnar er " + sid[0] + " cm, " + sid[1] + " cm og " + sid[2] + " cm lange. Kan dei lage ein trekant?", "", ch.a, ch.c, ch.ty, "Dei to korte sidene er " + s[0] + " + " + s[1] + " = " + sum + " cm, og den lengste er " + s[2] + " cm. " + (gyldig ? sum + " > " + s[2] + ", så pinnane kan lage ein trekant." : sum + " er ikkje større enn " + s[2] + ", så sidene rekk ikkje saman til ein trekant."), { h: "Samanlikn summen av dei to korte sidene med den lengste sida." }); }
+  const a = R(3, 30), b = finn(() => R(2, 30), x => x !== a, a === 3 ? 4 : 3), lo = Math.abs(a - b), hi = a + b;
+  if (t === 2) { const svar = hi - 1; return mk("To sider i ein trekant er " + a + " cm og " + b + " cm. Kva er den lengste heiltalslengda den tredje sida kan ha?", "", svar + " cm", num(svar), String(svar), "Den tredje sida må vere kortare enn " + a + " + " + b + " = " + hi + " cm. Den lengste heiltalslengda er " + svar + " cm.", { h: "Den tredje sida må vere kortare enn summen av dei to andre.", w: [[hi, "Då blir trekanten ei rett linje. Sida må vere kortare enn summen."], [lo + 1, "Det er den kortaste heiltalslengda. Du skal finne den lengste."], [Math.max(a, b), "Den tredje sida kan vere lengre enn den lengste av dei to sidene."]] }); }
+  const svar = lo + 1; return mk("To sider i ein trekant er " + a + " cm og " + b + " cm. Kva er den kortaste heiltalslengda den tredje sida kan ha?", "", svar + " cm", num(svar), String(svar), "Den tredje sida må vere lengre enn forskjellen " + Math.max(a, b) + " − " + Math.min(a, b) + " = " + lo + " cm. Den kortaste heiltalslengda er " + svar + " cm.", { h: "Den tredje sida pluss den kortaste av dei to andre må vere lengre enn den lengste.", w: [[lo, "Då blir trekanten ei rett linje. Sida må vere lengre enn forskjellen."], [1, "Så kort kan sida berre vere om forskjellen er 0."], [Math.min(a, b), "Den tredje sida kan vere kortare enn den kortaste av dei to sidene."]] });
+});
+
+S("geo.trekanttype", "v1", "Type trekant frå sidelengder", 2, false, () => {
+  const T = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25]].reduce((o, x) => o.concat([1, 2, 3, 4, 5, 6].map(f => x.map(y => y * f)).filter(y => y[2] <= 40)), []);
+  const v = finn(() => { const kind = pick([0, 0, 1, 1, 2, 2, 2]); if (kind === 0) { const x = pick(T); return { a: x[0], b: x[1], c: x[2], kind, ok: true }; } const a = R(3, 25), b = R(a, 28), c = R(b, 32), d = a * a + b * b - c * c; return { a, b, c, kind, ok: a + b > c && new Set([a, b, c]).size === 3 && (kind === 1 ? d > 0 : d < 0) }; }, x => x.ok, { a: 3, b: 4, c: 5, kind: 0 });
+  const { a, b, c, kind } = v, sid = shuffle([a, b, c].slice()), q = a * a + b * b, c2 = c * c, rel = kind === 0 ? "=" : kind === 1 ? ">" : "<";
+  const ch = choice(["Rettvinkla", "Spissvinkla", "Stumpvinkla", "Sidene kan ikkje lage ein trekant"], kind);
+  return mk("Ein trekant har sidene " + sid.join(" cm, ") + " cm. Kva type trekant er det?", "", ch.a, ch.c, ch.ty, "Den lengste sida er " + c + " cm. " + a + "² + " + b + "² = " + q + " og " + c + "² = " + c2 + ". Sidan " + q + " " + rel + " " + c2 + (kind === 0 ? " er trekanten rettvinkla (Pytagoras)." : kind === 1 ? " er alle vinklane spisse." : " er den største vinkelen stump."),
+    { h: "Samanlikn summen av kvadrata på dei to korte sidene med kvadratet på den lengste." });
+});
+
+/* ---------------------------------------------------------------- M09-05: endre føresetnader i geometriske problem (krev kladd) */
+S("geo.endreforut", "v1", "Endre føresetnader i geometri", 2, false, () => {
+  const t = pick([1, 1, 1, 2, 3, 3]);
+  if (t === 1) { const O = 4 * R(4, 15), h = O / 2, brei = shuffle(Array.from({ length: Math.floor(h / 2) }, (_, i) => i + 1)).slice(0, 4).sort((x, y) => x - y);
+    const rek = shuffle(brei.slice()), BOK = ["A", "B", "C", "D"], ar = rek.map(x => x * (h - x)), best = rek.indexOf(Math.max.apply(null, brei)), ch = choice(BOK.map(b => "Rektangel " + b), best);
+    return mk("Fire rektangel har omkrins " + O + " cm. " + rek.map((x, i) => "Rektangel " + BOK[i] + " har sidene " + x + " cm og " + (h - x) + " cm").join(". ") + ". Kva rektangel har størst areal?", "", ch.a, ch.c, ch.ty, "Arealet er lengd · breidd: " + rek.map((x, i) => BOK[i] + ": " + x + " · " + (h - x) + " = " + ar[i]).join(", ") + " cm². Rektangel " + BOK[best] + " har størst areal. Med fast omkrins får du størst areal når rektangelet er så nær eit kvadrat som råd.", { h: "Rekn ut arealet for kvart rektangel. Omkrinsen er den same i alle." }); }
+  if (t === 2) { const k = pick([2, 3, 4]), figur = pick(["eit kvadrat", "eit rektangel", "ein likesidig trekant"]), areal = tilf() < 0.5, rett = areal ? k * k : k, feil = areal ? [k, k * k * k, k * k + k] : [k * k, k * k * k, k + 1];
+    const tekst = x => (areal ? "Arealet blir " + x + " gonger så stort" : "Omkrinsen blir " + x + " gonger så stor"), ch = val4(tekst(rett), feil.map(tekst));
+    return mk("Alle sidene i " + figur + " blir gonga med " + k + ". Kva skjer med " + (areal ? "arealet" : "omkrinsen") + "?", "", ch.a, ch.c, ch.ty, areal ? "Både lengda og breidda blir gonga med " + k + ", så arealet blir gonga med " + k + " · " + k + " = " + k * k + "." : "Alle sidene blir gonga med " + k + ", så omkrinsen blir gonga med " + k + ".", { h: areal ? "Areal er lengd · breidd. Kva skjer med begge måla?" : "Omkrins er summen av sidene." }); }
+  const p = R(1, 6), q = R(2, 5), areal = tilf() < 0.5;
+  const ch = areal ? val4(q + "(x + " + p + ")", [q + "x + " + p, "x + " + p + " + " + q, (q + p) + "x"]) : val4("2(x + " + p + " + " + q + ")", ["x + " + p + " + " + q, "2x + " + p + " + " + q, "2(x + " + p + ") · " + q]);
+  return mk("Eit rektangel har lengd x + " + p + " og breidd " + q + ". Kva uttrykk viser " + (areal ? "arealet" : "omkrinsen") + "?", "", ch.a, ch.c, ch.ty, areal ? "Arealet er lengd · breidd = (x + " + p + ") · " + q + " = " + q + "(x + " + p + "). Talet " + q + " skal gongast med begge ledda i parentesen." : "Omkrinsen er to lengder pluss to breidder: 2(x + " + p + ") + 2 · " + q + " = 2(x + " + p + " + " + q + ").", { h: areal ? "Areal er lengd gonga med breidd." : "Omkrins er summen av alle fire sidene." });
+});
+
+/* ---------------------------------------------------------------- M09-07 og M09-09: kritisk vurdering av statistikk */
+function soyleFig(namn, verdi, ymin, ymax, steg) {
+  const W = 320, H = 220, x0 = 44, y0 = 180, bw = 44, gap = (W - x0 - 14 - namn.length * bw) / (namn.length + 1), sy = (y0 - 16) / (ymax - ymin); let b = "";
+  for (let v = ymin; v <= ymax + 1e-9; v += steg) { const Y0 = y0 - (v - ymin) * sy; b += '<path d="M' + x0 + " " + Y0 + "H" + (W - 8) + '" stroke="var(--grid)" stroke-width="1"/>' + tx(x0 - 6, Y0 + 4, String(v), { size: 12, anchor: "end" }); }
+  b += '<path d="M' + x0 + " " + y0 + "V10M" + x0 + " " + y0 + "H" + (W - 8) + '" stroke="currentColor" stroke-width="2" fill="none"/>';
+  namn.forEach((nm, i) => { const X0 = x0 + gap * (i + 1) + bw * i, hh = (verdi[i] - ymin) * sy; b += '<rect x="' + X0 + '" y="' + (y0 - hh) + '" width="' + bw + '" height="' + hh + '" fill="var(--pril)" stroke="var(--pri)" stroke-width="2"/>' + tx(X0 + bw / 2, y0 + 18, nm, { size: 13 }) + tx(X0 + bw / 2, y0 - hh - 5, String(verdi[i]), { size: 12 }); });
+  return svg(W, H, b, "Søylediagram. " + namn.map((nm, i) => nm + ": " + verdi[i]).join(", ") + ". Y-aksen går frå " + ymin + " til " + ymax + ".");
+}
+S("stat.misvisande", "v4", "Misvisande framstillingar", 2, false, () => {
+  const t = pick([1, 1, 2, 3, 3]);
+  if (t === 1) { const nm = pick([["Klasse A", "Klasse B", "Klasse C"], ["Lag 1", "Lag 2", "Lag 3"], ["2022", "2023", "2024"]]), b = pick([60, 70, 80, 90]), v = [b + R(2, 4), b + R(5, 7), b + R(8, 10)];
+    const ch = val4("Y-aksen startar ikkje på 0, så skilnadene ser mykje større ut enn dei er", ["Søylene er for tjukke", "Diagrammet manglar ein tittel", "Søylene har same farge"]);
+    return mk("Diagrammet viser tal frå ei avis. Kvifor kan diagrammet gi eit misvisande inntrykk?", "", ch.a, ch.c, ch.ty, "Y-aksen startar på " + b + " og ikkje på 0. Då ser den høgaste søyla ut til å vere mange gonger høgare enn den lågaste, men skilnaden er berre " + (v[2] - v[0]) + ".", { fig: soyleFig(nm, v, b, b + 12, 2), h: "Sjå kor y-aksen startar." }); }
+  if (t === 2) { const N = pick([100, 200, 400, 500, 1000]), k = pick([10, 20, 25]), p = pick([80, 85, 90, 95].filter(x => k * x % 100 === 0)), stad = pick([["eit treningssenter", "trenar jamleg"], ["ein sportsbutikk", "går på tur kvar veke"], ["ei bokhandel", "les ei bok i månaden"]]);
+    const ch = val4("Utvalet er ikkje representativt: dei som vart spurde stod på ein stad der mange har denne vanen", ["Svaret er for høgt til å vere sant", "Avisa skulle ha spurt færre personar", "Prosentar kan ikkje brukast i ei avis"]);
+    return mk("Ei lokalavis spurde " + k + " personar utanfor " + stad[0] + " og fann at " + p + " % " + stad[1] + ". Avisa skriv at " + p + " % av dei " + nk(N * 10) + " innbyggjarane i bygda " + stad[1] + ". Kva er hovudsvakheita?", "", ch.a, ch.c, ch.ty, "Dei som blir spurde utanfor " + stad[0] + ", er ikkje eit tilfeldig utval av innbyggjarane. Dei " + k + " svara seier lite om alle " + nk(N * 10) + ".", { h: "Kven er det avisa spør? Er dei som alle andre i bygda?" }); }
+  const kat = pick([["Fotball", "Handball", "Dans"], ["Pizza", "Pasta", "Taco"], ["Buss", "Sykkel", "Til fots"]]), sum = pick([110, 115, 120, 125]);
+  const d = finn(() => { const p1 = 5 * R(4, 10), p2 = 5 * R(3, 8); return [p1, p2, sum - p1 - p2]; }, x => x[2] >= 10 && x[2] % 5 === 0, [45, 35, sum - 80]);
+  const ch = val4("Delane summerer til " + sum + " %, ikkje 100 %", ["Det manglar ein kategori som heiter «Anna»", "Sektordiagram kan ikkje vise prosent", "Det er for få kategoriar til eit sektordiagram"]);
+  return mk("Ein elev vil lage eit sektordiagram av desse tala. Kva er problemet?", tbl(["Kategori", "Del"], kat.map((k2, i) => [k2, d[i] + " %"])), ch.a, ch.c, ch.ty, d.join(" + ") + " = " + sum + ", ikkje 100. Heile sirkelen er 100 %, så delane må gi til saman 100 %.", { h: "Legg saman alle prosentane. Kva skal summen vere i eit sektordiagram?" });
+});
+
+S("stat.synspunkt", "v4", "Same data, ulike synspunkt", 2, false, () => {
+  const t = pick([1, 2, 3]);
+  if (t === 1) { const lav = [R(30, 33), R(34, 37), R(38, 41), R(42, 45)], A = R(46, 60), H = 5 * A - lav[0] - lav[1] - lav[2] - lav[3], d = lav.concat([H]), med = d[2], sum = 5 * A;
+    const ch = choice(["Direktøren: gjennomsnitt. Fagforeininga: median.", "Direktøren: median. Fagforeininga: gjennomsnitt.", "Direktøren: gjennomsnitt. Fagforeininga: typetal.", "Direktøren: typetal. Fagforeininga: median."], 0);
+    return mk("Fem tilsette har desse månadslønene (tusen kr): " + shuffle(d.slice()).join(", ") + ". Direktøren seier at ei vanleg løn er " + A + " tusen kr, og fagforeininga seier at ho er " + med + " tusen kr. Kva sentralmål bruker kvar av dei?", "", ch.a, ch.c, ch.ty, "Summen er " + sum + ", og " + sum + " : 5 = " + A + " er gjennomsnittet. Medianen er det midtarste talet, " + med + ". Ingen verdi går att, så det finst ikkje noko typetal. Éi høg løn drar gjennomsnittet opp.", { h: "Rekn ut gjennomsnitt og median. Kva tal passar med kven?" }); }
+  if (t === 2) { const v = finn(() => { const a1 = 100 * R(3, 8), pa = R(5, 15), b1 = 20 * R(1, 5), pb = 5 * R(5, 10); return { a1, pa, da: a1 * pa / 100, b1, pb, db: b1 * pb / 100 }; }, x => x.db < x.da && x.pb > x.pa, { a1: 400, pa: 10, da: 40, b1: 60, pb: 40, db: 24 });
+    const ch = val4("Begge har rett: A auka mest i kroner, og B auka mest i prosent", ["Berre ordføraren har rett", "Berre opposisjonen har rett", "Verken ordføraren eller opposisjonen har rett"]);
+    return mk("Budsjettet til to skular auka. Skule A: frå " + v.a1 + " til " + (v.a1 + v.da) + " tusen kr. Skule B: frå " + v.b1 + " til " + (v.b1 + v.db) + " tusen kr. Ordføraren seier at skule A fekk mest. Opposisjonen seier at skule B fekk mest. Kva stemmer?", "", ch.a, ch.c, ch.ty, "A auka med " + v.da + " tusen kr (" + v.da + " : " + v.a1 + " = " + v.pa + " %). B auka med " + v.db + " tusen kr (" + v.db + " : " + v.b1 + " = " + v.pb + " %). A fekk mest i kroner, og B fekk mest i prosent.", { h: "Rekn ut auken i kroner og i prosent for begge skulane." }); }
+  const aar = [2018, 2019, 2020, 2021, 2022, 2023], v0 = 100 + 10 * R(0, 5), v1 = v0 - R(8, 12), v2 = v1 - R(8, 15), v = [v0, v1, v2, v2 + R(2, 4), 0, 0]; v[4] = v[3] + R(2, 4); v[5] = v[4] + R(2, 4);
+  const ch = val4("Begge har rett, men dei bruker ulike startår", ["Berre Hanne har rett", "Berre Jonas har rett", "Verken Hanne eller Jonas har rett"]);
+  return mk("Tabellen viser kor mange tusen som besøkte eit bibliotek kvart år. Hanne seier at besøka har gått ned frå 2018 til 2023. Jonas seier at dei har gått opp frå 2020 til 2023. Kva stemmer?", tbl(["År"].concat(aar), [["Tal"].concat(v)]), ch.a, ch.c, ch.ty, "Frå 2018 til 2023 gjekk talet frå " + v[0] + " til " + v[5] + ", ein nedgang. Frå 2020 til 2023 gjekk talet frå " + v[2] + " til " + v[5] + ", ein auke. Begge utsegna stemmer, men startåret er ulikt.", { h: "Samanlikn verdiane i dei to periodane Hanne og Jonas ser på." });
+});
+
+/* ---------------------------------------------------------------- M09-11: simulere tilfeldige forsøk med programmering */
+S("prog.sannsyn", "v8", "Simulere sannsyn i Python", 2, false, () => {
+  const t = pick([1, 1, 1, 2, 3]), N = pick([100, 150, 200, 250, 300, 400, 500, 1000, 2000, 5000]);
+  if (t === 1) { const s = pick([6, 8, 10, 12, 20]), j = R(2, s - 1), KOND = [["kast == " + j, x => x === j], ["kast <= " + j, x => x <= j], ["kast > " + j, x => x > j], ["kast % 2 == 0", x => x % 2 === 0], ["kast >= " + j, x => x >= j]];
+    const k = pick(KOND); let c = 0; for (let i = 1; i <= s; i++) if (k[1](i)) c++;
+    const vis = x => n(Math.round(x * 100) / 100), alle = []; for (let i = 1; i < s; i++) { const v = vis(i / s); if (alle.indexOf(v) < 0) alle.push(v); }
+    const vp = vis(c / s), feil = shuffle(alle.filter(x => x !== vp)), ch = val4("Omtrent " + vp, feil.slice(0, 3).map(x => "Omtrent " + x)), kode = "import random\ntel = 0\nfor i in range(" + N + "):\n    kast = random.randint(1, " + s + ")\n    if " + k[0] + ":\n        tel = tel + 1\nprint(tel / " + N + ")";
+    return mk("Programmet simulerer kast med ein terning med " + s + " sider. Omtrent kva tal skriv det ut?", "", ch.a, ch.c, ch.ty, "Programmet tel kor mange av kasta som oppfyller vilkåret " + k[0] + ", og deler på " + N + ". Sannsynet er " + c + "/" + s + " ≈ " + vp + ", og den relative frekvensen ligg nær sannsynet.", { code: kode, h: "Kva er sannsynet for at eit kast oppfyller vilkåret? Programmet skriv ut den relative frekvensen." }); }
+  if (t === 2) { const kode = "import random\ntel = 0\nfor i in range(" + N + "):\n    if random.randint(1, 6) == 6:\n        tel = tel + 1\nprint(tel)";
+    const ch = val4("Programmet bruker tilfeldige tal, så resultatet varierer litt frå gong til gong", ["Variabelen tel blir ikkje sett til 0 i starten", "Løkka går eit ulikt tal gonger kvar gong", "Datamaskinen gløymer kva tal som er kasta"]);
+    return mk("Du køyrer programmet fleire gonger og får litt ulike svar kvar gong. Kva er forklaringa?", "", ch.a, ch.c, ch.ty, "random.randint gir tilfeldige tal. Kvar gong programmet køyrer, blir det kasta nye tal. Svaret ligg som regel nær " + Math.round(N / 6) + ", men det varierer.", { code: kode, h: "Kva gjer random.randint?" }); }
+  const lite = pick([50, 100]), stort = pick([10000, 100000]), ch = val4("Resultatet ligg som regel nærare sannsynet", ["Resultatet blir alltid nøyaktig lik sannsynet", "Resultatet blir mindre nøyaktig", "Resultatet endrar seg ikkje"]);
+  const kode = "import random\ntel = 0\nfor i in range(" + lite + "):\n    if random.randint(1, 2) == 1:\n        tel = tel + 1\nprint(tel / " + lite + ")";
+  return mk("Programmet kastar ei mynt " + lite + " gonger og skriv ut delen som vart kron. Kva skjer om du endrar " + lite + " til " + nk(stort) + " begge stader?", "", ch.a, ch.c, ch.ty, "Med fleire forsøk ligg den relative frekvensen som regel nærare sannsynet 1/2 = 0,5. Han blir likevel ikkje alltid nøyaktig 0,5.", { code: kode, h: "Jo fleire forsøk, jo mindre utslag gir tilfeldigheit." });
+});
+
+
 return { NY7 };
 })();
 export const NY7 = __nye7.NY7;
@@ -1408,7 +1708,26 @@ const __trinn7 = (() => {
     "n.s.prosent": { elevar: [1, 40], prosent: [5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 80], innsamling: [10, 200], delar: 3 },
     "n.s.brok": { nemnarar: [2, 3, 4, 5, 6, 8, 10, 12], maksFelles: 24, maksSider: 400, stykke: [6, 8, 10, 12, 16], delar: 3 }
   };
-  const P7 = id => PARAM7[id];
+  /* v9.2: trinn 8 bruker trinnvariantane (GEN7) med litt vidare talområde (PARAM8) for typane som er innførte på første trinn. Trinn 7 og 10 les same parametrar som før.
+   * Trinnet blir sett av motor.js (settParamTrinn) rundt kvart kall og blir alltid sett tilbake til trinn 7. PARAM8 er avvik frå PARAM7: andre felt er like. */
+  const PARAM8 = {
+    "3.1": { maksNemnar: 60, faktor: [2, 15] },
+    "3.2": { maksNemnar: 30, faktor: [2, 20] },
+    "4.2": { nemnar: [2, 15], faktor: [2, 8], maksNemnar: 72 },
+    "4.3": { nemnar: [2, 15], faktor: [2, 8], maksFelles: 60 },
+    "p.brok.pm": { nemnar: [2, 15], maksFelles: 60 },
+    "p.brok.del": { maksNemnar: 16, gong: [2, 80] },
+    "5.1": { over100: [101, 500] },
+    "5.2": { over100: [101, 500] },
+    "5.3": { tal: [1, 400] },
+    "5.4": { pris: [3, 500] },
+    "p.pros.del": { tal: [1, 250] },
+    "8.2": { koeff: [2, 20], pakke: [2, 200] },
+    "p.likn.tekst": { breidd: [3, 40] }
+  };
+  let paramTrinn = 7;
+  const settParamTrinn = tr => { paramTrinn = tr === 8 ? 8 : 7; };
+  const P7 = id => (paramTrinn === 8 && PARAM8[id] ? Object.assign({}, PARAM7[id], PARAM8[id]) : PARAM7[id]);
   const Rr = a => R(a[0], a[1]);
   const lcm7 = (a, b) => a / gcd(a, b) * b;
   /** Blanda tal til visning: «2 ¾» med brøkstrek (ovf). Heile tal utan brøk blir viste som tal. */
@@ -1569,8 +1888,11 @@ const __trinn7 = (() => {
     if (R(1, 2) === 1) return mk("I ei undersøking svarte " + part + " av " + N + " «" + ord + "». Kor mange gradar blir «" + ord + "»-sektoren i eit sektordiagram?", fr(part, N) + " · 360°", n(ang) + "°", num(ang), String(ang), "Delen " + frv(part, N) + " av heile sirkelen (360°).", { w: [[part / N * 100, "Det er prosenten. Ein sirkel har 360°."]], steg: [fr(part, N) + " · 360° = " + n(ang) + "°", sv(String(ang))] });
     return mk("I eit sektordiagram over " + N + " elevar har sektoren for «" + ord + "» ein vinkel på " + ang + "°. Kor mange elevar er det?", fr(ang + "°", "360°") + " · " + N, String(part), num(part), String(part), ang + "° av 360° er " + frv(ang, 360) + ". " + frv(ang, 360) + " av " + N + " = " + part + ".", { steg: [frv(ang, 360) + " · " + N + " = " + part, sv(String(part))] });
   };
-  return { GEN7, PARAM7 };
+  return { GEN7, PARAM7, PARAM8, settParamTrinn };
 })();
 export const GEN7 = __trinn7.GEN7;
 /** v9.0 (2b): parametrar (talområde, tal steg) per omskriven 7.-trinnstype. Les berre. Økt 2c (vanskegrad) styrer frå her. */
 export const PARAM7 = __trinn7.PARAM7;
+/** v9.2: avvik frå PARAM7 for 8. trinn og kontakt for å velje parametersett. */
+export const PARAM8 = __trinn7.PARAM8;
+export const settParamTrinn = __trinn7.settParamTrinn;
