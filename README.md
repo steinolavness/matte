@@ -4,6 +4,8 @@ Matematikktrening med sveip for 7., 8., 9. og 10. trinn. Mattesveip er ein stati
 
 **Versjon:** 9.2
 
+http://steinolavness.github.io/matte/
+
 **Status:** Alle fire trinn (7., 8., 9. og 10. trinn) er opne. Trinn blir valt i Innstillingar og kan bytast når som helst utan at data går tapt. Alle 43 kompetansemåla (11 etter 7. trinn, 10 etter 8. trinn, 11 etter 9. trinn og 11 etter 10. trinn) står i appen med kopling til oppgåvetypar. Mål som handlar om å forklare, argumentere, utforske eller presentere er i koplinga merkte som delvis vurderbare i ein app.
 
 **Kompetansemål (v9.2):** Alle fire trinn bruker dei kompetansemåla som står i læreplanen MAT01-06 etter trinnet. Min kunnskap og rapporten viser måla etter aktivt trinn, med repetisjon frå tidlegare trinn (8. trinn: 7. trinn; 9. trinn: 7. og 8. trinn; 10. trinn: 7. trinn). Resultat frå eitt trinn gir ikkje måloppnåing på eit anna trinn.
